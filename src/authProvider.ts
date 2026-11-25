@@ -8,6 +8,7 @@ import {
     shouldSignOutForLoginStatus,
     type LoginAccountStatusPayload,
 } from "./lib/auth/login-account-status";
+import { startGoogleOAuth } from "./lib/auth/google-oauth";
 
 const getErrorMessage = (error: unknown): string | undefined => {
     if (error instanceof Error) return error.message;
@@ -22,31 +23,20 @@ const authProvider: AuthProvider = {
     login: async ({ email, password, providerName }) => {
         try {
             if (providerName) {
-                const { data, error } = await supabaseClient.auth.signInWithOAuth({
-                    provider: providerName,
-                    options: {
-                        redirectTo: window.location.origin,
-                    },
-                });
-
-                if (error) {
+                // Full-page Google redirect. No redirectTo: Refine's useLogin
+                // would go() to ?to= or "/" and cancel the provider navigation.
+                try {
+                    await startGoogleOAuth({ intent: "login" });
+                    return { success: true };
+                } catch (error: unknown) {
+                    const message = getErrorMessage(error) || "Google sign-in failed";
                     ErrorTracker.apiError({
                         endpoint: 'auth/oauth',
-                        errorMessage: error.message,
+                        errorMessage: message,
                     });
                     return {
                         success: false,
-                        error,
-                    };
-                }
-
-                if (data?.url) {
-                    if (isAnalyticsConsentGiven()) {
-                        AuthTracker.login('oauth', providerName as 'google');
-                    }
-                    return {
-                        success: true,
-                        redirectTo: "/",
+                        error: error instanceof Error ? error : { name: "OAuth", message },
                     };
                 }
             }
@@ -127,31 +117,18 @@ const authProvider: AuthProvider = {
         try {
             // OAuth registration (e.g. Google)
             if (providerName) {
-                const { data, error } = await supabaseClient.auth.signInWithOAuth({
-                    provider: providerName as "google",
-                    options: {
-                        redirectTo: window.location.origin,
-                    },
-                });
-
-                if (error) {
+                try {
+                    await startGoogleOAuth({ intent: "register" });
+                    return { success: true };
+                } catch (error: unknown) {
+                    const message = getErrorMessage(error) || "Google sign-up failed";
                     ErrorTracker.apiError({
                         endpoint: 'auth/oauth-register',
-                        errorMessage: error.message,
+                        errorMessage: message,
                     });
                     return {
                         success: false,
-                        error,
-                    };
-                }
-
-                if (data?.url) {
-                    if (isAnalyticsConsentGiven()) {
-                        AuthTracker.register('oauth');
-                    }
-                    return {
-                        success: true,
-                        redirectTo: "/",
+                        error: error instanceof Error ? error : { name: "OAuth", message },
                     };
                 }
             }

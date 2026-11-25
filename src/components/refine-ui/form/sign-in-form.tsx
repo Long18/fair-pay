@@ -19,6 +19,7 @@ import { useLogin, useRefineOptions, useNotification } from "@refinedev/core";
 import { Link } from "react-router";
 import { useHaptics } from "@/hooks/use-haptics";
 import { Loader2Icon, AlertCircleIcon } from "@/components/ui/icons";
+import { startGoogleOAuth } from "@/lib/auth/google-oauth";
 import { journeyTracking } from "@/lib/journey-tracking";
 
 export const SignInForm = () => {
@@ -27,6 +28,7 @@ export const SignInForm = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [oauthLoading, setOauthLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [devSignInRole, setDevSignInRole] = useState<"admin" | "moderator" | "user" | null>(null);
   const [emailError, setEmailError] = useState<string | null>(null);
@@ -265,8 +267,10 @@ export const SignInForm = () => {
   };
 
   const handleSignInWithGoogle = () => {
+    if (isLoading || oauthLoading) return;
     tap();
     setError(null);
+    setOauthLoading(true);
     journeyTracking.trackEvent({
       event_name: "cta_click",
       event_category: "auth",
@@ -277,7 +281,22 @@ export const SignInForm = () => {
       step_name: "oauth",
       properties: { provider: "google" },
     });
-    login({ providerName: "google" });
+    // Not useLogin: Refine navigates to ?to= on success and cancels the Google redirect.
+    void startGoogleOAuth({ intent: "login" }).catch((error: unknown) => {
+      setOauthLoading(false);
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : (typeof error === "object" && error !== null && "message" in error && typeof (error as { message: unknown }).message === "string"
+              ? (error as { message: string }).message
+              : t("auth.oauthError", "Sign-in failed. Please try again."));
+      setError(errorMessage);
+      open?.({
+        type: "error",
+        message: t("auth.signInFailed"),
+        description: errorMessage,
+      });
+    });
   };
 
   return (
@@ -395,7 +414,7 @@ export const SignInForm = () => {
           <Button
             type="submit"
             size="lg"
-            disabled={isLoading}
+            disabled={isLoading || oauthLoading}
             data-track-id="auth:login:submit"
             data-track-event="form_submit"
             data-track-type="form"
@@ -418,7 +437,7 @@ export const SignInForm = () => {
 
           <GoogleOAuthButton
             onClick={handleSignInWithGoogle}
-            disabled={isLoading}
+            disabled={isLoading || oauthLoading}
             data-track-id="auth:login:google"
             data-track-event="cta_click"
             data-track-type="button"
@@ -429,7 +448,7 @@ export const SignInForm = () => {
 
           <AuthDevQuickLogin
             activeRole={devSignInRole}
-            disabled={isLoading}
+            disabled={isLoading || oauthLoading}
             onSignIn={handleDevSignIn}
           />
         </form>

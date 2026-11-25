@@ -18,6 +18,7 @@ import { useNotification, useRefineOptions, useRegister } from "@refinedev/core"
 import { Link } from "react-router";
 import { semanticStatusColors } from "@/lib/status-colors";
 import { Loader2Icon, AlertCircleIcon, CheckCircle2Icon } from "@/components/ui/icons";
+import { startGoogleOAuth } from "@/lib/auth/google-oauth";
 import { journeyTracking } from "@/lib/journey-tracking";
 
 export const SignUpForm = () => {
@@ -27,6 +28,7 @@ export const SignUpForm = () => {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [oauthLoading, setOauthLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
@@ -265,8 +267,10 @@ export const SignUpForm = () => {
   };
 
   const handleSignUpWithGoogle = () => {
+    if (isLoading || oauthLoading) return;
     tap();
     setError(null);
+    setOauthLoading(true);
     journeyTracking.trackEvent({
       event_name: "cta_click",
       event_category: "auth",
@@ -277,7 +281,22 @@ export const SignUpForm = () => {
       step_name: "oauth",
       properties: { provider: "google" },
     });
-    register({ providerName: "google" });
+    // Not useRegister: Refine navigates to "/" on success and cancels the Google redirect.
+    void startGoogleOAuth({ intent: "register" }).catch((error: unknown) => {
+      setOauthLoading(false);
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : (typeof error === "object" && error !== null && "message" in error && typeof (error as { message: unknown }).message === "string"
+              ? (error as { message: string }).message
+              : t("auth.oauthError", "Sign-in failed. Please try again."));
+      setError(errorMessage);
+      open?.({
+        type: "error",
+        message: t("auth.signUpFailed"),
+        description: errorMessage,
+      });
+    });
   };
 
   return (
@@ -420,7 +439,7 @@ export const SignUpForm = () => {
           <Button
             type="submit"
             size="lg"
-            disabled={isLoading}
+            disabled={isLoading || oauthLoading}
             data-track-id="auth:register:submit"
             data-track-event="form_submit"
             data-track-type="form"
@@ -443,7 +462,7 @@ export const SignUpForm = () => {
 
           <GoogleOAuthButton
             onClick={handleSignUpWithGoogle}
-            disabled={isLoading}
+            disabled={isLoading || oauthLoading}
             data-track-id="auth:register:google"
             data-track-event="cta_click"
             data-track-type="button"
