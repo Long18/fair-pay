@@ -12,6 +12,7 @@ export const JourneyTrackingBridge = memo(() => {
 
   useEffect(() => {
     if (isExperienceAllowed) journeyTracking.init();
+    else journeyTracking.stop();
   }, [isExperienceAllowed]);
 
   useEffect(() => {
@@ -21,7 +22,6 @@ export const JourneyTrackingBridge = memo(() => {
   }, [identity?.id, isExperienceAllowed]);
 
   useEffect(() => {
-    if (!isExperienceAllowed) return;
     journeyTracking.pageView(`${location.pathname}${location.search}`, document.title);
   }, [location.pathname, location.search, isExperienceAllowed]);
 

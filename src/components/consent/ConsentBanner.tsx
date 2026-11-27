@@ -5,7 +5,7 @@ import { useConsent } from "@/hooks/use-consent";
 
 export function ConsentBanner() {
   const { t } = useTranslation();
-  const { isConsentBannerVisible, acceptAll, rejectAll, openConsentModal } = useConsent();
+  const { isConsentBannerVisible, isGlobalPrivacyControl, acceptAll, rejectAll, openConsentModal } = useConsent();
 
   if (!isConsentBannerVisible) return null;
 
@@ -24,6 +24,14 @@ export function ConsentBanner() {
           {t("consent.policyLinkText", "Privacy Policy")}
         </Link>
       </p>
+      {isGlobalPrivacyControl ? (
+        <p className="mt-2 text-xs text-muted-foreground">
+          {t(
+            "consent.gpc",
+            "Global Privacy Control is on, so experience and marketing cookies stay off.",
+          )}
+        </p>
+      ) : null}
       <div className="mt-3 flex flex-wrap gap-2">
         <Button type="button" size="sm" onClick={acceptAll}>
           {t("consent.confirmAll", "Accept all")}

@@ -1,9 +1,15 @@
 import * as Sentry from "@sentry/react";
+import { isExperienceConsentGiven, subscribeConsent } from "./analytics/consent-gate";
 
-export const initSentry = () => {
-  // Only initialize Sentry in production
-  if (import.meta.env.PROD && import.meta.env.VITE_SENTRY_DSN) {
-    Sentry.init({
+let started = false;
+let listening = false;
+
+function startSentry() {
+  if (started || !import.meta.env.PROD || !import.meta.env.VITE_SENTRY_DSN) return;
+  if (!isExperienceConsentGiven()) return;
+
+  started = true;
+  Sentry.init({
       dsn: import.meta.env.VITE_SENTRY_DSN,
       environment: import.meta.env.MODE,
 
@@ -44,21 +50,36 @@ export const initSentry = () => {
       },
     });
 
-    // Set user context when available
-    const setUserContext = (user: { id: string; email?: string; full_name?: string }) => {
+}
+
+function syncSentryWithConsent() {
+  if (isExperienceConsentGiven()) {
+    startSentry();
+    return;
+  }
+
+  if (!started) return;
+  started = false;
+  void Sentry.close();
+}
+
+export const initSentry = () => {
+  syncSentryWithConsent();
+
+  if (!listening && typeof window !== "undefined") {
+    listening = true;
+    subscribeConsent(syncSentryWithConsent);
+  }
+
+  return {
+    setUserContext: (user: { id: string; email?: string; full_name?: string }) => {
+      if (!started) return;
       Sentry.setUser({
         id: user.id,
         email: user.email,
         username: user.full_name,
       });
-    };
-
-    return { setUserContext };
-  }
-
-  // Return no-op functions in development
-  return {
-    setUserContext: () => {},
+    },
   };
 };
 

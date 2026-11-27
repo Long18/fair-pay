@@ -113,6 +113,14 @@ function deriveDeviceType(userAgent?: string | null) {
   return "desktop";
 }
 
+/** Removes journey identifiers so a later visit cannot revive the same anonymous id. */
+export function clearJourneyStorage(localStorage: StorageLike, sessionStorage: StorageLike): void {
+  for (const key of Object.values(JOURNEY_STORAGE_KEYS)) {
+    localStorage.removeItem(key);
+    sessionStorage.removeItem(key);
+  }
+}
+
 export function toTrackingSessionPayload(session: JourneySessionContext): TrackingSessionPayload {
   return {
     id: session.id,

@@ -3,6 +3,7 @@ import { getTrackedElementPayload } from "@/lib/journey-tracking/dom";
 import {
   JOURNEY_STORAGE_KEYS,
   bootstrapJourneySession,
+  clearJourneyStorage,
   ensureAnonymousId,
   resetJourneySession,
   type StorageLike,
@@ -134,6 +135,18 @@ describe("journey tracking helpers", () => {
     anchor.href = "/groups/create";
 
     expect(getTrackedElementPayload(anchor)).toBeNull();
+  });
+
+  it("clears journey identifiers from both storages", () => {
+    const local = new MemoryStorage();
+    const session = new MemoryStorage();
+    local.setItem(JOURNEY_STORAGE_KEYS.anonymousId, "anon-1");
+    session.setItem(JOURNEY_STORAGE_KEYS.sessionId, "session-1");
+
+    clearJourneyStorage(local, session);
+
+    expect(local.getItem(JOURNEY_STORAGE_KEYS.anonymousId)).toBeNull();
+    expect(session.getItem(JOURNEY_STORAGE_KEYS.sessionId)).toBeNull();
   });
 });
 

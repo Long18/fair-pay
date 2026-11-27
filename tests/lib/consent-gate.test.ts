@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CONSENT_STORAGE_KEY,
   clearConsentState,
@@ -16,6 +16,10 @@ describe("consent gate", () => {
   beforeEach(() => {
     localStorage.clear();
     resetConsentCacheForTests();
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, "globalPrivacyControl");
   });
 
   it("is pending and denies every category when nothing is stored", () => {
@@ -65,6 +69,16 @@ describe("consent gate", () => {
   it("ignores malformed v2 payloads", () => {
     localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify({ schema: 2, experience: "yes" }));
     expect(readConsentState()).toBeNull();
+  });
+
+  it("blocks experience and marketing while Global Privacy Control is on", () => {
+    writeConsentState({ preferences: true, experience: true, marketing: true });
+    Object.defineProperty(navigator, "globalPrivacyControl", { configurable: true, value: true });
+
+    expect(isPreferencesConsentGiven()).toBe(true);
+    expect(isExperienceConsentGiven()).toBe(false);
+    expect(isAnalyticsConsentGiven()).toBe(false);
+    expect(isMarketingConsentGiven()).toBe(false);
   });
 
   it("notifies subscribers on write and clear", () => {

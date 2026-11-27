@@ -39,5 +39,5 @@ Before merging, verify:
 - [ ] Does this PR add inline scripts/styles? → Check CSP compliance
 - [ ] Does this PR add a new Supabase table? → Verify RLS is enabled
 - [ ] Does this PR add a new Edge Function? → Use shared `_shared/cors.ts` helper
-- [ ] Does this PR add analytics/tracking? → Gate behind consent check
+- [ ] Does this PR add analytics/tracking? → Gate behind Experience consent; use `journeyTracking` / allowlist (pseudonymous tier mirrors when consent is off). See `docs/analytics/CONSENT-AND-TELEMETRY.md`.
 - [ ] Does this PR expose user data? → Verify admin auth is applied

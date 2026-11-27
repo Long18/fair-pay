@@ -2727,6 +2727,7 @@
     "categoriesWarning": "Việc từ chối một số loại cookie có thể ảnh hưởng đến hoạt động của một số chức năng. Cookie đăng nhập luôn được bật.",
     "confirm": "Xác nhận",
     "confirmAll": "Chấp nhận tất cả",
+    "gpc": "Trình duyệt đang bật Global Privacy Control, nên cookie trải nghiệm và tiếp thị vẫn tắt.",
     "intro": "Cookies được sử dụng nhằm ghi nhận các thiết lập cần thiết để FairPay hoạt động ổn định và giúp việc chia tiền thuận tiện hơn.",
     "manage": "Quản lý cookie",
     "policyLinkText": "Chính sách quyền riêng tư",

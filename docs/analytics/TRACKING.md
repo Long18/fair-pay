@@ -2,12 +2,15 @@
 
 ## Overview
 
-FairPay uses a dual-layer analytics system:
+FairPay uses **consent-gated** analytics:
 
-1. **Event Analytics** (`src/lib/analytics/`) — AnalyticsManager with a Vercel Analytics provider. Typed tracker classes (AuthTracker, ExpenseTracker, etc.) dispatch structured events enriched with session, user, and build info.
-2. **Journey Tracking** (`src/lib/journey-tracking/`) — Lightweight funnel/conversion tracker that batches events and sends them to the backend. Used for step-by-step user flow reconstruction.
+1. **Event Analytics** (`src/lib/analytics/`) — AnalyticsManager with a Vercel Analytics provider. Typed tracker classes (AuthTracker, ExpenseTracker, etc.) dispatch structured events enriched with session, user, and build info. **Requires Experience consent.**
+2. **Journey Tracking** (`src/lib/journey-tracking/`) — Funnel/conversion batches to `track-client-event`. Full attribution and DOM click capture. **Requires Experience consent.**
+3. **Pseudonymous telemetry** (`src/lib/analytics/anonymous-telemetry.ts`) — Same allowlist and backend when Experience is off: auth, page views, and mirrored `journeyTracking` calls without UTM or third-party cookies.
 
-Both layers are wired together via the centralized `trackEvent` helper and `useTrackEvent` hook.
+See **[CONSENT-AND-TELEMETRY.md](./CONSENT-AND-TELEMETRY.md)** for enforcement, GPC, bypass CI (`pnpm test:consent-bypass`), and privacy notes.
+
+Layers 1–2 are wired via `trackEvent` / `useTrackEvent`. Layer 3 activates automatically when journey is gated.
 
 ---
 

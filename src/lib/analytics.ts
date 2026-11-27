@@ -1,4 +1,4 @@
-import { isExperienceConsentGiven } from './analytics/consent-gate';
+import { isExperienceConsentGiven, isMarketingConsentGiven } from './analytics/consent-gate';
 import { currentBuildInfo } from './build-info';
 import { getAttributionEventProperties } from './utm';
 
@@ -33,9 +33,13 @@ class Analytics {
     }
   }
 
+  private canEmit(): boolean {
+    return isExperienceConsentGiven() && this.isInitialized && this.provider !== 'none';
+  }
+
   private enrichProperties(properties?: Record<string, any>) {
     return {
-      ...getAttributionEventProperties(),
+      ...(isMarketingConsentGiven() ? getAttributionEventProperties() : {}),
       ...properties,
       app_version: currentBuildInfo.version,
       app_channel: currentBuildInfo.channel,
@@ -142,9 +146,7 @@ class Analytics {
    * Track page view
    */
   pageView(path: string, title?: string) {
-    if (!this.isInitialized || this.provider === 'none') {
-      return;
-    }
+    if (!this.canEmit()) return;
 
     switch (this.provider) {
       case 'ga4':
@@ -167,7 +169,7 @@ class Analytics {
    * Set user properties
    */
   setUser(userId: string, properties?: Record<string, any>) {
-    if (!this.isInitialized || this.provider === 'none') return;
+    if (!this.canEmit()) return;
 
     switch (this.provider) {
       case 'ga4':
@@ -189,7 +191,7 @@ class Analytics {
    * Clear user data on logout
    */
   clearUser() {
-    if (!this.isInitialized || this.provider === 'none') return;
+    if (!this.canEmit()) return;
 
     switch (this.provider) {
       case 'ga4':
@@ -205,6 +207,39 @@ class Analytics {
         break;
     }
   }
+}
+
+type ConsentUpdate = {
+  analytics_storage: 'granted' | 'denied'
+  ad_storage: 'granted' | 'denied'
+  ad_user_data: 'granted' | 'denied'
+  ad_personalization: 'granted' | 'denied'
+}
+
+/**
+ * Pushes Google consent mode and the ga-disable flag so a previously loaded
+ * gtag stops after Reject and can start again after a later Accept.
+ */
+export function applyLegacyTrackerConsent(choices: { experience: boolean; marketing: boolean }): void {
+  if (typeof window === 'undefined') return
+
+  const measurementId = import.meta.env.VITE_GA_MEASUREMENT_ID as string | undefined
+  const browser = window as unknown as {
+    gtag?: (command: string, action: string, params: ConsentUpdate) => void
+  } & Record<string, unknown>
+
+  if (measurementId) {
+    browser[`ga-disable-${measurementId}`] = !choices.experience
+  }
+
+  if (typeof browser.gtag !== 'function') return
+
+  browser.gtag('consent', 'update', {
+    analytics_storage: choices.experience ? 'granted' : 'denied',
+    ad_storage: choices.marketing ? 'granted' : 'denied',
+    ad_user_data: choices.marketing ? 'granted' : 'denied',
+    ad_personalization: choices.marketing ? 'granted' : 'denied',
+  })
 }
 
 // Singleton instance

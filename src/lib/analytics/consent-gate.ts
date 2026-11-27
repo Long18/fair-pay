@@ -24,8 +24,19 @@ const V1_CONSENT_STORAGE_KEY = 'fairpay-consent:v1'
 const LEGACY_CONSENT_STORAGE_KEY = 'fairpay-consent'
 
 type Listener = () => void
+type ConsentChangeHandler = (state: ConsentState | null) => void
 
 const listeners = new Set<Listener>()
+let consentChangeHandler: ConsentChangeHandler | null = null
+
+/** Lets consent-enforcement react to write/clear and to cross-tab storage updates. */
+export function registerConsentChangeHandler(handler: ConsentChangeHandler): void {
+  consentChangeHandler = handler
+}
+
+function emitConsentChange(state: ConsentState | null): void {
+  consentChangeHandler?.(state)
+}
 let cached: { loaded: boolean; value: ConsentState | null } = { loaded: false, value: null }
 
 function getStorage(): Storage | null {
@@ -110,6 +121,7 @@ export function writeConsentState(choices: ConsentChoices): ConsentState {
 
   cached = { loaded: true, value: next }
   notify()
+  emitConsentChange(next)
   return next
 }
 
@@ -121,6 +133,7 @@ export function clearConsentState(): void {
   }
   cached = { loaded: true, value: null }
   notify()
+  emitConsentChange(null)
 }
 
 export function subscribeConsent(listener: Listener): () => void {
@@ -129,6 +142,7 @@ export function subscribeConsent(listener: Listener): () => void {
   const onStorage = (event: StorageEvent) => {
     if (event.key !== null && event.key !== CONSENT_STORAGE_KEY) return
     cached = { loaded: false, value: null }
+    emitConsentChange(readConsentState())
     listener()
   }
   if (typeof window !== 'undefined') window.addEventListener('storage', onStorage)
@@ -144,7 +158,14 @@ export function resetConsentCacheForTests(): void {
   cached = { loaded: false, value: null }
 }
 
+/** Browser opt-out signal (Global Privacy Control). Honored for experience and marketing. */
+export function isGlobalPrivacyControlEnabled(): boolean {
+  if (typeof navigator === 'undefined') return false
+  return (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true
+}
+
 function isAccepted(category: ConsentCategory): boolean {
+  if (category !== 'preferences' && isGlobalPrivacyControlEnabled()) return false
   return readConsentState()?.[category] === 'accepted'
 }
 

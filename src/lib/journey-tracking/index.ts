@@ -3,6 +3,7 @@ export { getTrackedElementPayload } from "./dom";
 export { journeyTracking } from "./manager";
 export {
   bootstrapJourneySession,
+  clearJourneyStorage,
   ensureAnonymousId,
   JOURNEY_STORAGE_KEYS,
   resetJourneySession,

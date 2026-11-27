@@ -196,6 +196,7 @@
     "test:ai-chat": "vitest run src/lib/local-llm/__tests__/ src/modules/ai-chat/ tests/ai-chat/",
     "test:mcp": "vitest run tests/agent-mcp tests/ai-chat/mcp-client.test.ts",
     "test:mcp-sync": "vitest run tests/lib/agent-mcp-surface-sync.test.ts",
+    "test:consent-bypass": "vitest run tests/lib/consent-bypass-probe.test.ts tests/lib/consent-bypass-audit.test.ts tests/lib/consent-enforcement.test.ts tests/lib/anonymous-telemetry.test.ts tests/lib/pseudonym.test.ts tests/hooks/use-consent.test.ts tests/lib/journey-tracking-bridge.test.tsx tests/components/consent-modal.test.tsx",
     "test:components": "vitest run tests/integration",
     "motion:study": "node -e \"console.log('Motion patterns: docs/motion/load-scroll-route-patterns.md\\nLocal tooling: pnpm motion:local-tool:install')\"",
     "motion:local-tool:install": "bash scripts/motion/install-local-motion-tool.sh",

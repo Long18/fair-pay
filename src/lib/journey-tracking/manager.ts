@@ -1,3 +1,4 @@
+import { anonymousTelemetry } from "@/lib/analytics/anonymous-telemetry";
 import { isExperienceConsentGiven } from "@/lib/analytics/consent-gate";
 import { currentBuildInfo } from "@/lib/build-info";
 import { captureAttributionFromUrl, getAttributionEventProperties, getCurrentAttributionContext } from "@/lib/utm";
@@ -5,6 +6,7 @@ import { supabaseClient } from "@/utility/supabaseClient";
 import { getTrackedElementPayload } from "./dom";
 import {
   bootstrapJourneySession,
+  clearJourneyStorage,
   JOURNEY_STORAGE_KEYS,
   resetJourneySession,
   toTrackingSessionPayload,
@@ -135,12 +137,20 @@ class JourneyTrackingManager {
   }
 
   identify(userId: string) {
+    if (!isExperienceConsentGiven()) {
+      void anonymousTelemetry.identify(userId);
+      return;
+    }
     this.init();
     this.currentUserId = userId;
     this.flush({ preferBeacon: false }).catch(() => {});
   }
 
   clearUser() {
+    if (!isExperienceConsentGiven()) {
+      anonymousTelemetry.clearUser();
+      return;
+    }
     this.init();
     this.currentUserId = null;
     this.accessToken = null;
@@ -159,8 +169,35 @@ class JourneyTrackingManager {
     this.lastPagePath = null;
   }
 
+  /** Drops listeners, the queued batch, and stored journey ids after Reject. */
+  stop() {
+    this.queue = [];
+    this.session = null;
+    this.initialized = false;
+    this.isInitializing = false;
+    this.lastPageView = null;
+    this.lastPagePath = null;
+    this.currentUserId = null;
+
+    if (typeof window === "undefined") return;
+
+    document.removeEventListener("click", this.handleDocumentClick, true);
+    window.removeEventListener("pagehide", this.handlePageHide);
+    document.removeEventListener("visibilitychange", this.handleVisibilityChange);
+
+    if (this.flushTimer !== null) {
+      window.clearTimeout(this.flushTimer);
+      this.flushTimer = null;
+    }
+
+    clearJourneyStorage(window.localStorage, window.sessionStorage);
+  }
+
   pageView(path: string, title?: string) {
-    if (!isExperienceConsentGiven()) return;
+    if (!isExperienceConsentGiven()) {
+      anonymousTelemetry.pageView(path, title);
+      return;
+    }
     this.init();
     captureAttributionFromUrl({
       href: window.location.href,
@@ -195,7 +232,10 @@ class JourneyTrackingManager {
   }
 
   trackEvent(input: TrackEventInput) {
-    if (!isExperienceConsentGiven()) return;
+    if (!isExperienceConsentGiven()) {
+      anonymousTelemetry.trackEvent(input);
+      return;
+    }
     this.init();
     const pagePath = sanitizeTrackingPath(input.page_path, window.location.origin);
     const referrerPath = input.referrer_path === undefined

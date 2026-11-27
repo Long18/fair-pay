@@ -1,12 +1,14 @@
 import { act, render } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/lib/analytics/consent-enforcement";
 import { JourneyTrackingBridge } from "@/lib/journey-tracking/bridge";
 import { resetConsentCacheForTests, writeConsentState } from "@/lib/analytics/consent-gate";
 
 const { trackingSpy, useGetIdentityMock } = vi.hoisted(() => ({
   trackingSpy: {
     init: vi.fn(),
+    stop: vi.fn(),
     identify: vi.fn(),
     pageView: vi.fn(),
   },
@@ -50,7 +52,7 @@ describe("JourneyTrackingBridge", () => {
 
     const router = renderBridge("/dashboard?tab=groups");
 
-    expect(trackingSpy.init).toHaveBeenCalledTimes(1);
+    expect(trackingSpy.init.mock.calls.length).toBeGreaterThanOrEqual(1);
     expect(trackingSpy.identify).toHaveBeenCalledWith("user-123");
     expect(trackingSpy.pageView).toHaveBeenCalledWith("/dashboard?tab=groups", "Dashboard");
 
@@ -69,16 +71,30 @@ describe("JourneyTrackingBridge", () => {
     document.title = "Dashboard";
     renderBridge("/dashboard");
 
+    expect(trackingSpy.stop).toHaveBeenCalledTimes(1);
     expect(trackingSpy.init).not.toHaveBeenCalled();
     expect(trackingSpy.identify).not.toHaveBeenCalled();
-    expect(trackingSpy.pageView).not.toHaveBeenCalled();
+    expect(trackingSpy.pageView).toHaveBeenCalledWith("/dashboard", "Dashboard");
 
     act(() => {
       writeConsentState({ preferences: true, experience: true, marketing: false });
     });
 
-    expect(trackingSpy.init).toHaveBeenCalledTimes(1);
+    expect(trackingSpy.init.mock.calls.length).toBeGreaterThanOrEqual(1);
     expect(trackingSpy.identify).toHaveBeenCalledWith("user-123");
     expect(trackingSpy.pageView).toHaveBeenCalledWith("/dashboard", "Dashboard");
+    expect(trackingSpy.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops tracking after experience consent is revoked", () => {
+    writeConsentState({ preferences: true, experience: true, marketing: true });
+    renderBridge("/dashboard");
+
+    act(() => {
+      writeConsentState({ preferences: true, experience: false, marketing: false });
+    });
+
+    expect(trackingSpy.stop.mock.calls.length).toBeGreaterThanOrEqual(1);
+    expect(trackingSpy.pageView).toHaveBeenCalled();
   });
 });

@@ -2729,6 +2729,7 @@
     "categoriesWarning": "Declining some cookies may affect how some features work. Sign-in cookies are always on.",
     "confirm": "Confirm",
     "confirmAll": "Accept all",
+    "gpc": "Global Privacy Control is on, so experience and marketing cookies stay off.",
     "intro": "Cookies remember the settings FairPay needs to run reliably and help make splitting expenses smoother.",
     "manage": "Manage cookies",
     "policyLinkText": "Privacy Policy",

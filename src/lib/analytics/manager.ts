@@ -116,7 +116,7 @@ export class AnalyticsManager {
     clearUser(): void {
         this.userId = undefined;
 
-        if (!this.config.enabled) return;
+        if (!this.config.enabled || !isExperienceConsentGiven()) return;
 
         for (const [name, provider] of this.providers.entries()) {
             try {

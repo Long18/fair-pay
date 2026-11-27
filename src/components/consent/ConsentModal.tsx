@@ -49,6 +49,7 @@ interface ConsentFormProps {
 
 function ConsentForm({ initialChoices, onConfirm, onReject }: ConsentFormProps) {
   const { t } = useTranslation()
+  const { isGlobalPrivacyControl } = useConsent()
   const [draft, setDraft] = useState<ConsentChoices>(initialChoices)
 
   const setCategory = (category: ConsentCategory, checked: boolean) =>
@@ -69,6 +70,14 @@ function ConsentForm({ initialChoices, onConfirm, onReject }: ConsentFormProps) 
             'Cookies remember the settings FairPay needs to run reliably and help make splitting expenses smoother.'
           )}
         </DialogDescription>
+        {isGlobalPrivacyControl ? (
+          <p className="text-left text-xs text-muted-foreground">
+            {t(
+              'consent.gpc',
+              'Global Privacy Control is on, so experience and marketing cookies stay off.'
+            )}
+          </p>
+        ) : null}
       </DialogHeader>
 
       <section className="border-t pt-3" aria-labelledby="consent-categories-title">

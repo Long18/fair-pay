@@ -3,6 +3,10 @@ import { createRoot } from "react-dom/client";
 import "./i18n";
 import { initSentry } from "./lib/sentry";
 import { analytics } from "./lib/analytics";
+import {
+  applyConsentEnforcementFromState,
+} from "./lib/analytics/consent-enforcement";
+import { readConsentState } from "./lib/analytics/consent-gate";
 import { analyticsManager } from "./lib/analytics/instance";
 import { measureWebVitals } from "./lib/performance";
 import { captureAttributionFromUrl } from "./lib/utm";
@@ -11,8 +15,10 @@ import App from "./App";
 // No-op until the user grants marketing consent.
 captureAttributionFromUrl();
 
-// Initialize Sentry (only in production with DSN configured)
+// Sentry replay waits for experience consent, and stops again if it is revoked.
 initSentry();
+
+applyConsentEnforcementFromState(readConsentState());
 
 // Initialize new Analytics Manager (Vercel + future providers)
 analyticsManager.init();

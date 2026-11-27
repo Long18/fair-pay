@@ -58,22 +58,19 @@ const authProvider: AuthProvider = {
             }
 
             if (data?.user) {
-                if (isAnalyticsConsentGiven()) {
-                    AuthTracker.login('email');
-                    journeyTracking.identify(data.user.id);
-                    journeyTracking.trackEvent({
-                        event_name: 'auth_login',
-                        event_category: 'auth',
-                        page_path: window.location.pathname,
-                        target_type: 'auth',
-                        target_key: 'auth:login:email',
-                        flow_name: 'auth-login',
-                        step_name: 'success',
-                        properties: {
-                            method: 'email',
-                        },
-                    });
-                }
+                journeyTracking.identify(data.user.id);
+                journeyTracking.trackEvent({
+                    event_name: 'auth_login',
+                    event_category: 'auth',
+                    page_path: window.location.pathname,
+                    target_type: 'auth',
+                    target_key: 'auth:login:email',
+                    flow_name: 'auth-login',
+                    step_name: 'success',
+                    properties: {
+                        method: 'email',
+                    },
+                });
 
                 // Fetch profile to get full_name
                 const { data: profile } = await supabaseClient
@@ -83,6 +80,7 @@ const authProvider: AuthProvider = {
                     .single();
 
                 if (isAnalyticsConsentGiven()) {
+                    AuthTracker.login('email');
                     analyticsManager.setUser(data.user.id, {
                         email: data.user.email,
                         name: profile?.full_name || data.user.email?.split("@")[0] || 'User',
@@ -151,25 +149,20 @@ const authProvider: AuthProvider = {
             }
 
             if (data) {
-                if (isAnalyticsConsentGiven()) {
-                    AuthTracker.register('email');
-                }
                 if (data.user) {
-                    if (isAnalyticsConsentGiven()) {
-                        journeyTracking.identify(data.user.id);
-                        journeyTracking.trackEvent({
-                            event_name: 'auth_register',
-                            event_category: 'auth',
-                            page_path: window.location.pathname,
-                            target_type: 'auth',
-                            target_key: 'auth:register:email',
-                            flow_name: 'auth-register',
-                            step_name: 'success',
-                            properties: {
-                                method: 'email',
-                            },
-                        });
-                    }
+                    journeyTracking.identify(data.user.id);
+                    journeyTracking.trackEvent({
+                        event_name: 'auth_register',
+                        event_category: 'auth',
+                        page_path: window.location.pathname,
+                        target_type: 'auth',
+                        target_key: 'auth:register:email',
+                        flow_name: 'auth-register',
+                        step_name: 'success',
+                        properties: {
+                            method: 'email',
+                        },
+                    });
                     // Fetch profile to get full_name (profile should be created via trigger)
                     const { data: profile } = await supabaseClient
                         .from("profiles")
@@ -178,6 +171,7 @@ const authProvider: AuthProvider = {
                         .single();
 
                     if (isAnalyticsConsentGiven()) {
+                        AuthTracker.register('email');
                         analyticsManager.setUser(data.user.id, {
                             email: data.user.email,
                             name: profile?.full_name || data.user.email?.split("@")[0] || 'User',
@@ -292,10 +286,10 @@ const authProvider: AuthProvider = {
             };
         }
 
+        journeyTracking.clearUser();
         if (isAnalyticsConsentGiven()) {
             AuthTracker.logout();
             analyticsManager.clearUser();
-            journeyTracking.clearUser();
         }
 
         return {
@@ -388,13 +382,12 @@ const authProvider: AuthProvider = {
             // If profile doesn't exist, return basic auth user data
             const fallbackName = authData.user.email?.split("@")[0] || "User";
 
-            // Set analytics user even if profile fetch fails
+            journeyTracking.identify(authData.user.id);
             if (isAnalyticsConsentGiven()) {
                 analyticsManager.setUser(authData.user.id, {
                     email: authData.user.email,
                     name: fallbackName,
                 });
-                journeyTracking.identify(authData.user.id);
             }
 
             return {
@@ -405,13 +398,12 @@ const authProvider: AuthProvider = {
             };
         }
 
-        // Set analytics user with full profile data
+        journeyTracking.identify(profile.id);
         if (isAnalyticsConsentGiven()) {
             analyticsManager.setUser(profile.id, {
                 email: profile.email,
                 name: profile.full_name,
             });
-            journeyTracking.identify(profile.id);
         }
 
         // Return full profile data

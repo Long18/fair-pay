@@ -1,13 +1,14 @@
 import { useCallback, useSyncExternalStore } from 'react'
 import {
   clearConsentState,
+  isGlobalPrivacyControlEnabled,
   readConsentState,
   subscribeConsent,
   writeConsentState,
   type ConsentChoices,
   type ConsentState,
 } from '@/lib/analytics/consent-gate'
-import { clearAttributionStorage } from '@/lib/utm'
+import { REJECT_TRACKING_CHOICES } from '@/lib/analytics/consent-enforcement'
 
 export type { ConsentCategory, ConsentChoices, ConsentDecision, ConsentState } from '@/lib/analytics/consent-gate'
 
@@ -15,12 +16,6 @@ export const DEFAULT_CONSENT_CHOICES: ConsentChoices = {
   preferences: true,
   experience: true,
   marketing: true,
-}
-
-const REJECT_ALL_CHOICES: ConsentChoices = {
-  preferences: false,
-  experience: false,
-  marketing: false,
 }
 
 const manageListeners = new Set<() => void>()
@@ -52,17 +47,26 @@ export function toConsentChoices(state: ConsentState | null): ConsentChoices {
   }
 }
 
+export function isConsentFullyRejected(state: ConsentState | null): boolean {
+  if (!state) return false
+  return state.experience === 'rejected' && state.marketing === 'rejected'
+}
+
+/** Test-only: close the manage-cookies dialog between cases. */
+export function resetConsentUiForTests() {
+  setManageOpen(false)
+}
+
 export function useConsent() {
   const consent = useSyncExternalStore(subscribeConsent, readConsentState, getServerConsent)
   const manageOpen = useSyncExternalStore(subscribeManage, getManageOpen, getServerManageOpen)
 
   const confirmChoices = useCallback((choices: ConsentChoices) => {
     writeConsentState(choices)
-    if (!choices.marketing) clearAttributionStorage()
     setManageOpen(false)
   }, [])
 
-  const rejectAll = useCallback(() => confirmChoices(REJECT_ALL_CHOICES), [confirmChoices])
+  const rejectAll = useCallback(() => confirmChoices(REJECT_TRACKING_CHOICES), [confirmChoices])
   const acceptAll = useCallback(() => confirmChoices(DEFAULT_CONSENT_CHOICES), [confirmChoices])
   const openConsentModal = useCallback(() => setManageOpen(true), [])
   const closeConsentModal = useCallback(() => setManageOpen(false), [])
@@ -72,16 +76,19 @@ export function useConsent() {
   }, [])
 
   const isConsentPending = consent === null
+  const gpc = isGlobalPrivacyControlEnabled()
 
   return {
     consent,
     choices: toConsentChoices(consent),
     isConsentPending,
+    isConsentRejected: isConsentFullyRejected(consent),
     isConsentBannerVisible: isConsentPending,
     isConsentModalOpen: manageOpen,
-    isAnalyticsAllowed: consent?.experience === 'accepted',
-    isExperienceAllowed: consent?.experience === 'accepted',
-    isMarketingAllowed: consent?.marketing === 'accepted',
+    isGlobalPrivacyControl: gpc,
+    isAnalyticsAllowed: consent?.experience === 'accepted' && !gpc,
+    isExperienceAllowed: consent?.experience === 'accepted' && !gpc,
+    isMarketingAllowed: consent?.marketing === 'accepted' && !gpc,
     confirmChoices,
     acceptAll,
     rejectAll,
