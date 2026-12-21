@@ -15,7 +15,7 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion';
 import { generateVietQRDeeplink, findBankById, VIETQR_BANKS } from '@/lib/vietqr-banks';
-import { toast } from 'sonner';
+import { gooeyToast as toast } from 'goey-toast';
 import {
   ArrowUpRightIcon,
   BanknoteIcon,

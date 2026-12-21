@@ -16,7 +16,7 @@ import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getSemanticStatusColors } from '@/lib/status-colors';
-import { toast } from 'sonner';
+import { gooeyToast as toast } from 'goey-toast';
 import {
   RefreshCwIcon,
   CopyIcon,

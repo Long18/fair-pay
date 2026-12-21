@@ -26,9 +26,9 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
-// Mock sonner toast
-vi.mock('sonner', () => ({
-  toast: {
+// Mock goey-toast
+vi.mock('goey-toast', () => ({
+  gooeyToast: {
     success: vi.fn(),
     error: vi.fn(),
     info: vi.fn(),

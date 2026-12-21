@@ -1,5 +1,5 @@
 import { useMemo, useState, useCallback, useEffect } from "react";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 import { supabaseClient } from "@/utility/supabaseClient";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";

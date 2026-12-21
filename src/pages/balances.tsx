@@ -91,7 +91,7 @@ import {
 
 import { dispatchSettlementEvent } from "@/lib/settlement-events";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 import { isAdmin } from "@/lib/rbac";
 
 // ---------------------------------------------------------------------------
@@ -336,7 +336,7 @@ export const BalancesPage = () => {
   // ── export handlers ────────────────────────────────────────────────────
   const ensureProExport = () => {
     if (EXPORT_REQUIRES_PRO && !isPro) {
-      toast.message(t("billing.exportRequiresPro", "Expense export is a Pro feature"), {
+      toast(t("billing.exportRequiresPro", "Expense export is a Pro feature"), {
         action: {
           label: t("billing.paywallUpgrade", "Xem gói Pro"),
           onClick: () => go({ to: "/pricing" }),

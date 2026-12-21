@@ -39,7 +39,7 @@ import {
 } from "@/components/ui/command";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Profile } from "@/modules/profile/types";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 import { cn } from "@/lib/utils";
 
 import { CheckIcon, ChevronsUpDownIcon, UserPlusIcon } from "@/components/ui/icons";

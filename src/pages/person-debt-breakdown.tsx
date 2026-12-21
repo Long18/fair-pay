@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router";
 import { useGetIdentity, useOne } from "@refinedev/core";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 import { AnimatePresence } from "framer-motion";
 import { BulkDeleteDialog } from "@/components/bulk-operations/BulkDeleteDialog";
 import { DebtBreakdownHeader } from "@/components/debts/debt-breakdown-header";

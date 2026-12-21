@@ -1,6 +1,6 @@
 import { coerceBuildInfo, currentBuildInfo, isNewBuildAvailable } from "@/lib/build-info";
 import { memo, useEffect, useRef, useCallback } from "react";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 import { useRegisterSW } from "virtual:pwa-register/react";
 
 const VERSION_URL = "/version.json";
@@ -93,12 +93,10 @@ function BuildVersionMonitorInner() {
 
     hasPromptedRef.current = true;
 
-    toast.message("Có phiên bản mới", {
+    toast("Có phiên bản mới", {
       id: UPDATE_TOAST_ID,
       description: "Nhấn làm mới để tải phiên bản mới nhất.",
       duration: Number.POSITIVE_INFINITY,
-      dismissible: false,
-      closeButton: false,
       action: {
         label: "Làm mới",
         onClick: () => {

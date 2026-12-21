@@ -28,7 +28,7 @@ import { QuickSettlementDialog } from "@/components/payments/quick-settlement-di
 import { PaymentMethod } from "@/lib/payment-methods";
 import { formatNumber } from "@/lib/locale-utils";
 import { cn } from "@/lib/utils";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 import {
   AlertDialog,
   AlertDialogAction,

@@ -12,7 +12,7 @@ import { Profile } from "@/modules/profile/types";
 import { Badge } from "@/components/ui/badge";
 import type { CommentUser } from "../types/comments";
 import { buildCommentParticipants } from "../utils/comment-helpers";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 import {
   AlertDialog,
   AlertDialogAction,

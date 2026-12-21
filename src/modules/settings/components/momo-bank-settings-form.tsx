@@ -21,7 +21,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { toast } from 'sonner';
+import { gooeyToast as toast } from 'goey-toast';
 import { AlertCircleIcon, CheckIcon, TrashIcon } from '@/components/ui/icons';
 import {
   uploadMomoQrImage,

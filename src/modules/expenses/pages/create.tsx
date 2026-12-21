@@ -14,7 +14,7 @@ import { ExpenseFormValues } from "../types";
 import { Profile } from "@/modules/profile/types";
 import { GroupMember } from "@/modules/groups/types";
 import { Friendship } from "@/modules/friends/types";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 import { supabaseClient } from "@/utility/supabaseClient";
 import { successConfirmation } from "@/assets/expense-friend";
 import { ExpenseTracker, ErrorTracker } from "@/lib/analytics/index";

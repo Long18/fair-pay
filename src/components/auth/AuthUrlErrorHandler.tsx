@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 import { suggestsMergedAccountOAuthError } from "./oauth-error-message";
 
 function readHashAuthParams(): URLSearchParams {

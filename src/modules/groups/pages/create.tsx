@@ -7,7 +7,7 @@ import { GroupForm } from "../components/group-form";
 import { GroupFormValues } from "../types";
 import { Profile } from "@/modules/profile/types";
 import { FriendshipWithProfiles } from "@/modules/friends/types";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 import { supabaseClient } from "@/utility/supabaseClient";
 import { journeyTracking } from "@/lib/journey-tracking";
 import { usePlan, PaywallGate, MAX_FREE_GROUPS } from "@/modules/billing";

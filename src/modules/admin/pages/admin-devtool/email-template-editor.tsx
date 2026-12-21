@@ -8,7 +8,7 @@ import {
   renderableReminderFixtures,
   type RenderedEmail,
 } from "@fairpay/emails";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

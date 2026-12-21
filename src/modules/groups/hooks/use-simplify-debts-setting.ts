@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { useInstantUpdate } from "@/hooks/use-instant-mutation";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 import { useTranslation } from "react-i18next";
 import type { Group } from "../types";
 

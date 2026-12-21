@@ -1,7 +1,6 @@
 import { createContext, useCallback, useContext, useRef } from "react";
-import { createElement } from "react";
-import { toast } from "sonner";
-import { UndoableNotification } from "@/components/refine-ui/notification/undoable-notification";
+import { useTranslate } from "@refinedev/core";
+import { gooeyToast as toast } from "goey-toast";
 
 interface UndoEntry {
   key: string;
@@ -29,6 +28,7 @@ interface UndoManagerContextValue {
 const UndoManagerContext = createContext<UndoManagerContextValue | null>(null);
 
 export function UndoManagerProvider({ children }: { children: React.ReactNode }) {
+  const t = useTranslate();
   const entriesRef = useRef<Map<string, UndoEntry>>(new Map());
 
   const executeUndo = useCallback(async (key: string) => {
@@ -77,22 +77,13 @@ export function UndoManagerProvider({ children }: { children: React.ReactNode })
 
       entries.set(key, entry);
 
-      toast(
-        () =>
-          createElement(UndoableNotification, {
-            message,
-            undoableTimeout: timeout,
-            cancelMutation: () => executeUndo(key),
-            onClose: () => toast.dismiss(toastId),
-          }),
-        {
-          id: toastId,
-          duration: timeout * 1000,
-          unstyled: true,
-        }
-      );
+      toast(message, {
+        id: toastId,
+        action: { label: t("buttons.undo", "Undo"), onClick: () => executeUndo(key) },
+        timing: { displayDuration: timeout * 1000 },
+      });
     },
-    [executeUndo]
+    [executeUndo, t]
   );
 
   const clearAll = useCallback(() => {

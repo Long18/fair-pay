@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { supabaseClient } from "@/utility/supabaseClient";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 import { Attachment } from "../types";
 
 export interface UploadAttachmentParams {

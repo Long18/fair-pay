@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 import { supabaseClient } from "@/utility/supabaseClient";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";

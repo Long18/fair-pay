@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { toast } from 'sonner';
+import { gooeyToast as toast } from 'goey-toast';
 import { AlertCircleIcon, CheckCircleIcon, LinkIcon, TrashIcon } from '@/components/ui/icons';
 import { daysUntil, usePay2SConnection } from '@/hooks/payment/use-pay2s-connection';
 import { Pay2SCallbackStatus } from '@/types/pay2s';

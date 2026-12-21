@@ -17,11 +17,10 @@ const hoisted = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("sonner", () => ({
-  toast: {
-    message: hoisted.messageMock,
+vi.mock("goey-toast", () => ({
+  gooeyToast: Object.assign((...args: unknown[]) => hoisted.messageMock(...args), {
     dismiss: hoisted.dismissMock,
-  },
+  }),
 }));
 
 vi.mock("virtual:pwa-register/react", () => ({

@@ -33,7 +33,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 import {
   ArrowLeftIcon,
   HistoryIcon,

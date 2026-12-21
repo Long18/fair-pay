@@ -2,7 +2,7 @@ import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 
 import { CopyIcon, UploadIcon, XIcon, FileImageIcon, FileIcon } from "@/components/ui/icons";
 import { useHaptics } from "@/hooks/use-haptics";

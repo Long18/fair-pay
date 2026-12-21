@@ -1,5 +1,5 @@
 import { useMemo, useState, useCallback } from "react";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 import { useHaptics } from "@/hooks/use-haptics";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";

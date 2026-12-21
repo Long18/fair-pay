@@ -1,7 +1,7 @@
 import { useMemo, useState, useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useGetIdentity } from "@refinedev/core";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 import { supabaseClient } from "@/utility/supabaseClient";
 
 // Typed shim for RPC calls not yet reflected in the generated Database schema.

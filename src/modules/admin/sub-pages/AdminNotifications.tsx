@@ -2,7 +2,7 @@ import { useMemo, useState, useCallback } from "react";
 import { useTable } from "@refinedev/react-table";
 import { useInstantDelete, useInstantCreate, useInstantUpdate } from "@/hooks/use-instant-mutation";
 import type { ColumnDef } from "@tanstack/react-table";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 
 import { Button } from "@/components/ui/button";
 import { UserAvatar, UserGroupStack } from "@/components/user-display";

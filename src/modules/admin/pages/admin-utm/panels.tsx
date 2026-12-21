@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 import { appendShareRef, getShareRefPropertiesFromUrl } from "@/lib/share-ref";
 import { buildPlatformShareIntent } from "@/lib/share-tracking";
 import { getCanonicalDestinationPath, getCanonicalDestinationUrl } from "@/lib/utm";

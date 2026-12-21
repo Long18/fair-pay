@@ -25,7 +25,7 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { RecurringExpensesAnalytics } from '@/components/analytics/recurring-expenses-analytics';
 import { exportAllRecurringExpensesToCalendar } from '@/lib/calendar-export';
-import { toast } from 'sonner';
+import { gooeyToast as toast } from 'goey-toast';
 import { cn } from '@/lib/utils';
 import { PageContainer } from '@/components/ui/page-container';
 import { PageContent } from '@/components/ui/page-content';
@@ -109,7 +109,7 @@ export function RecurringExpenseList({ groupId, friendshipId }: RecurringExpense
     tap();
     try {
       if (active.length === 0) {
-        toast.message(t('recurring.noActiveForCalendar', 'No active recurring expenses to export'));
+        toast(t('recurring.noActiveForCalendar', 'No active recurring expenses to export'));
         return;
       }
       exportAllRecurringExpensesToCalendar(active as RecurringExpense[]);

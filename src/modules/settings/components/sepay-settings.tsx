@@ -17,7 +17,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
-import { toast } from 'sonner';
+import { gooeyToast as toast } from 'goey-toast';
 import {
   CheckIcon,
   AlertCircleIcon,

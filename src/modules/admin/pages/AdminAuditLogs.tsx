@@ -5,7 +5,7 @@ import {
   AUDIT_PREVIEW_ENTRY,
 } from "./admin-audit-logs/audit-preview.fixture";
 import { useDebounce } from "@/hooks/use-debounce";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 
 import { supabaseClient } from "@/utility/supabaseClient";
 import { Button } from "@/components/ui/button";

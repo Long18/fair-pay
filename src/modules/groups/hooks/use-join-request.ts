@@ -2,7 +2,7 @@ import { useState, useCallback } from 'react';
 import { useGetIdentity, useList } from '@refinedev/core';
 import { supabaseClient } from '@/utility/supabaseClient';
 import { Profile } from '@/modules/profile/types';
-import { toast } from 'sonner';
+import { gooeyToast as toast } from 'goey-toast';
 import { journeyTracking } from '@/lib/journey-tracking';
 
 export interface JoinRequest {

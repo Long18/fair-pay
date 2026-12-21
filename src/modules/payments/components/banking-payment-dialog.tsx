@@ -12,7 +12,7 @@ import { Separator } from '@/components/ui/separator';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { generateVietQRDeeplink, findBankById, VIETQR_BANKS } from '@/lib/vietqr-banks';
-import { toast } from 'sonner';
+import { gooeyToast as toast } from 'goey-toast';
 import { BanknoteIcon, ArrowUpRightIcon } from '@/components/ui/icons';
 import { ExpenseSplit } from '@/modules/expenses/types';
 import { useUserSettings } from '@/hooks/settings/use-user-settings';

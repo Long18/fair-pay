@@ -5,7 +5,7 @@ import { useParams } from "react-router";
 import { GroupForm } from "../components/group-form";
 import { Group, GroupMember, GroupFormValues } from "../types";
 import { Friendship } from "@/modules/friends/types";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 import { Button } from "@/components/ui/button";
 import { LoadingBeam } from "@/components/ui/loading-beam";
 import { PageContainer } from "@/components/ui/page-container";

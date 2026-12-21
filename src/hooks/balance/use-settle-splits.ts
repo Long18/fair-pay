@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef } from 'react';
 import { supabaseClient } from '@/utility/supabaseClient';
-import { toast } from 'sonner';
+import { gooeyToast as toast } from 'goey-toast';
 import { useTranslation } from 'react-i18next';
 import { dispatchSettlementEvent, trackSettlementCompleted } from '@/lib/settlement-events';
 import { useUndoManager } from '@/contexts/undo-manager';

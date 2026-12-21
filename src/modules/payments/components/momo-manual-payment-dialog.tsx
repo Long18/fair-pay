@@ -13,7 +13,7 @@ import { useMomoManualPaymentClaim } from '@/hooks/payment/use-momo-manual-payme
 import { cn } from '@/lib/utils';
 import { getSemanticStatusColors } from '@/lib/status-colors';
 import { useHaptics } from '@/hooks/use-haptics';
-import { toast } from 'sonner';
+import { gooeyToast as toast } from 'goey-toast';
 import { journeyTracking } from '@/lib/journey-tracking';
 import { paymentMethodSheetClass } from './payment-method-menu-item';
 

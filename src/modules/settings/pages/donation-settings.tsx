@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
-import { toast } from 'sonner';
+import { gooeyToast as toast } from 'goey-toast';
 import { VIETQR_BANKS } from '@/lib/vietqr-banks';
 
 import { Loader2Icon, UploadIcon } from "@/components/ui/icons";

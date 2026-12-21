@@ -5,7 +5,7 @@ import { useHaptics } from "@/hooks/use-haptics";
 import { useEffect, useState, useMemo, useRef, type BaseSyntheticEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 import { Button } from "@/components/ui/button";
 import {
   Form,

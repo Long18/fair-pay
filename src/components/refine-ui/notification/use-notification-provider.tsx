@@ -1,5 +1,5 @@
 import type { NotificationProvider } from "@refinedev/core";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 
 export function useNotificationProvider(): NotificationProvider {
   return {
@@ -9,7 +9,6 @@ export function useNotificationProvider(): NotificationProvider {
           toast.success(message, {
             id: key,
             description,
-            richColors: true,
           });
           return;
 
@@ -17,7 +16,6 @@ export function useNotificationProvider(): NotificationProvider {
           toast.error(message, {
             id: key,
             description,
-            richColors: true,
           });
           return;
 

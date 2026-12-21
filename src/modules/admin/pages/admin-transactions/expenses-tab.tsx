@@ -3,7 +3,7 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { useTable } from "@refinedev/react-table";
 import { useGetIdentity, useList, type CrudFilters } from "@refinedev/core";
 import type { ColumnDef } from "@tanstack/react-table";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 
 import { supabaseClient } from "@/utility/supabaseClient";
 import { Button } from "@/components/ui/button";

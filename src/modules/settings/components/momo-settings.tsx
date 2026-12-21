@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
-import { toast } from 'sonner';
+import { gooeyToast as toast } from 'goey-toast';
 import { AlertCircleIcon, CheckIcon, SettingsIcon } from '@/components/ui/icons';
 import { useMomoSettings } from '@/hooks/payment/use-momo-settings';
 import { momoAPI } from '@/lib/momo/api';

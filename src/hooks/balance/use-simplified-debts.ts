@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useCustom } from "@refinedev/core";
 import { supabaseClient } from "@/utility/supabaseClient";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 import { useTranslation } from "react-i18next";
 
 export interface SimplifiedDebt {

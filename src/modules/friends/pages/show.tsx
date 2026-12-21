@@ -15,7 +15,7 @@ import { useTrackEvent } from "@/hooks/use-track-event";
 import { formatDateShort } from "@/lib/locale-utils";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 import {
   ArrowLeftIcon,
   PlusIcon,

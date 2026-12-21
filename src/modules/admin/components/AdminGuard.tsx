@@ -1,6 +1,6 @@
 import { useGetIdentity } from "@refinedev/core";
 import { Navigate } from "react-router";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 import { useEffect, useRef } from "react";
 import { Profile } from "@/modules/profile/types";
 import { useAdminAccess } from "../hooks/use-admin-access";

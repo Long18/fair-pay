@@ -17,8 +17,8 @@ vi.mock("@/hooks/ui/use-mobile", () => ({
   useIsMobile: vi.fn(() => false),
 }));
 
-vi.mock("sonner", () => ({
-  toast: {
+vi.mock("goey-toast", () => ({
+  gooeyToast: {
     success: mockToastSuccess,
     error: mockToastError,
   },

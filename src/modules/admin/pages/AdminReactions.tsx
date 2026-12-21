@@ -54,7 +54,7 @@ import {
   Loader2Icon,
   RefreshCwIcon,
 } from "@/components/ui/icons";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 import { useHaptics } from "@/hooks/use-haptics";
 import { cn } from "@/lib/utils";
 import type { ReactionType } from "@/modules/expenses/types/comments";

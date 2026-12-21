@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { useGetIdentity } from "@refinedev/core";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 
 import { supabaseClient } from "@/utility/supabaseClient";
 import { ExpenseForm } from "@/modules/expenses/components/expense-form";

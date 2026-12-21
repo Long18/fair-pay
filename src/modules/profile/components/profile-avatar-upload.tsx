@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { CameraIcon, Loader2Icon, XIcon } from "@/components/ui/icons";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 import { useHaptics } from "@/hooks/use-haptics";
 
 interface ProfileAvatarUploadProps {

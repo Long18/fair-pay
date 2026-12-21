@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -520,7 +520,7 @@ export function AdminEmailDevTools({ embedded = false }: { embedded?: boolean })
             message: tAdmin("devtool.sendUndone"),
           });
         }
-        toast.message(tAdmin("devtool.sendUndone"));
+        toast(tAdmin("devtool.sendUndone"));
         warning();
         refresh();
         dismissTimerRef.current = window.setTimeout(() => {

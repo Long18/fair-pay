@@ -34,7 +34,7 @@ import {
   StarIcon,
 } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 import { supabaseClient } from "@/utility/supabaseClient";
 
 const groupSchema = z.object({

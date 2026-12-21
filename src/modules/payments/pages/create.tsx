@@ -10,7 +10,7 @@ import { PaymentFormValues } from "../types";
 import { Profile } from "@/modules/profile/types";
 import { Friendship, FriendshipWithProfiles } from "@/modules/friends/types";
 import { Group } from "@/modules/groups/types";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 import { SettlementCelebration } from "@/components/share/SettlementCelebration";
 import { PaymentTracker, ErrorTracker } from "@/lib/analytics/index";
 import { journeyTracking } from "@/lib/journey-tracking";

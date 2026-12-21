@@ -12,7 +12,7 @@ import { RecurringExpense } from "../types/recurring";
 import { Profile } from "@/modules/profile/types";
 import { GroupMember } from "@/modules/groups/types";
 import { Friendship } from "@/modules/friends/types";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 import { supabaseClient } from "@/utility/supabaseClient";
 import { useTrackEvent } from "@/hooks/use-track-event";
 import { useTranslation } from "react-i18next";

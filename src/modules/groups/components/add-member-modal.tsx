@@ -38,7 +38,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Profile } from "@/modules/profile/types";
 import { Friendship } from "@/modules/friends/types";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 import { cn } from "@/lib/utils";
 import { matchesSearchText } from "@/lib/search-utils";
 import { journeyTracking } from "@/lib/journey-tracking";

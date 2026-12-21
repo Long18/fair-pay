@@ -18,9 +18,9 @@ vi.mock("react-router", () => ({
   },
 }));
 
-// Mock sonner toast
-vi.mock("sonner", () => ({
-  toast: {
+// Mock goey-toast
+vi.mock("goey-toast", () => ({
+  gooeyToast: {
     error: (...args: unknown[]) => mockToastError(...args),
   },
 }));

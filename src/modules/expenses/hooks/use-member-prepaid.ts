@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabaseClient } from '@/utility/supabaseClient';
-import { toast } from 'sonner';
+import { gooeyToast as toast } from 'goey-toast';
 import { useTranslation } from 'react-i18next';
 import type {
   MemberPrepaidInput,

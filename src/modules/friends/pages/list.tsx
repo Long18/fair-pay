@@ -14,7 +14,7 @@ import { AddFriendModal } from "../components/add-friend-modal";
 import { FriendRow } from "../components/friend-row";
 import { PeopleYouMayKnowList } from "../components/people-you-may-know-list";
 import { RemoveFriendDialog } from "../components/remove-friend-dialog";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 import { useTranslation } from "react-i18next";
 import { CheckIcon, SearchIcon, XIcon } from "@/components/ui/icons";
 import { useHaptics } from "@/hooks/use-haptics";

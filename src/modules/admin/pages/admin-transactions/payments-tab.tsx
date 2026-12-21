@@ -4,7 +4,7 @@ import { useTable } from "@refinedev/react-table";
 import { useGetIdentity, useList, type CrudFilters } from "@refinedev/core";
 import { useInstantCreate, useInstantUpdate, useInstantDelete } from "@/hooks/use-instant-mutation";
 import type { ColumnDef } from "@tanstack/react-table";
-import { toast } from "sonner";
+import { gooeyToast as toast } from "goey-toast";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";

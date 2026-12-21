@@ -23,8 +23,8 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("sonner", () => ({
-  toast: {
+vi.mock("goey-toast", () => ({
+  gooeyToast: {
     error: vi.fn(),
   },
 }));
@@ -113,7 +113,7 @@ describe("useSimplifyDebtsSetting", () => {
 
   // Requirement 3.5: update failure → revert toggle, show error toast
   it("update failure → calls toast.error via onError callback", async () => {
-    const { toast } = await import("sonner");
+    const { gooeyToast: toast } = await import("goey-toast");
     const group = makeGroup({ simplify_debts: false });
     const { result } = renderHook(() =>
       useSimplifyDebtsSetting({ groupId: "group-1", groupData: group, isAdmin: true })

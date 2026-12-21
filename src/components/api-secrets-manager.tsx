@@ -9,7 +9,7 @@ import { Copy, Eye, EyeOff, Trash2, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
-import { toast } from 'sonner'
+import { gooeyToast as toast } from 'goey-toast'
 import { debtApiClient } from '@/utility/debt-api-client'
 import type { ApiSecret, CreateApiSecretResponse } from '@/types/api-debt'
 
