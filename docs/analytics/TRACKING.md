@@ -164,6 +164,8 @@ The core of the app: whom do I owe, who owes me, which expenses, and did I act o
 
 A debtor's payment sends both `debt_paid_reported` and `settlement_completed` (`settlement_type = debtor_reported`). Count one of them.
 
+`/admin/people/journey` replays these steps (`src/modules/admin/debt-journey/`, admins only). Its amounts come from the change log through the database function `admin_get_debt_journey`, and names and pictures from the profiles. None of them come from events. Renaming a step's event or property breaks that page: update `flow.ts` and the function too.
+
 ---
 
 ## Contextual Properties

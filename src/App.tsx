@@ -116,6 +116,7 @@ const AdminCapabilityGuard = lazy(() => import("./modules/admin/components/Admin
 const AdminLayout = lazy(() => import("./modules/admin/components/AdminLayout").then(m => ({ default: m.AdminLayout })));
 const AdminOverview = lazy(() => import("./modules/admin/pages/AdminOverview").then(m => ({ default: m.AdminOverview })));
 const AdminPeople = lazy(() => import("./modules/admin/pages/AdminPeople").then(m => ({ default: m.AdminPeople })));
+const AdminDebtJourney = lazy(() => import("./modules/admin/pages/AdminDebtJourney").then(m => ({ default: m.AdminDebtJourney })));
 const AdminUserJourney = lazy(() => import("./modules/admin/pages/AdminUserJourney").then(m => ({ default: m.AdminUserJourney })));
 const AdminTransactions = lazy(() => import("./modules/admin/pages/AdminTransactions").then(m => ({ default: m.AdminTransactions })));
 const AdminReactions = lazy(() => import("./modules/admin/pages/AdminReactions").then(m => ({ default: m.AdminReactions })));
@@ -469,6 +470,7 @@ function App() {
                   >
                     <Route index element={<Suspense fallback={<AdminPageSkeleton />}><AdminOverview /></Suspense>} />
                     <Route path="people" element={<Suspense fallback={<AdminPageSkeleton />}><AdminPeople /></Suspense>} />
+                    <Route path="people/journey" element={<Suspense fallback={<AdminPageSkeleton />}><AdminCapabilityGuard capability="canViewTracking"><AdminDebtJourney /></AdminCapabilityGuard></Suspense>} />
                     <Route path="people/:id/journey" element={<Suspense fallback={<AdminPageSkeleton />}><AdminCapabilityGuard capability="canViewTracking"><AdminUserJourney /></AdminCapabilityGuard></Suspense>} />
                     <Route path="transactions" element={<Suspense fallback={<AdminPageSkeleton />}><AdminTransactions /></Suspense>} />
                     <Route path="audit-logs" element={<Suspense fallback={<AdminPageSkeleton />}><AdminCapabilityGuard capability="canViewAuditLogs"><Navigate to="/admin/devtool?tab=audit-logs" replace /></AdminCapabilityGuard></Suspense>} />

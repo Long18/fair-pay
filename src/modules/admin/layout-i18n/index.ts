@@ -3,6 +3,7 @@ import { peopleLayoutTranslations } from "./people";
 import { transactionsLayoutTranslations } from "./transactions";
 import { devtoolLayoutTranslations } from "./devtool";
 import { devtoolToolsLayoutTranslations } from "./devtool-tools";
+import { debtJourneyLayoutTranslations } from "./debt-journey";
 import { insightsLayoutTranslations } from "./insights";
 
 /** Mounted under `admin.layout.*`; each area owns its own file. */
@@ -14,6 +15,7 @@ export const adminLayoutTranslations = {
     devtool: devtoolLayoutTranslations.en,
     devtoolTools: devtoolToolsLayoutTranslations.en,
     insights: insightsLayoutTranslations.en,
+    debtJourney: debtJourneyLayoutTranslations.en,
   },
   vi: {
     shell: shellLayoutTranslations.vi,
@@ -22,5 +24,6 @@ export const adminLayoutTranslations = {
     devtool: devtoolLayoutTranslations.vi,
     devtoolTools: devtoolToolsLayoutTranslations.vi,
     insights: insightsLayoutTranslations.vi,
+    debtJourney: debtJourneyLayoutTranslations.vi,
   },
 } as const;

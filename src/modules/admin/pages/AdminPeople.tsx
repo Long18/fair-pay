@@ -1,10 +1,13 @@
+import { Link } from "react-router";
 import { useHaptics } from "@/hooks/use-haptics";
 import {
   UsersIcon,
   GroupIcon,
   HeartHandshakeIcon,
   MailIcon,
+  ActivityIcon,
 } from "@/components/ui/icons";
+import { Button } from "@/components/ui/button";
 import { useAdminTranslation } from "../i18n";
 import { useAdminAccess } from "../hooks/use-admin-access";
 import { AdminPageHeader } from "../components/AdminPageHeader";
@@ -22,7 +25,7 @@ const PEOPLE_TABS = ["users", "groups", "friendships", "invite"] as const;
 export function AdminPeople() {
   const { tap } = useHaptics();
   const { tAdmin } = useAdminTranslation();
-  const { isModerator } = useAdminAccess();
+  const { isModerator, canViewTracking } = useAdminAccess();
   const [activeTab, setActiveTab] = useAdminTabParam("users", PEOPLE_TABS);
 
   if (isModerator) {
@@ -43,6 +46,14 @@ export function AdminPeople() {
         <AdminPageHeader
           title={tAdmin("people.title")}
           description={tAdmin("people.subtitle")}
+          actions={canViewTracking ? (
+            <Button asChild size="sm" variant="outline">
+              <Link to="/admin/people/journey" onClick={tap}>
+                <ActivityIcon className="mr-1.5 h-3.5 w-3.5" />
+                {tAdmin("layout.debtJourney.openAll")}
+              </Link>
+            </Button>
+          ) : null}
         />
       }
       items={[

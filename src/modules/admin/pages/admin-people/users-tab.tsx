@@ -175,7 +175,7 @@ export function UsersTab() {
 
   const rowActions = useMemo<UsersRowActionHandlers>(() => ({
     onViewDetail: openDetail,
-    onViewJourney: (user) => { tap(); go({ to: `/admin/people/${user.id}/journey` }); },
+    onViewJourney: (user) => { tap(); go({ to: `/admin/people/journey?person=${user.id}` }); },
     onToggleJourneyTracking: (user) => { tap(); void handleToggleJourneyTracking(user); },
     onEdit: (user) => { tap(); setEditUser(user); setEditDialogOpen(true); },
     onMerge: (user) => { warning(); setMergeSourceUser(user); setMergeDialogOpen(true); },
