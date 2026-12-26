@@ -415,7 +415,9 @@ export const PersonDebtBreakdown = () => {
     );
   }
 
-  if (!counterparty?.data || !summary) {
+  // Without its expenses this page would claim that nothing is owed
+  const loadFailed = !!expensesError && expenses.length === 0;
+  if (loadFailed || !counterparty?.data || !summary) {
     return (
       <PageContainer padding="none" variant="narrow">
         <Card className="rounded-xl border-border/60 shadow-none">
@@ -426,14 +428,18 @@ export const PersonDebtBreakdown = () => {
                   <ScaleIcon className="h-8 w-8" />
                 </EmptyMedia>
                 <EmptyTitle>
-                  {t("debts.personNotFound", "Person not found")}
+                  {loadFailed
+                    ? t("dashboard.errorLoadingDebts", "Failed to load debts. Please try again.")
+                    : t("debts.personNotFound", "Person not found")}
                 </EmptyTitle>
-                <EmptyDescription>
-                  {t(
-                    "debts.personNotFoundDescription",
-                    "Unable to load debt information"
-                  )}
-                </EmptyDescription>
+                {!loadFailed && (
+                  <EmptyDescription>
+                    {t(
+                      "debts.personNotFoundDescription",
+                      "Unable to load debt information"
+                    )}
+                  </EmptyDescription>
+                )}
               </EmptyHeader>
             </Empty>
           </CardContent>

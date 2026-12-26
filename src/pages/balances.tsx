@@ -796,6 +796,9 @@ export const BalancesPage = () => {
                 <TabsContent value="balances" className="space-y-4 mt-2 animate-fade-in">
                   {isBalancesLoading ? (
                     <LoadingBeam text={t("balances.loading")} />
+                  ) : debtsError ? (
+                    /* the banner above says it: an empty list here is not "debt-free" */
+                    null
                   ) : debts.length === 0 ? (
                     /* empty / all settled – clean empty state */
                     <Card className="rounded-xl border border-border/60 shadow-none">

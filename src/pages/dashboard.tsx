@@ -294,11 +294,12 @@ export const Dashboard = () => {
                 >
                   {activeTab === "balances" && (
                     <div className="flex flex-col gap-4">
-                      {debtsError && (
+                      {/* A failed load leaves the list empty, which would read as "debt-free" */}
+                      {debtsError ? (
                         <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-lg text-sm text-destructive">
                           {t('dashboard.errorLoadingDebts', 'Failed to load debts. Please try again.')}
                         </div>
-                      )}
+                      ) : (
                       <ScrollRevealStack direction="up" parallax parallaxDistance={40}>
                       <section
                         className={BALANCE_TABLE_GLASS_PANEL_WITH_NOTCH}
@@ -313,6 +314,7 @@ export const Dashboard = () => {
                         />
                       </section>
                       </ScrollRevealStack>
+                      )}
                     </div>
                   )}
 
