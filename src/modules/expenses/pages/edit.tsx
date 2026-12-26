@@ -16,6 +16,7 @@ import { gooeyToast as toast } from "goey-toast";
 import { supabaseClient } from "@/utility/supabaseClient";
 import { useTrackEvent } from "@/hooks/use-track-event";
 import { useTranslation } from "react-i18next";
+import { dateUtils } from "@/lib/date-utils";
 
 const toNumber = (value: unknown): number => {
   const parsed = Number(value);
@@ -64,6 +65,7 @@ export const ExpenseEdit = () => {
             id: split.id,
             expense_id: split.expense_id,
             user_id: split.user_id,
+            pending_email: split.pending_email,
             split_method: split.split_method,
             split_value: split.split_value,
             computed_amount: split.computed_amount,
@@ -73,8 +75,8 @@ export const ExpenseEdit = () => {
             created_at: split.created_at,
             profiles: {
               id: split.user_id,
-              full_name: split.user_full_name,
-              avatar_url: split.user_avatar_url,
+              full_name: split.full_name || split.pending_email,
+              avatar_url: split.avatar_url,
             },
           }));
           setExistingSplits(transformedSplits);
@@ -327,13 +329,11 @@ export const ExpenseEdit = () => {
       ...expenseData
     } = values;
 
-    setIsSubmitting(true);
-    track({ eventName: "expense_edit_submitted", expenseId: id });
-
-    try {
-      const { error: expenseError } = await supabaseClient
-        .from("expenses")
-        .update({
+    /** Expense and shares are saved in one step on the server; payments already made are kept. */
+    const saveExpense = async (resetPaid: boolean): Promise<{ overpaid?: unknown[] } | null> => {
+      const { data, error } = await supabaseClient.rpc("update_expense_with_splits", {
+        p_expense_id: id,
+        p_expense: {
           description: expenseData.description,
           amount: expenseData.amount,
           currency: expenseData.currency,
@@ -341,57 +341,42 @@ export const ExpenseEdit = () => {
           expense_date: expenseData.expense_date,
           paid_by_user_id: expenseData.paid_by_user_id,
           comment: expenseData.comment || null,
-        })
-        .eq("id", id);
+        },
+        p_splits: splits.map((split) => ({
+          user_id: split.user_id || null,
+          pending_email: split.user_id ? null : split.pending_email,
+          split_method,
+          split_value: split.split_value ?? null,
+          computed_amount: split.computed_amount,
+        })),
+        p_reset_paid: resetPaid,
+      });
 
-      if (expenseError) {
-        throw new Error(expenseError.message);
+      if (error?.message.startsWith("PAID_SPLITS_AFFECTED")) {
+        const count = Number(error.message.split(":")[1]) || 1;
+        const confirmed = window.confirm(
+          t("expenses.confirmResetPaid", "{{count}} people already paid their share. This change removes that record. Continue?", { count }),
+        );
+        return confirmed ? saveExpense(true) : null;
       }
+      if (error) throw new Error(error.message);
+      return data as { overpaid?: unknown[] };
+    };
 
-      const { error: deleteSplitsError } = await supabaseClient
-        .from("expense_splits")
-        .delete()
-        .eq("expense_id", id);
+    setIsSubmitting(true);
+    track({ eventName: "expense_edit_submitted", expenseId: id });
 
-      if (deleteSplitsError) {
-        throw new Error(deleteSplitsError.message);
-      }
+    try {
+      const saved = await saveExpense(false);
+      if (!saved) return;
 
-      const splitResults = await Promise.all(
-        splits.map((split) => {
-          const existingSplit = existingSplits.find((es) => es.user_id === split.user_id);
-          const isPayer = split.user_id === values.paid_by_user_id;
-
-          let isSettled = false;
-          let settledAmount = 0;
-          let settledAt = null;
-
-          if (isPayer) {
-            isSettled = true;
-            settledAmount = split.computed_amount;
-            settledAt = new Date().toISOString();
-          } else if (existingSplit) {
-            isSettled = existingSplit.is_settled;
-            settledAmount = existingSplit.settled_amount;
-            settledAt = existingSplit.settled_at;
-          }
-
-          return supabaseClient.from("expense_splits").insert({
-            expense_id: id,
-            user_id: split.user_id,
-            split_method: values.split_method,
-            split_value: split.split_value,
-            computed_amount: split.computed_amount,
-            is_settled: isSettled,
-            settled_amount: settledAmount,
-            settled_at: settledAt,
-          });
-        }),
-      );
-
-      const failedSplit = splitResults.find((result) => result.error);
-      if (failedSplit?.error) {
-        throw new Error(failedSplit.error.message);
+      const overpaid = saved.overpaid ?? [];
+      if (overpaid.length > 0) {
+        toast.warning(
+          t("expenses.overpaidAfterEdit", "{{count}} people already paid more than their new share. Settle the difference with them.", {
+            count: overpaid.length,
+          }),
+        );
       }
 
       if (attachments.length > 0) {
@@ -421,8 +406,8 @@ export const ExpenseEdit = () => {
                 template_expense_id: id,
                 frequency: recurring.frequency,
                 interval: recurring.interval,
-                next_occurrence: recurring.start_date.toISOString().split("T")[0],
-                end_date: recurring.end_date ? recurring.end_date.toISOString().split("T")[0] : null,
+                next_occurrence: dateUtils.formatForInput(recurring.start_date),
+                end_date: recurring.end_date ? dateUtils.formatForInput(recurring.end_date) : null,
                 is_active: true,
               });
 
@@ -495,7 +480,7 @@ export const ExpenseEdit = () => {
       notify_before_days: 0,
     } : undefined,
     splits: existingSplits.map((split: any) => ({
-      user_id: split.user_id,
+      ...(split.user_id ? { user_id: split.user_id } : { pending_email: split.pending_email }),
       split_value: toNumber(split.split_value),
       computed_amount: toNumber(split.computed_amount),
     })),

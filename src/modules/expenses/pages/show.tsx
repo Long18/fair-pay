@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Expense, Attachment } from "../types";
 import { AttachmentList } from "../components/attachment-list";
 import { ExpenseSummaryCard } from "../components/expense-summary-card";
+import { ExpenseHistory } from "../components/expense-history";
 import { ExpenseSplitCard } from "../components/expense-split-card";
 import { Profile } from "@/modules/profile/types";
 import { Badge } from "@/components/ui/badge";
@@ -58,6 +59,8 @@ import { useHaptics } from "@/hooks/use-haptics";
 import { useTrackEvent } from "@/hooks/use-track-event";
 import { FloatingActionStack, FloatingPill } from "@/components/ui/floating-stack";
 import { FAB_RIGHT_STACK } from "@/lib/floating-tokens";
+import { useReportDebtPaid } from "@/hooks/balance/use-report-debt-paid";
+import { getSplitRemaining } from "@/modules/payments/hooks/use-balance-calculation";
 
 // Helper to transform split data from RPC response
 const transformSplitData = (data: any[]) =>
@@ -86,7 +89,8 @@ export const ExpenseShow = () => {
   const { t } = useTranslation();
   const { tap, success } = useHaptics();
   const { track } = useTrackEvent();
-  const { data: identity } = useGetIdentity<Profile>();
+  const { reportPaid } = useReportDebtPaid();
+  const { data: identity, isLoading: isLoadingIdentity } = useGetIdentity<Profile>();
   const [splits, setSplits] = useState<any[]>([]);
   const [isLoadingSplits, setIsLoadingSplits] = useState(true);
   const [settlingExpense, setSettlingExpense] = useState(false);
@@ -153,11 +157,23 @@ export const ExpenseShow = () => {
     staleTime: 60_000,
   });
 
+  // Signed-in people read the row itself. Someone who only has the link gets the
+  // public version, which leaves out anything private.
   const { query: expenseQuery } = useOne<Expense>({
     resource: "expenses",
     id: id!,
     meta: {
       select: "*, profiles!paid_by_user_id(id, full_name, avatar_url)",
+    },
+    queryOptions: { enabled: !!id && !!identity?.id },
+  });
+  const publicExpenseQuery = useQuery({
+    queryKey: ["expense", "public", id],
+    enabled: !!id && !isLoadingIdentity && (!identity?.id || expenseQuery.isError),
+    queryFn: async () => {
+      const { data, error } = await supabaseClient.rpc("get_expense_public", { p_expense_id: id! });
+      if (error) throw new Error(error.message);
+      return data as unknown as Expense | null;
     },
   });
 
@@ -197,10 +213,10 @@ export const ExpenseShow = () => {
 
   const deleteMutation = useInstantDelete();
 
-  const { data: expenseData, isLoading: isLoadingExpense } = expenseQuery;
+  const isLoadingExpense = isLoadingIdentity || expenseQuery.isLoading || publicExpenseQuery.isLoading;
   const { data: attachmentsData } = attachmentsQuery;
 
-  const expense: any = expenseData?.data;
+  const expense: any = expenseQuery.data?.data ?? publicExpenseQuery.data;
   const attachments: Attachment[] = attachmentsData?.data || [];
   const [displayAttachments, setDisplayAttachments] = useState<Attachment[]>(attachments);
 
@@ -225,10 +241,11 @@ export const ExpenseShow = () => {
 
   // User position calculations
   const userSplit = splits.find((s) => s.user_id === identity?.id);
-  const myShare = userSplit?.computed_amount || 0;
-  const iPaid = isPayer ? expense?.amount || 0 : 0;
-  const userIOwes = myShare > iPaid ? myShare - iPaid : 0;
-  const userIsOwed = iPaid > myShare ? iPaid - myShare : 0;
+  // What is still open, not the original share: paying must clear it
+  const userIOwes = userSplit && !isPayer && !isPaid ? getSplitRemaining(userSplit) : 0;
+  const userIsOwed = isPayer && !isPaid
+    ? splits.filter((s) => s.user_id !== identity?.id).reduce((sum, s) => sum + getSplitRemaining(s), 0)
+    : 0;
   const netPosition = userIsOwed - userIOwes;
   const payerName = expense?.profiles?.full_name || "Unknown";
 
@@ -279,6 +296,20 @@ export const ExpenseShow = () => {
     } finally {
       setSettlingExpense(false);
     }
+  };
+
+  /** One tap by the person who owes: their share is paid, the payer is told. */
+  const handleMarkMySharePaid = async (split: any) => {
+    setSettlingSplitId(split.id);
+    const result = await reportPaid(
+      { creditorId: expense.paid_by_user_id, creditorName: payerName, splitIds: [split.id] },
+      () => {
+        refetchExpense();
+        void fetchSplits();
+      },
+    );
+    if (result.success) success();
+    setSettlingSplitId(null);
   };
 
   // Handle settle individual split
@@ -410,6 +441,14 @@ export const ExpenseShow = () => {
     ? { id: identity.id, full_name: identity.full_name || "", avatar_url: identity.avatar_url || null }
     : null;
 
+  if (!isLoadingExpense && !expense) {
+    return (
+      <p className="py-16 text-center text-sm text-muted-foreground">
+        {t("expenses.notFound", "This expense does not exist, or you cannot view it.")}
+      </p>
+    );
+  }
+
   // Skeleton loading state
   if (isLoadingExpense || isLoadingSplits || !expense || loading) {
     return (
@@ -459,11 +498,11 @@ export const ExpenseShow = () => {
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink
-              href="/dashboard"
+              href="/"
               onClick={(e) => {
                 e.preventDefault();
                 tap();
-                go({ to: "/dashboard" });
+                go({ to: "/" });
               }}
             >
               <HomeIcon className="h-4 w-4" />
@@ -515,7 +554,7 @@ export const ExpenseShow = () => {
                   iOwe: userIOwes,
                   iAmOwed: userIsOwed,
                   netPosition,
-                  isSettled: userSplit.is_settled || false,
+                  isSettled: netPosition === 0,
                 }
               : undefined
           }
@@ -537,7 +576,7 @@ export const ExpenseShow = () => {
                   {splits.length}
                 </Badge>
               </CardTitle>
-              {(isPayer || userIsAdmin) &&
+              {userIsAdmin &&
                 !isPaid &&
                 splits.some((s) => !s.is_settled && s.user_id !== identity?.id) && (
                   <AlertDialog
@@ -611,10 +650,13 @@ export const ExpenseShow = () => {
               <div className="divide-y divide-border/60">
                 {sortedSplits.map((split: any, index: number) => {
                   const isCurrentUserSplit = split.user_id === identity?.id;
-                  const isSplitSettled = split.is_settled || isPaid;
-                  const canSettle = userIsAdmin
-                    ? !isSplitSettled
-                    : isPayer && !isSplitSettled && !isCurrentUserSplit;
+                  const isSplitSettled = isPaid || getSplitRemaining(split) <= 0.01;
+                  // The person who owes marks their own share. The payer can only do it
+                  // for someone invited by email who has no account yet.
+                  const canSettle =
+                    !isSplitSettled &&
+                    !isCurrentUserSplit &&
+                    (userIsAdmin || (isPayer && !split.user_id));
 
                   return (
                     <motion.div
@@ -633,6 +675,7 @@ export const ExpenseShow = () => {
                         isSettling={settlingSplitId === split.id}
                         isLoan={isLoan}
                         onSettle={openSettleDialog}
+                        onMarkPaid={handleMarkMySharePaid}
                         onPaymentComplete={() => {
                           refetchExpense();
                           fetchSplits();
@@ -714,7 +757,7 @@ export const ExpenseShow = () => {
           )
         )}
 
-        {/* Notes & Attachments section ends here */}
+        {identity?.id && <ExpenseHistory expenseId={expense.id} currency={expense.currency} />}
       </motion.div>
 
       {/* Settle Split Dialog */}
@@ -746,7 +789,7 @@ export const ExpenseShow = () => {
               } else if (expense.friendship_id) {
                 go({ to: `/friends/${expense.friendship_id}` });
               } else {
-                go({ to: `/dashboard` });
+                go({ to: "/" });
               }
             }}
           >
@@ -764,6 +807,7 @@ export const ExpenseShow = () => {
               <span className="text-xs">{t("common.edit", "Edit")}</span>
             </Button>
           )}
+          {identity?.id && (
           <Button
             variant="ghost"
             size="sm"
@@ -780,11 +824,12 @@ export const ExpenseShow = () => {
             <PlusIcon className="h-5 w-5" />
             <span className="text-xs">{t("expenses.newExpense", "New")}</span>
           </Button>
+          )}
         </div>
       </div>
 
       {/* Desktop FAB — floating-stack (avoids Button ripple `relative` clobbering `fixed`) */}
-      <div className="hidden md:block">
+      {identity?.id && <div className="hidden md:block">
         <FloatingActionStack
           side="right"
           stackIndex={FAB_RIGHT_STACK.primary}
@@ -806,7 +851,7 @@ export const ExpenseShow = () => {
             />
           }
         />
-      </div>
+      </div>}
     </div>
   );
 };

@@ -11,6 +11,7 @@ import {
   calculateTotalPrepaidAmount,
   formatCoveragePeriod,
 } from '../utils/prepaid-calculations';
+import { dateUtils } from '@/lib/date-utils';
 
 interface Member {
   id: string;
@@ -76,8 +77,8 @@ export function PrepaidPaymentForm({
       endDate
     );
 
-    const fromStr = startDate.toISOString().split('T')[0];
-    const toStr = calculatedEnd.toISOString().split('T')[0];
+    const fromStr = dateUtils.formatForInput(startDate);
+    const toStr = dateUtils.formatForInput(calculatedEnd);
     const periodText = formatCoveragePeriod(fromStr, toStr, language);
 
     return {

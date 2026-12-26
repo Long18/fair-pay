@@ -21,6 +21,7 @@ import type { CategoryData } from "@/hooks/analytics/use-category-breakdown";
 import { CheckCircle2Icon, PieChartIcon, PlusIcon } from "@/components/ui/icons";
 
 import type { Profile } from "@/modules/profile/types";
+import type { DirectDebt } from "@/modules/payments/hooks/use-balance-calculation";
 
 type MemberWithProfile = GroupMember & { profile?: Profile };
 
@@ -47,7 +48,9 @@ type GroupShowTabPanelsProps = {
   isLoadingSimplified: boolean;
   isUpdatingSimplification: boolean;
   onToggleSimplification: (enabled: boolean) => void;
-  onSettleUp: (toUserId: string, amount: number) => void;
+  directDebts: DirectDebt[];
+  onMarkPaid: (toUserId: string) => void;
+  isMarkingPaid: boolean;
   onRemoveMember: (memberId: string) => void;
   onToggleRole: (memberId: string, currentRole: string) => void;
   onAddMember: () => void;
@@ -161,7 +164,9 @@ export function GroupShowBalancesTab({
   isLoadingSimplified,
   isUpdatingSimplification,
   onToggleSimplification,
-  onSettleUp,
+  directDebts,
+  onMarkPaid,
+  isMarkingPaid,
 }: Pick<
   GroupShowTabPanelsProps,
   | "groupId"
@@ -176,7 +181,9 @@ export function GroupShowBalancesTab({
   | "isLoadingSimplified"
   | "isUpdatingSimplification"
   | "onToggleSimplification"
-  | "onSettleUp"
+  | "directDebts"
+  | "onMarkPaid"
+  | "isMarkingPaid"
 >) {
   const { t } = useTranslation();
   const go = useGo();
@@ -235,7 +242,9 @@ export function GroupShowBalancesTab({
                 balances={balances}
                 currentUserId={identityId}
                 simplifyDebts={useServerSimplification}
-                onSettleUp={onSettleUp}
+                directDebts={directDebts}
+                onMarkPaid={onMarkPaid}
+                isMarkingPaid={isMarkingPaid}
                 currency="VND"
                 showSummaryCards={false}
               />

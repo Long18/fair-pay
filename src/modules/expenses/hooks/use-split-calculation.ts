@@ -12,7 +12,20 @@ export interface SplitCalculation {
   totalSplit: number;
 }
 
-export const useSplitCalculation = (initialSplits?: ParticipantSplit[]): SplitCalculation => {
+/** Currencies without a minor unit: shares must be whole numbers. */
+const ZERO_DECIMAL_CURRENCIES = new Set(["VND"]);
+
+const roundTo = (value: number, unit: number): number =>
+  unit === 1 ? Math.round(value) : Math.round(value * 100) / 100;
+
+/** Percentages may be typed as 33.33 x 3, so 100 is matched loosely. */
+const FULL_PERCENTAGE_TOLERANCE = 0.1;
+
+export const useSplitCalculation = (
+  initialSplits?: ParticipantSplit[],
+  currency?: string
+): SplitCalculation => {
+  const unit = currency && ZERO_DECIMAL_CURRENCIES.has(currency) ? 1 : 0.01;
   const [participants, setParticipants] = useState<ParticipantSplit[]>(initialSplits || []);
   const [lastAmount, setLastAmount] = useState<number>(0);
   const [lastMethod, setLastMethod] = useState<'equal' | 'exact' | 'percentage'>('equal');
@@ -81,12 +94,12 @@ export const useSplitCalculation = (initialSplits?: ParticipantSplit[]): SplitCa
           computed_amount: lastMethod === 'exact'
             ? value
             : (lastMethod === 'percentage'
-                ? Math.round((lastAmount * value / 100) * 100) / 100
+                ? roundTo(lastAmount * value / 100, unit)
                 : p.computed_amount)
         };
       })
     );
-  }, [lastAmount, lastMethod]);
+  }, [lastAmount, lastMethod, unit]);
 
   const recalculate = useCallback((amount: number, method: 'equal' | 'exact' | 'percentage') => {
     // Store for use in setSplitValue
@@ -98,7 +111,7 @@ export const useSplitCalculation = (initialSplits?: ParticipantSplit[]): SplitCa
 
       switch (method) {
         case 'equal': {
-          const perPerson = Math.round((amount / prev.length) * 100) / 100;
+          const perPerson = roundTo(amount / prev.length, unit);
           const remainder = Math.round((amount - perPerson * prev.length) * 100) / 100;
 
           return prev.map((p, index) => ({
@@ -116,31 +129,40 @@ export const useSplitCalculation = (initialSplits?: ParticipantSplit[]): SplitCa
         }
 
         case 'percentage': {
-          return prev.map(p => {
-            const percentage = p.split_value || 0;
-            const computed = Math.round((amount * percentage / 100) * 100) / 100;
-            return {
-              ...p,
-              computed_amount: computed,
-            };
-          });
+          const next = prev.map(p => ({
+            ...p,
+            computed_amount: roundTo(amount * (p.split_value || 0) / 100, unit),
+          }));
+
+          const totalPercentage = prev.reduce((sum, p) => sum + (p.split_value || 0), 0);
+          if (Math.abs(totalPercentage - 100) > FULL_PERCENTAGE_TOLERANCE) return next;
+
+          // Rounding leftovers go to the largest share so the shares add up to the amount.
+          const leftover = amount - next.reduce((sum, p) => sum + p.computed_amount, 0);
+          const largest = next.reduce(
+            (best, p, index) => (p.computed_amount > next[best].computed_amount ? index : best),
+            0
+          );
+          next[largest].computed_amount =
+            Math.round((next[largest].computed_amount + leftover) * 100) / 100;
+          return next;
         }
 
         default:
           return prev;
       }
     });
-  }, []);
+  }, [unit]);
 
   const totalSplit = useMemo(() => {
     return participants.reduce((sum, p) => sum + (p.computed_amount || 0), 0);
   }, [participants]);
 
   const isValid = useMemo(() => {
-    if (participants.length === 0) return false;
-    // Allow small rounding differences (1 cent)
-    return Math.abs(totalSplit) > 0;
-  }, [participants.length, totalSplit]);
+    if (participants.length === 0 || totalSplit <= 0) return false;
+    // Older expenses can carry fractions of a dong, so one unit of drift is accepted.
+    return Math.abs(totalSplit - lastAmount) <= unit;
+  }, [participants.length, totalSplit, lastAmount, unit]);
 
   return {
     participants,

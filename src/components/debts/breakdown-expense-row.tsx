@@ -21,6 +21,8 @@ export interface BreakdownExpenseRowProps {
   isSettled: boolean;
   settledAt?: string | null;
   isSelected: boolean;
+  /** False when the viewer may not mark this item as paid. */
+  isSelectable?: boolean;
   onSelectChange: (splitId: string, checked: boolean) => void;
   onInlineSettle?: (splitId: string) => void;
   canSettle?: boolean;
@@ -45,6 +47,7 @@ export function BreakdownExpenseRow({
   isSettled,
   settledAt,
   isSelected,
+  isSelectable = true,
   onSelectChange,
 }: BreakdownExpenseRowProps) {
   const { t, i18n } = useTranslation();
@@ -119,7 +122,7 @@ export function BreakdownExpenseRow({
     </Link>
   );
 
-  if (isSettled) {
+  if (isSettled || !isSelectable) {
     return (
       <div className="flex min-h-11 w-full items-start gap-3 px-3 py-2.5 sm:px-4">
         <div className="size-5 shrink-0" aria-hidden />

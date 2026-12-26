@@ -16,6 +16,7 @@ import {
   planReadIntentStep,
   type ReadIntentId,
 } from "./read-intent-registry";
+import { dateUtils } from "@/lib/date-utils";
 
 export type { PlannerDecision, PlannerTurnState } from "./planner-types";
 export {
@@ -99,7 +100,7 @@ function buildPreviewArgs(
     ?? (ctx.intent.looks_like_add_expense ? "Expense" : null);
   if (amount == null || !description) return null;
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = dateUtils.formatForInput(new Date());
 
   return {
     actor_confirmed: true,

@@ -7,6 +7,7 @@ import { PaymentMethodDropdown } from "@/modules/payments/components/payment-met
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { PaymentStateBadge } from "@/components/ui/payment-state-badge";
 import { formatNumber } from "@/lib/locale-utils";
+import { getSplitRemaining } from "@/modules/payments/hooks/use-balance-calculation";
 import { getPaymentStateColors } from "@/lib/status-colors";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
@@ -43,6 +44,8 @@ interface ExpenseSplitCardProps {
   isLoan?: boolean;
   onSettle: (split: SplitWithProfile) => void;
   onPaymentComplete: () => void;
+  /** Shown on the viewer's own unpaid share: one tap marks it paid. */
+  onMarkPaid?: (split: SplitWithProfile) => void;
 }
 
 export const ExpenseSplitCard = ({
@@ -56,15 +59,18 @@ export const ExpenseSplitCard = ({
   isLoan,
   onSettle,
   onPaymentComplete,
+  onMarkPaid,
 }: ExpenseSplitCardProps) => {
   const { t } = useTranslation();
   const { tap, success } = useHaptics();
-  const [isExpanded, setIsExpanded] = useState(false);
 
-  const isSplitSettled = split.is_settled || expense.is_payment;
   const settledAmount = split.settled_amount ?? 0;
-  const isPartiallySettled = split.is_settled && settledAmount < split.computed_amount;
-  const remainingAmount = split.computed_amount - settledAmount;
+  const remainingAmount = expense.is_payment ? 0 : getSplitRemaining(split);
+  const isSplitSettled = remainingAmount <= 0.01;
+  const isPartiallySettled = !isSplitSettled && settledAmount > 0;
+  const canMarkPaid = isCurrentUser && !isSplitSettled && !isPayer && !!split.user_id && !!onMarkPaid;
+  // Open from the start on the viewer's own unpaid share, so "I paid" is one tap on a phone too
+  const [isExpanded, setIsExpanded] = useState(canMarkPaid);
   const paymentRecipientId = payoutRecipient?.userId ?? expense.paid_by_user_id;
   const paymentRecipientName = payoutRecipient?.fullName;
   const allowSepay = !payoutRecipient?.usesModeratorPayout;
@@ -242,23 +248,16 @@ export const ExpenseSplitCard = ({
               </Tooltip>
             )}
 
-            {!canSettle && !isSplitSettled && !isCurrentUser && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled
-                    className="cursor-not-allowed min-h-[44px] min-w-[44px]"
-                  >
-                    <CheckCircle2Icon className="h-4 w-4 mr-1" />
-                    {t('expenses.settle', 'Settle')}
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="top" maxWidth="300px">
-                  {t('expenses.noPermissionTooltip', 'Only the payer or admin can mark this as settled')}
-                </TooltipContent>
-              </Tooltip>
+            {canMarkPaid && (
+              <Button
+                size="sm"
+                className="h-8 shrink-0 gap-1.5 text-xs"
+                onClick={() => { tap(); onMarkPaid?.(split); }}
+                disabled={isSettling}
+              >
+                <CheckCircle2Icon className="h-4 w-4" />
+                {isSettling ? t('debts.markingPaid', 'Saving…') : t('debts.iPaid', 'I paid')}
+              </Button>
             )}
 
             {isCurrentUser && !isSplitSettled && !isPayer && split.user_id && (
@@ -326,6 +325,17 @@ export const ExpenseSplitCard = ({
               )}
 
               <div className="flex gap-2">
+                {canMarkPaid && (
+                  <Button
+                    size="sm"
+                    className="flex-1 min-h-[44px]"
+                    onClick={() => { tap(); onMarkPaid?.(split); }}
+                    disabled={isSettling}
+                  >
+                    <CheckCircle2Icon className="h-4 w-4 mr-2" />
+                    {isSettling ? t('debts.markingPaid', 'Saving…') : t('debts.iPaid', 'I paid')}
+                  </Button>
+                )}
                 {canSettle && (
                   <Button
                     size="sm"

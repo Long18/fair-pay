@@ -10,7 +10,6 @@ import { FriendshipWithProfiles } from "@/modules/friends/types";
 import { gooeyToast as toast } from "goey-toast";
 import { supabaseClient } from "@/utility/supabaseClient";
 import { journeyTracking } from "@/lib/journey-tracking";
-import { usePlan, PaywallGate, MAX_FREE_GROUPS } from "@/modules/billing";
 import { useTranslation } from "react-i18next";
 
 export const GroupCreate = () => {
@@ -19,28 +18,10 @@ export const GroupCreate = () => {
   const createMutation = useInstantCreate();
   const { data: identity } = useGetIdentity<Profile>();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { isPro } = usePlan();
 
   useEffect(() => {
     journeyTracking.trackFormView("group-create", "details");
   }, []);
-
-  // Count groups created by this user
-  const { query: groupsCountQuery } = useList({
-    resource: "groups",
-    filters: [
-      {
-        field: "created_by",
-        operator: "eq",
-        value: identity?.id,
-      },
-    ],
-    pagination: { mode: "off" },
-    queryOptions: { enabled: !!identity?.id },
-  });
-
-  const groupCount = groupsCountQuery.data?.total ?? 0;
-  const isBlocked = !isPro && groupCount >= MAX_FREE_GROUPS;
 
   // Fetch all user's friends
   const { query: allFriendsQuery } = useList<FriendshipWithProfiles>({
@@ -205,23 +186,21 @@ export const GroupCreate = () => {
   };
 
   return (
-    <PaywallGate feature="unlimited_groups" blocked={isBlocked}>
-      <ResponsiveDialog
-        open={true}
-        onOpenChange={handleClose}
-        title={t("groups.createNew", "Create new group")}
-        description={t("groups.createDescription", "Create a group to share expenses with friends")}
-        className="max-h-[90vh] overflow-y-auto sm:max-w-lg"
-      >
-        <div className="space-y-4 py-2">
-          <GroupForm
-            onSubmit={handleSubmit}
-            isLoading={isSubmitting}
-            availableMembers={availableMembers}
-            currentUserId={identity?.id}
-          />
-        </div>
-      </ResponsiveDialog>
-    </PaywallGate>
+    <ResponsiveDialog
+      open={true}
+      onOpenChange={handleClose}
+      title={t("groups.createNew", "Create new group")}
+      description={t("groups.createDescription", "Create a group to share expenses with friends")}
+      className="max-h-[90vh] overflow-y-auto sm:max-w-lg"
+    >
+      <div className="space-y-4 py-2">
+        <GroupForm
+          onSubmit={handleSubmit}
+          isLoading={isSubmitting}
+          availableMembers={availableMembers}
+          currentUserId={identity?.id}
+        />
+      </div>
+    </ResponsiveDialog>
   );
 };

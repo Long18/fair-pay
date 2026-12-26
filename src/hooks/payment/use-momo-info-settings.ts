@@ -9,6 +9,7 @@ import { supabaseClient } from '@/utility/supabaseClient';
 import { MomoInfo } from '@/types/user-settings';
 import { resolveDevMomoInfo } from '@/lib/bank/dev-preview-bank-settings';
 import { isUserSettingsMomoInfoColumnMissing } from '@/lib/supabase/postgrest-errors';
+import { fetchPayeePaymentInfo } from './payee-payment-info';
 
 export type MomoSettingsErrorCode = 'schema_not_ready' | 'generic';
 
@@ -193,17 +194,8 @@ export function usePayeeMomoInfo(userId: string | undefined) {
       setIsLoading(true);
       setError(null);
       try {
-        const { data, error: fetchError } = await supabaseClient
-          .from('user_settings')
-          .select('momo_info')
-          .eq('user_id', userId)
-          .maybeSingle();
-
-        if (fetchError && fetchError.code !== 'PGRST116') {
-          throw fetchError;
-        }
-
-        const raw = (data?.momo_info as MomoInfo | null) ?? null;
+        const info = await fetchPayeePaymentInfo(userId);
+        const raw = info?.momo_info ?? null;
         setMomoInfo(resolveDevMomoInfo(raw));
       } catch (err) {
         console.error('Error fetching payee MoMo settings:', err);

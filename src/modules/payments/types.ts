@@ -26,18 +26,6 @@ export interface PaymentWithProfiles extends Payment {
   };
 }
 
-export interface PaymentFormValues {
-  from_user: string;
-  to_user: string;
-  amount: number;
-  currency: string;
-  payment_date: string;
-  note?: string;
-  context_type: 'group' | 'friend';
-  group_id?: string;
-  friendship_id?: string;
-}
-
 export interface UserBalance {
   user_id: string;
   user_name: string;

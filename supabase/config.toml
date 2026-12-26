@@ -164,14 +164,6 @@ verify_jwt = false
 [functions.sepay-webhook]
 verify_jwt = false
 
-[functions.polar-checkout]
-# Authenticated checkout; JWT required (function also validates via auth.getUser()).
-verify_jwt = true
-
-[functions.polar-webhook]
-# Polar Standard Webhooks signature; no Supabase JWT.
-verify_jwt = false
-
 [functions.pay2s-oauth-start]
 # Authenticated; returns the Pay2S authorize URL (state + PKCE stored server-side).
 verify_jwt = true

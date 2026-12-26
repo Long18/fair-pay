@@ -156,6 +156,7 @@ export function PaymentMethodDropdown({
       open={momoManualDialogOpen}
       onOpenChange={setMomoManualDialogOpen}
       payeeId={payeeId}
+      creditorId={sepaySource?.type === 'DEBT' ? sepaySource.id : undefined}
       payeeName={payeeName || split.profiles?.full_name || 'recipient'}
       amount={remainingAmount}
       expenseSplitId={isDebtPlaceholderSplit ? null : split.id}

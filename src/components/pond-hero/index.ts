@@ -1,1 +1,1 @@
-export { DashboardPond } from "./DashboardPond";
+export { PondGamesPanel } from "./PondGamesPanel";

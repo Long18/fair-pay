@@ -6,15 +6,13 @@ import {
 
 type ParallelLoadOptions = {
   userId: string | undefined;
-  /** Skip pond-hero chunk on phone (GPU). */
-  isMobile: boolean;
 };
 
 /**
  * Warm dashboard JS chunks in parallel after auth — does not block paint.
  * Phase 1: chunk imports. Phase 2 (idle): flip `historyPrefetchReady` for History RPCs.
  */
-export function useDashboardParallelLoad({ userId, isMobile }: ParallelLoadOptions) {
+export function useDashboardParallelLoad({ userId }: ParallelLoadOptions) {
   const warmedChunksForUserRef = useRef<string | null>(null);
   const [historyWarmUserId, setHistoryWarmUserId] = useState<string | null>(null);
   const historyPrefetchReady = Boolean(userId && historyWarmUserId === userId);
@@ -33,10 +31,6 @@ export function useDashboardParallelLoad({ userId, isMobile }: ParallelLoadOptio
         import("@/components/dashboard/activity/history-ledger-list"),
         import("@/components/dashboard/activity/SettledHistoryList"),
       ];
-
-      if (!isMobile) {
-        chunks.push(import("@/components/pond-hero"));
-      }
 
       const runChunks = () => {
         if (!cancelled) void Promise.allSettled(chunks);
@@ -57,7 +51,7 @@ export function useDashboardParallelLoad({ userId, isMobile }: ParallelLoadOptio
       cancelled = true;
       cancelHistory?.();
     };
-  }, [userId, isMobile, deferHeavy]);
+  }, [userId, deferHeavy]);
 
   return { historyPrefetchReady, deferHeavyPrefetch: deferHeavy };
 }

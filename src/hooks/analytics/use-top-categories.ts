@@ -2,6 +2,7 @@ import { useGetIdentity } from "@refinedev/core";
 import { supabaseClient } from "@/utility/supabaseClient";
 import { Profile } from "@/modules/profile/types";
 import { useEffect, useState, useCallback } from "react";
+import { dateUtils } from "@/lib/date-utils";
 
 export interface TopCategory {
   category: string;
@@ -43,8 +44,8 @@ export const useTopCategories = (options: UseTopCategoriesOptions = {}) => {
       const { data: result, error: rpcError } = await supabaseClient.rpc(
         "get_top_categories",
         {
-          p_start_date: startDate.toISOString().split("T")[0],
-          p_end_date: endDate.toISOString().split("T")[0],
+          p_start_date: dateUtils.formatForInput(startDate),
+          p_end_date: dateUtils.formatForInput(endDate),
           p_group_id: groupId || null,
           p_limit: limit,
         }

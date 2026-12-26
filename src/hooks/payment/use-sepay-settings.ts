@@ -10,6 +10,7 @@ import { useGetIdentity } from '@refinedev/core';
 import { Profile } from '@/modules/profile/types';
 import { supabaseClient } from '@/utility/supabaseClient';
 import { SepayConfig } from '@/types/user-settings';
+import { fetchPayeePaymentInfo } from './payee-payment-info';
 
 interface UseSepaySettingsReturn {
   sepayConfig: SepayConfig | null;
@@ -147,19 +148,8 @@ export function usePayeeSepaySettings(userId: string | undefined) {
     const check = async () => {
       setIsLoading(true);
       try {
-        const { data, error } = await supabaseClient
-          .from('user_settings')
-          .select('sepay_config')
-          .eq('user_id', userId)
-          .maybeSingle();
-
-        if (error || !data?.sepay_config) {
-          setIsConfigured(false);
-          return;
-        }
-
-        const config = data.sepay_config as { bank_account_number?: string; bank_name?: string };
-        setIsConfigured(Boolean(config.bank_account_number && config.bank_name));
+        const config = (await fetchPayeePaymentInfo(userId))?.sepay_config;
+        setIsConfigured(Boolean(config?.bank_account_number && config?.bank_name));
       } catch {
         setIsConfigured(false);
       } finally {

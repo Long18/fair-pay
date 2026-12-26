@@ -1,3 +1,4 @@
+import { dateUtils } from "@/lib/date-utils";
 export interface ExpenseCsvRow {
   id: string;
   description: string;
@@ -62,7 +63,7 @@ export function downloadExpensesCsv(options: BuildExpensesCsvOptions): void {
   const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
-  const stamp = new Date().toISOString().slice(0, 10);
+  const stamp = dateUtils.formatForInput(new Date());
   link.href = url;
   link.download = `${filename}_${stamp}.csv`;
   link.style.visibility = "hidden";

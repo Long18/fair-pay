@@ -2,6 +2,7 @@ import { useGetIdentity } from "@refinedev/core";
 import { supabaseClient } from "@/utility/supabaseClient";
 import { Profile } from "@/modules/profile/types";
 import { useEffect, useState, useCallback } from "react";
+import { dateUtils } from "@/lib/date-utils";
 
 export interface SpendingComparison {
   current_total: number;
@@ -37,8 +38,8 @@ export const useSpendingComparison = (options: UseSpendingComparisonOptions) => 
       const { data: result, error: rpcError } = await supabaseClient.rpc(
         "get_spending_comparison",
         {
-          p_current_start: currentStart.toISOString().split("T")[0],
-          p_current_end: currentEnd.toISOString().split("T")[0],
+          p_current_start: dateUtils.formatForInput(currentStart),
+          p_current_end: dateUtils.formatForInput(currentEnd),
           p_group_id: groupId || null,
         }
       );

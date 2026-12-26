@@ -21,6 +21,11 @@ async function sendWebPush(subscription: { endpoint: string; p256dh: string; aut
   return response.ok;
 }
 
+interface StaleSplit {
+  user_id: string;
+  expenses: { paid_by_user_id: string };
+}
+
 serve(async (req) => {
   // Background/cron function — but honour preflight + attach CORS headers for
   // consistency with other functions and so any manual admin invocation works
@@ -44,16 +49,22 @@ serve(async (req) => {
     // Find debts unsettled > 7 days
     const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
     const { data: staleDebts } = await supabase
-      .from("payment_splits")
-      .select("user_id, amount, currency")
-      .eq("status", "pending")
+      .from("expense_splits")
+      .select("user_id, expenses!inner(paid_by_user_id, is_payment)")
+      .eq("is_settled", false)
+      .eq("expenses.is_payment", false)
+      .not("user_id", "is", null)
       .lt("created_at", sevenDaysAgo);
 
-    if (!staleDebts?.length) {
+    // The payer's own share is not a debt
+    const debts = ((staleDebts ?? []) as unknown as StaleSplit[])
+      .filter((split) => split.user_id !== split.expenses.paid_by_user_id);
+
+    if (debts.length === 0) {
       return new Response(JSON.stringify({ sent: 0 }), { status: 200, headers: getCorsHeaders() });
     }
 
-    const userIds = [...new Set(staleDebts.map((d: { user_id: string }) => d.user_id))];
+    const userIds = [...new Set(debts.map((split) => split.user_id))];
     const { data: subscriptions } = await supabase
       .from("push_subscriptions")
       .select("*")

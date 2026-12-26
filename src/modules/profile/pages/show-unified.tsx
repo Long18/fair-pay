@@ -9,7 +9,6 @@ import { Label } from "@/components/ui/label";
 import { Profile } from "../types";
 import { supabaseClient } from "@/utility/supabaseClient";
 import { useEffect, useState, useCallback, useRef } from "react";
-import { isAdmin } from "@/lib/rbac";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BalanceTable } from "@/components/dashboard/balance/BalanceTable";
@@ -41,7 +40,6 @@ import {
   BanknoteIcon,
   Loader2Icon,
   UsersIcon,
-  PlusIcon,
 } from "@/components/ui/icons";
 import { motion, AnimatePresence } from "framer-motion";
 import { useEnhancedActivity } from "@/hooks/use-enhanced-activity";
@@ -61,8 +59,8 @@ import { ProfileOverview } from "../components/profile-overview";
 import { SwipeableTabs } from "../components/swipeable-tabs";
 import { PullToRefresh } from "../components/pull-to-refresh";
 import { EmptyBalances } from "../components/profile-empty-states";
-import { dispatchSettlementEvent } from "@/lib/settlement-events";
 import { ScrollReveal, StaggerChildren } from "@/lib/motion";
+import { PUBLIC_PROFILE_COLUMNS } from "@/modules/profile/constants";
 
 interface DebtSummary {
   counterparty_id: string;
@@ -91,9 +89,7 @@ export const ProfileShowUnified = () => {
   const [debts, setDebts] = useState<DebtSummary[]>([]);
   const [isLoadingDebts, setIsLoadingDebts] = useState(true);
   const [showHistory, setShowHistory] = useState(false);
-  const [settleDialogOpen, setSettleDialogOpen] = useState(false);
   const [changePasswordDialogOpen, setChangePasswordDialogOpen] = useState(false);
-  const [isSettling, setIsSettling] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [activeTab, setActiveTab] = useState("overview");
@@ -142,7 +138,6 @@ export const ProfileShowUnified = () => {
 
   const isOwnProfile = identity?.id === id;
   const profileId = id || identity?.id;
-  const [isUserAdmin, setIsUserAdmin] = useState(false);
   const trackingQuery = searchParams.toString();
 
   useEffect(() => {
@@ -173,21 +168,12 @@ export const ProfileShowUnified = () => {
     }
   }, [profileId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Check admin status
-  useEffect(() => {
-    const checkAdmin = async () => {
-      if (identity?.id) {
-        const adminStatus = await isAdmin();
-        setIsUserAdmin(adminStatus);
-      }
-    };
-    checkAdmin();
-  }, [identity?.id]);
-
   // Profile query
   const { query: profileQuery } = useOne<Profile>({
     resource: "profiles",
     id: profileId,
+    // Visitors may only read public columns, so never ask for more than needed
+    meta: { select: isOwnProfile ? "*" : PUBLIC_PROFILE_COLUMNS },
   });
 
   const { data: profileData, isLoading: isLoadingProfile } = profileQuery;
@@ -460,7 +446,7 @@ export const ProfileShowUnified = () => {
       setPasswordForm({ newPassword: "", confirmPassword: "" });
     } catch (error: any) {
       console.error('Error changing password:', error);
-      toast.error(t('profile.passwordChangeError', `Failed to change password: ${error.message}`));
+      toast.error(t('profile.passwordChangeError', 'Failed to change password: {{message}}', { message: error.message }));
     }
   };
 
@@ -468,47 +454,6 @@ export const ProfileShowUnified = () => {
   const handleShareProfile = () => {
     tap();
     setShareProfileOpen(true);
-  };
-
-  // Handle settle all
-  const handleSettleAll = async () => {
-    if (!profileId || !identity?.id) return;
-
-    setIsSettling(true);
-    try {
-      const { data, error } = await supabaseClient.rpc('settle_all_splits_for_user', {
-        p_user_id: profileId
-      });
-
-      if (error) {
-        console.error('Error settling debts:', error);
-        toast.error(t('profile.settleError', 'Failed to settle debts'));
-        return;
-      }
-
-      if (data?.success) {
-        const { splits_updated, total_amount } = data;
-        if (splits_updated > 0) {
-          success();
-          toast.success(
-            t('profile.allDebtsSettled', 'All debts marked as settled') + 
-            ` (${splits_updated} ${splits_updated === 1 ? 'split' : 'splits'})`
-          );
-        } else {
-          toast.info(t('profile.noDebtsToSettle', 'No outstanding debts to settle'));
-        }
-        setSettleDialogOpen(false);
-        fetchDebts(showHistory);
-        dispatchSettlementEvent();
-      } else {
-        toast.error(t('profile.settleError', 'Failed to settle debts'));
-      }
-    } catch (error) {
-      console.error('Error settling debts:', error);
-      toast.error(t('profile.settleError', 'Failed to settle debts'));
-    } finally {
-      setIsSettling(false);
-    }
   };
 
   // Tab configuration — overview mirrors shadcn Profile tab
@@ -808,8 +753,8 @@ export const ProfileShowUnified = () => {
           isOwnProfile={isOwnProfile}
           onEditClick={() => { tap(); track('profile_edit_clicked'); setEditMode(true); }}
           onShareClick={handleShareProfile}
-          onSettleClick={() => { tap(); setSettleDialogOpen(true); }}
-          showSettle={netBalance !== 0 && !isOwnProfile && (netBalance > 0 || isUserAdmin)}
+          onSettleClick={() => { tap(); go({ to: `/debts/${profileId}` }); }}
+          showSettle={netBalance !== 0 && !isOwnProfile}
         />
       )}
 
@@ -819,7 +764,7 @@ export const ProfileShowUnified = () => {
         shareUrl={() => `${window.location.origin}/share/profiles/${profileId}`}
         destinationUrl={() => `${window.location.origin}/profile/${profileId}`}
         title={profile?.full_name || "Profile"}
-        text={t('profile.checkOutProfile', `Check out ${profile?.full_name}'s profile on FairPay`)}
+        text={t('profile.checkOutProfile', "Check out {{name}}'s profile on FairPay", { name: profile?.full_name })}
         entityType="profile"
         entityId={profileId}
         campaign="profile_share"
@@ -885,36 +830,6 @@ export const ProfileShowUnified = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      {/* Settle All Dialog */}
-      <AlertDialog open={settleDialogOpen} onOpenChange={setSettleDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t('profile.settleAllTitle', 'Settle All Debts')}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t('profile.settleAllDescription', {
-                name: profile.full_name,
-                defaultValue: `Are you sure you want to mark all debts with ${profile.full_name} as paid?`,
-              })}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('common.cancel', 'Cancel')}</AlertDialogCancel>
-            <AlertDialogAction onClick={handleSettleAll} disabled={isSettling}>
-              {isSettling ? (
-                <>
-                  <Loader2Icon size={16} className="mr-2 animate-spin" />
-                  {t('common.settling', 'Settling...')}
-                </>
-              ) : (
-                t('profile.confirmSettle', 'Yes, Settle All')
-              )}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
 
       {/* Unsaved Changes Dialog */}
       <AlertDialog open={showUnsavedDialog} onOpenChange={setShowUnsavedDialog}>

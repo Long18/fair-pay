@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
 import { useOne, useList, useGo, useGetIdentity } from "@refinedev/core";
-import { useInstantCreate, useInstantUpdate, useInstantDelete } from "@/hooks/use-instant-mutation";
+import { useInstantUpdate, useInstantDelete } from "@/hooks/use-instant-mutation";
 import { useTrackEvent } from "@/hooks/use-track-event";
 import { useHaptics } from "@/hooks/use-haptics";
 import { useLocation, useParams, useSearchParams } from "react-router";
@@ -10,7 +10,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Group, GroupMember } from "../types";
 import { Profile } from "@/modules/profile/types";
 import { AddMemberModal } from "../components/add-member-modal";
-import { useBalanceCalculation } from "@/modules/payments";
+import { calculateDirectDebts, getSplitRemaining, useBalanceCalculation } from "@/modules/payments";
 import { GroupShowHeader } from "../components/show/group-show-header";
 import { GroupShowSummaryStrip } from "../components/show/group-show-summary-strip";
 import {
@@ -24,9 +24,8 @@ import { useSimplifiedDebts } from "@/hooks/balance/use-simplified-debts";
 import { useSettleAllGroupDebts } from "@/hooks/use-bulk-operations";
 import { useCategoryBreakdown } from "@/hooks/analytics/use-category-breakdown";
 import { SettleAllDialog } from "@/components/bulk-operations/SettleAllDialog";
-import { QuickSettlementDialog } from "@/components/payments/quick-settlement-dialog";
-import { PaymentMethod } from "@/lib/payment-methods";
-import { formatNumber } from "@/lib/locale-utils";
+import { useAdminAccess } from "@/modules/admin/hooks/use-admin-access";
+import { useReportDebtPaid } from "@/hooks/balance/use-report-debt-paid";
 import { cn } from "@/lib/utils";
 import { gooeyToast as toast } from "goey-toast";
 import {
@@ -67,12 +66,6 @@ export const GroupShow = () => {
   const [, setIsRefreshing] = useState(false);
   const [addMemberModalOpen, setAddMemberModalOpen] = useState(false);
   const [settleAllDialogOpen, setSettleAllDialogOpen] = useState(false);
-  const [quickSettleDialogOpen, setQuickSettleDialogOpen] = useState(false);
-  const [selectedSettlement, setSelectedSettlement] = useState<{
-    userId: string;
-    userName: string;
-    amount: number;
-  } | null>(null);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showArchiveDialog, setShowArchiveDialog] = useState(false);
 
@@ -103,6 +96,8 @@ export const GroupShow = () => {
 
   const currentUserMember = membershipData?.data?.[0];
   const isAdmin = currentUserMember?.role === "admin";
+  // Settling for other people is for app admins only. Everyone else marks their own share.
+  const { isAdmin: isAppAdmin } = useAdminAccess();
   const canAccessGroupDetails = !!identity?.id && !!currentUserMember;
   const shouldRedirectNonMember =
     !!id &&
@@ -146,12 +141,13 @@ export const GroupShow = () => {
   const deleteGroupMutation = useInstantDelete();
   const deleteMemberMutation = useInstantDelete();
   const updateMemberMutation = useInstantUpdate();
-  const createPaymentMutation = useInstantCreate();
+  const { reportPaid, isReporting } = useReportDebtPaid();
   const updateGroupMutation = useInstantUpdate();
 
   const { query: expensesQuery } = useList({
     resource: "expenses",
     filters: [{ field: "group_id", operator: "eq", value: id }],
+    pagination: { mode: "off" },
     meta: { select: "*, expense_splits(*)" },
     queryOptions: {
       enabled: canAccessGroupDetails,
@@ -164,6 +160,7 @@ export const GroupShow = () => {
   const { query: paymentsQuery } = useList({
     resource: "payments",
     filters: [{ field: "group_id", operator: "eq", value: id }],
+    pagination: { mode: "off" },
     queryOptions: {
       enabled: canAccessGroupDetails,
       staleTime: 2 * 60 * 1000,
@@ -205,10 +202,9 @@ export const GroupShow = () => {
 
   const balances = useBalanceCalculation({
     expenses,
-    payments,
-    currentUserId: identity?.id || "",
     members: membersList,
   });
+  const directDebts = useMemo(() => calculateDirectDebts(expenses), [expenses]);
 
   const { breakdown: categoryBreakdown } = useCategoryBreakdown(
     'all_time',
@@ -254,14 +250,16 @@ export const GroupShow = () => {
     return stats;
   }, [allMembers, expenses]);
 
-  const unsettledSplits = expenses.flatMap((e: any) =>
-    (e.expense_splits || []).filter((s: any) => !s.is_settled)
+  const unsettledAmounts: number[] = expenses.flatMap((e: any) =>
+    e.is_payment
+      ? []
+      : (e.expense_splits || [])
+          .filter((s: any) => s.user_id !== e.paid_by_user_id)
+          .map(getSplitRemaining)
+          .filter((remaining: number) => remaining > 0)
   );
-  const unsettledCount = unsettledSplits.length;
-  const unsettledTotal = unsettledSplits.reduce(
-    (sum: number, s: any) => sum + (s.computed_amount - (s.settled_amount || 0)),
-    0
-  );
+  const unsettledCount = unsettledAmounts.length;
+  const unsettledTotal = unsettledAmounts.reduce((sum, remaining) => sum + remaining, 0);
 
   const myNetBalance = useMemo(() => {
     if (!identity?.id) return 0;
@@ -322,60 +320,25 @@ export const GroupShow = () => {
     );
   };
 
-  const handleSettleUp = (toUserId: string, amount: number) => {
-    const member = membersList.find(m => m.id === toUserId);
-    setSelectedSettlement({ userId: toUserId, userName: member?.full_name || "Unknown", amount });
-    setQuickSettleDialogOpen(true);
-  };
-
-  const handleConfirmSettlement = async (data: {
-    amount: number;
-    paymentMethod: PaymentMethod;
-    paymentDate: string;
-    notes: string;
-  }) => {
-    if (!selectedSettlement || !identity?.id || !group?.id) return;
-    try {
-      await createPaymentMutation.mutateAsync({
-        resource: "payments",
-        values: {
-          from_user_id: identity.id,
-          to_user_id: selectedSettlement.userId,
-          amount: data.amount,
-          payment_date: data.paymentDate,
-          payment_method: data.paymentMethod,
-          notes: data.notes || null,
-          group_id: group.id,
-          created_by: identity.id,
-        },
-      });
-      success();
-      toast.success(`Payment of ${formatNumber(data.amount)} ₫ to ${selectedSettlement.userName} recorded!`);
-      setQuickSettleDialogOpen(false);
-      setSelectedSettlement(null);
-      expensesQuery.refetch();
-      paymentsQuery.refetch();
-      if (data.amount < selectedSettlement.amount) {
-        const remaining = selectedSettlement.amount - data.amount;
-        setTimeout(() => {
-          toast.info(`Remaining balance: ${formatNumber(remaining)} ₫`, {
-            action: {
-              label: "Pay More",
-              onClick: () => {
-                setSelectedSettlement((prev) =>
-                  prev ? { ...prev, amount: remaining } : prev,
-                );
-                setQuickSettleDialogOpen(true);
-              },
-            },
-          });
-        }, 1500);
-      }
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Unknown error';
-      toast.error(`Failed to record payment: ${message}`);
-      throw error;
+  const handleMarkPaid = async (toUserId: string) => {
+    if (!id) return;
+    const creditorName = membersList.find((member) => member.id === toUserId)?.full_name;
+    const owesDirectly = directDebts.some((debt) => debt.from === identity?.id && debt.to === toUserId);
+    if (!owesDirectly) {
+      // "Minimize transfers" can suggest paying someone you have no shared expense with
+      toast.info(
+        t(
+          "debts.noDirectDebt",
+          "You have no expense with {{name}} here. Turn off \"Minimize transfers\" to see who you owe directly.",
+          { name: creditorName || t("debts.theCreditor", "the person you owe") },
+        ),
+      );
+      return;
     }
+    const result = await reportPaid({ creditorId: toUserId, creditorName, groupId: id }, () => {
+      expensesQuery.refetch();
+    });
+    if (result.success) success();
   };
 
   const handleSettleAll = async () => {
@@ -482,7 +445,9 @@ export const GroupShow = () => {
     isLoadingSimplified,
     isUpdatingSimplification: isUpdatingSimplification,
     onToggleSimplification: toggleSimplification,
-    onSettleUp: handleSettleUp,
+    directDebts,
+    onMarkPaid: handleMarkPaid,
+    isMarkingPaid: isReporting,
     onRemoveMember: handleRemoveMember,
     onToggleRole: handleToggleRole,
     onAddMember: () => setAddMemberModalOpen(true),
@@ -507,6 +472,7 @@ export const GroupShow = () => {
             isArchived={isArchived}
             canManage={canManage}
             isAdmin={isAdmin}
+            canSettleAll={isAppAdmin}
             isCreator={isCreator}
             unsettledCount={unsettledCount}
             onBack={() => {
@@ -665,20 +631,6 @@ export const GroupShow = () => {
           totalAmount={unsettledTotal}
           isLoading={settleAllMutation.isPending}
         />
-
-        {selectedSettlement && (
-          <QuickSettlementDialog
-            open={quickSettleDialogOpen}
-            onOpenChange={(open) => {
-              setQuickSettleDialogOpen(open);
-              if (!open) setSelectedSettlement(null);
-            }}
-            recipientName={selectedSettlement.userName}
-            amount={selectedSettlement.amount}
-            currency="₫"
-            onConfirm={handleConfirmSettlement}
-          />
-        )}
 
         {/* Archive Dialog */}
         <AlertDialog open={showArchiveDialog} onOpenChange={setShowArchiveDialog}>

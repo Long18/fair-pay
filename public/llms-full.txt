@@ -69,8 +69,7 @@ Managing shared expenses manually is error-prone, time-consuming, and often lead
 - Any group needing transparent expense tracking
 
 ## Pricing
-- **Free Plan**: Up to 5 groups, 3-month history, basic splitting
-- **Pro Plan** (99,000₫/month): Unlimited groups, unlimited history, advanced splits, CSV/PDF export
+- FairPay is free. All features are available to every user, including unlimited groups, full history and CSV/PDF export.
 
 ## Languages Supported
 - English (en)

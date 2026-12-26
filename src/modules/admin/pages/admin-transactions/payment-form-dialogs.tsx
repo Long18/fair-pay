@@ -39,6 +39,7 @@ import type {
   PaymentFormPayload,
   PaymentRow,
 } from "./types";
+import { dateUtils } from "@/lib/date-utils";
 
 function UserSingleCombobox({
   value,
@@ -113,7 +114,7 @@ export function CreatePaymentDialog({
   const [toUser, setToUser] = useState("");
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState("VND");
-  const [paymentDate, setPaymentDate] = useState(() => new Date().toISOString().split("T")[0]);
+  const [paymentDate, setPaymentDate] = useState(() => dateUtils.formatForInput(new Date()));
   const [groupId, setGroupId] = useState<string>("");
   const [friendshipId, setFriendshipId] = useState<string>("");
   const [note, setNote] = useState("");

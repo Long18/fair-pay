@@ -5,7 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   CheckCircle2Icon,
-  CreditCardIcon,
+  BellIcon,
   PlusIcon,
   ShareIcon,
 } from "@/components/ui/icons";
@@ -29,9 +29,13 @@ interface DebtBreakdownHeaderProps {
   totalTheyOwe: number;
   counterpartyId: string;
   onPaymentComplete?: () => void;
-  onSettleAll?: () => void;
-  isSettlingAll?: boolean;
-  onRecordPayment?: () => void;
+  /** One tap: the viewer says everything they owe is paid. */
+  onMarkPaid?: () => void;
+  isMarkingPaid?: boolean;
+  onPayPart?: () => void;
+  /** Creditor sends one gentle reminder. */
+  onRemind?: () => void;
+  isReminding?: boolean;
   shareVersionSource?: string | null;
   /** Payout recipient for online pay (defaults to counterparty). */
   paymentPayeeId?: string;
@@ -67,9 +71,11 @@ export function DebtBreakdownHeader({
   totalTheyOwe,
   counterpartyId,
   onPaymentComplete,
-  onSettleAll,
-  isSettlingAll = false,
-  onRecordPayment,
+  onMarkPaid,
+  isMarkingPaid = false,
+  onPayPart,
+  onRemind,
+  isReminding = false,
   shareVersionSource,
   paymentPayeeId,
   paymentPayeeName,
@@ -94,14 +100,8 @@ export function DebtBreakdownHeader({
     totalIOwe > 0 &&
     !isPaymentMethodsLoading &&
     hasOnlineMethods;
-  /** Manual record (QuickSettlement) — same as pre-SePay header: hidden when online Pay is available. */
-  const canRecordPayment =
-    iOweThem &&
-    totalIOwe > 0 &&
-    !!onRecordPayment &&
-    !isPaymentMethodsLoading &&
-    !hasOnlineMethods;
-  const canSettle = totalTheyOwe > 0 && !!onSettleAll;
+  const canMarkPaid = iOweThem && netAmount > 0 && !!onMarkPaid;
+  const canRemind = !iOweThem && netAmount > 0 && !!onRemind;
 
   const debtPaymentSplit = useMemo((): ExpenseSplit & {
     profiles: { id: string; full_name: string };
@@ -198,7 +198,7 @@ export function DebtBreakdownHeader({
                 payeeId={payeeId}
                 payeeName={payeeName}
                 allowSepay={allowSepay}
-                amountOverride={totalIOwe}
+                amountOverride={netAmount}
                 sepaySource={{ type: "DEBT", id: counterpartyId }}
                 paymentDescription={`FairPay debt: ${counterpartyName}`}
                 className={primaryActionClass}
@@ -206,37 +206,36 @@ export function DebtBreakdownHeader({
               />
             )}
 
-            {canRecordPayment && (
+            {canMarkPaid && (
               <Button
-                variant="default"
+                variant={canPayOnline ? "outline" : "default"}
                 className={primaryActionClass}
                 onClick={() => {
                   tap();
-                  onRecordPayment?.();
+                  onMarkPaid?.();
                 }}
+                disabled={isMarkingPaid}
               >
-                <CreditCardIcon className="h-4 w-4 shrink-0" />
+                <CheckCircle2Icon className="h-4 w-4 shrink-0" />
                 <span className="truncate">
-                  {t("debts.recordPayment", "Record payment")}
+                  {isMarkingPaid
+                    ? t("debts.markingPaid", "Saving…")
+                    : t("debts.iPaid", "I paid")}
                 </span>
               </Button>
             )}
 
-            {!canPayOnline && !canRecordPayment && canSettle && (
+            {canRemind && (
               <Button
                 className={primaryActionClass}
                 onClick={() => {
                   tap();
-                  onSettleAll?.();
+                  onRemind?.();
                 }}
-                disabled={isSettlingAll}
+                disabled={isReminding}
               >
-                <CheckCircle2Icon className="h-4 w-4 shrink-0" />
-                <span className="truncate">
-                  {isSettlingAll
-                    ? t("debts.settling", "Settling…")
-                    : t("debts.settleUp", "Settle up")}
-                </span>
+                <BellIcon className="h-4 w-4 shrink-0" />
+                <span className="truncate">{t("debts.remind", "Remind")}</span>
               </Button>
             )}
 
@@ -281,6 +280,19 @@ export function DebtBreakdownHeader({
               }
             />
           </div>
+
+          {canMarkPaid && onPayPart && (
+            <button
+              type="button"
+              className="mt-2 min-h-11 px-3 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              onClick={() => {
+                tap();
+                onPayPart();
+              }}
+            >
+              {t("debts.paidPart", "I paid part of it")}
+            </button>
+          )}
         </div>
       </section>
     </>

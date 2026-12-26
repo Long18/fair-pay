@@ -1,4 +1,7 @@
-import { createWorker } from "tesseract.js";
+import { createWorker, OEM } from "tesseract.js";
+import corePath from "tesseract.js-core/tesseract-core-simd-lstm.wasm.js?url";
+import workerPath from "tesseract.js/dist/worker.min.js?url";
+import vietnameseDataPath from "@tesseract.js-data/vie/4.0.0_best_int/vie.traineddata.gz?url";
 
 type ReceiptOcrWorkerRequest =
   | { id: number; type: "recognize"; buffer: ArrayBuffer; mime: string }
@@ -11,9 +14,20 @@ type ReceiptOcrWorkerResponse =
 
 let tess: Awaited<ReturnType<typeof createWorker>> | null = null;
 
+const toAbsolute = (path: string) => new URL(path, self.location.origin).href;
+
+/**
+ * Everything is served from our own origin: the site's Content-Security-Policy blocks
+ * the CDN that tesseract.js uses by default. The Vietnamese model also reads Latin text.
+ */
 async function ensureTesseract() {
   if (!tess) {
-    tess = await createWorker(["vie", "eng"], undefined, { logger: () => {} });
+    tess = await createWorker("vie", OEM.LSTM_ONLY, {
+      corePath: toAbsolute(corePath),
+      workerPath: toAbsolute(workerPath),
+      // tesseract.js appends "/vie.traineddata.gz"; the query keeps our hashed file name intact
+      langPath: `${toAbsolute(vietnameseDataPath)}?file=`,
+    });
   }
   return tess;
 }
@@ -40,7 +54,8 @@ self.addEventListener("message", (event: MessageEvent<ReceiptOcrWorkerRequest>) 
         const response: ReceiptOcrWorkerResponse = {
           id: request.id,
           type: "text",
-          text: text.replace(/\s+/g, " ").trim(),
+          // Keep the line breaks: the receipt parser reads line by line
+          text: text.replace(/[^\S\n]+/g, " ").trim(),
         };
         self.postMessage(response);
       }

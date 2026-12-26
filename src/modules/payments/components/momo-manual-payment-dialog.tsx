@@ -1,5 +1,5 @@
 /**
- * Pay a payee via their uploaded MoMo QR (manual confirm on receive — no auto-settle).
+ * Pay a payee via their uploaded MoMo QR and mark the debt paid in the same step.
  */
 
 import { useTranslation } from 'react-i18next';
@@ -16,6 +16,7 @@ import { useHaptics } from '@/hooks/use-haptics';
 import { gooeyToast as toast } from 'goey-toast';
 import { journeyTracking } from '@/lib/journey-tracking';
 import { paymentMethodSheetClass } from './payment-method-menu-item';
+import { dispatchSettlementEvent } from '@/lib/settlement-events';
 
 const warningColors = getSemanticStatusColors('warning');
 
@@ -28,6 +29,8 @@ interface MomoManualPaymentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   payeeId: string;
+  /** Who the money is owed to, when someone else receives it for them. */
+  creditorId?: string;
   payeeName?: string;
   amount: number;
   currency?: string;
@@ -40,6 +43,7 @@ export function MomoManualPaymentDialog({
   open,
   onOpenChange,
   payeeId,
+  creditorId,
   payeeName,
   amount,
   currency = 'VND',
@@ -75,7 +79,7 @@ export function MomoManualPaymentDialog({
   const handleReportPaid = async () => {
     tap();
     const result = await reportPaymentClaim({
-      payeeId,
+      payeeId: creditorId ?? payeeId,
       amount,
       expenseSplitId,
       expenseId,
@@ -107,17 +111,12 @@ export function MomoManualPaymentDialog({
 
     toast.success(
       result.alreadyPending
-        ? t(
-            'payments.momo.claimAlreadyPending',
-            'You already reported this payment — waiting for {{name}} to confirm.',
-            { name: payeeName || momoInfo?.accountName || t('payments.unknownFriend', 'Friend') },
-          )
-        : t(
-            'payments.momo.claimSuccess',
-            'Submitted — waiting for {{name}} to confirm receipt.',
-            { name: payeeName || momoInfo?.accountName || t('payments.unknownFriend', 'Friend') },
-          ),
+        ? t('debts.paidNothingDue', 'You have nothing left to pay here.')
+        : t('payments.momo.claimRecorded', 'Marked as paid. {{name}} has been told.', {
+            name: payeeName || momoInfo?.accountName || t('payments.unknownFriend', 'Friend'),
+          }),
     );
+    dispatchSettlementEvent();
 
     onPaymentComplete?.();
     onOpenChange(false);
@@ -175,7 +174,7 @@ export function MomoManualPaymentDialog({
           <AlertDescription className={cn('text-sm', warningColors.text)}>
             {t(
               'payments.momo.payerManualHint',
-              'After you transfer in MoMo, tap "I have paid" so the recipient can confirm in FairPay.',
+              'After you transfer in MoMo, tap "I have paid". The recipient gets a notification.',
             )}
           </AlertDescription>
         </Alert>

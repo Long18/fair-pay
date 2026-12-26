@@ -224,33 +224,29 @@ export const ExpenseCreate = () => {
               console.warn(`Filtered out ${splits.length - validSplits.length} invalid split(s)`);
             }
 
-            const splitPromises = validSplits.map((split) => {
-              const isPendingEmail = !!split.pending_email && !split.user_id;
-              const isPayer = !!split.user_id && split.user_id === values.paid_by_user_id;
-              return supabaseClient
-                .from("expense_splits")
-                .insert({
+            const { error: splitError } = await supabaseClient.from("expense_splits").insert(
+              validSplits.map((split) => {
+                const isPayer = !!split.user_id && split.user_id === values.paid_by_user_id;
+                return {
                   expense_id: expenseId,
                   user_id: split.user_id || null,
-                  pending_email: split.pending_email || null,
+                  pending_email: split.user_id ? null : split.pending_email,
                   split_method: values.split_method,
                   split_value: split.split_value ?? null,
                   computed_amount: split.computed_amount,
-                  // Auto-settle only the payer's own split (not email-based participants)
+                  // Only the payer's own share starts out paid
                   is_settled: isPayer,
-                  is_claimed: !isPendingEmail,
+                  is_claimed: !!split.user_id,
                   settled_amount: isPayer ? split.computed_amount : 0,
                   settled_at: isPayer ? new Date().toISOString() : null,
-                });
-            });
+                };
+              }),
+            );
 
-            const splitResults = await Promise.all(splitPromises);
-
-            // Check for errors in split creation
-            const splitErrors = splitResults.filter(r => r.error);
-            if (splitErrors.length > 0) {
-              console.error('Split creation errors:', splitErrors);
-              throw new Error(`Failed to create ${splitErrors.length} split(s): ${splitErrors[0].error?.message || 'Unknown error'}`);
+            if (splitError) {
+              // Shares are saved all together or not at all, so don't keep an expense without any
+              await supabaseClient.from("expenses").delete().eq("id", expenseId);
+              throw new Error(splitError.message);
             }
           } catch (error) {
             console.error('Error creating expense splits:', error);
@@ -368,7 +364,7 @@ export const ExpenseCreate = () => {
     if (isGroupContext) {
       go({ to: `/groups/show/${groupId}` });
     } else if (isFriendContext) {
-      go({ to: `/friends/show/${friendshipId}` });
+      go({ to: `/friends/${friendshipId}` });
     } else {
       go({ to: "/" });
     }

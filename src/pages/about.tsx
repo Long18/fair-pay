@@ -28,7 +28,7 @@ const FAQ_SCHEMA = {
       name: "Is FairPay free to use?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "Yes, FairPay has a free plan that includes up to 5 groups, 3-month expense history, and basic splitting features. A Pro plan is available for 99,000₫/month with unlimited groups, unlimited history, and advanced features.",
+        text: "Yes. Every feature is free for every user, including unlimited groups, full expense history, and CSV/PDF export.",
       },
     },
     {

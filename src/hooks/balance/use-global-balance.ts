@@ -80,24 +80,6 @@ export const useGlobalBalance = (): GlobalBalance => {
     },
   });
 
-  // Fetch all payments across all groups
-  const { query: paymentsQuery } = useList({
-    resource: "payments",
-    filters: myGroups.length > 0 ? [
-      {
-        field: "group_id",
-        operator: "in",
-        value: myGroups.map(g => g.id),
-      },
-    ] : [],
-    pagination: {
-      mode: "off",
-    },
-    queryOptions: {
-      enabled: myGroups.length > 0,
-    },
-  });
-
   // Fetch all group members for balance calculations
   const { query: allMembersQuery } = useList({
     resource: "group_members",
@@ -120,7 +102,6 @@ export const useGlobalBalance = (): GlobalBalance => {
   });
 
   const expenses: any[] = expensesQuery.data?.data || [];
-  const payments: any[] = paymentsQuery.data?.data || [];
   const allMembers: any[] = allMembersQuery.data?.data || [];
 
   // Calculate balances per group
@@ -139,7 +120,6 @@ export const useGlobalBalance = (): GlobalBalance => {
     const groupBalances: GroupBalance[] = myGroups.map(group => {
       // Filter data for this specific group
       const groupExpenses = expenses.filter(e => e.group_id === group.id);
-      const groupPayments = payments.filter(p => p.group_id === group.id);
       const groupMembers = allMembers.reduce<{ id: any; full_name: any; avatar_url: any }[]>((acc, m: any) => {
         if (m.group_id === group.id) {
           acc.push({
@@ -154,7 +134,6 @@ export const useGlobalBalance = (): GlobalBalance => {
       // Calculate balances for this group using pure function (not hook)
       const balances = calculateBalances(
         groupExpenses,
-        groupPayments,
         groupMembers
       );
 
@@ -207,10 +186,10 @@ export const useGlobalBalance = (): GlobalBalance => {
       total_i_owe: Math.round(total_i_owe * 100) / 100,
       net_balance: Math.round(net_balance * 100) / 100,
       group_balances: groupBalances,
-      isLoading: groupMembersQuery.isLoading || expensesQuery.isLoading || paymentsQuery.isLoading,
-      isRefetching: groupMembersQuery.isRefetching || expensesQuery.isRefetching || paymentsQuery.isRefetching,
+      isLoading: groupMembersQuery.isLoading || expensesQuery.isLoading,
+      isRefetching: groupMembersQuery.isRefetching || expensesQuery.isRefetching,
     };
-  }, [identity, myGroups, expenses, payments, allMembers, groupMembersQuery.isLoading, expensesQuery.isLoading, paymentsQuery.isLoading, groupMembersQuery.isRefetching, expensesQuery.isRefetching, paymentsQuery.isRefetching]);
+  }, [identity, myGroups, expenses, allMembers, groupMembersQuery.isLoading, expensesQuery.isLoading, groupMembersQuery.isRefetching, expensesQuery.isRefetching]);
 
   return globalBalance;
 };

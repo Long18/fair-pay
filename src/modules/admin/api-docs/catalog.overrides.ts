@@ -35,11 +35,6 @@ export const catalogOverrides: Partial<Record<string, Partial<ApiCatalogEntry>>>
     callability: 'disabled',
   },
 
-  'edge-polar-webhook': {
-    description: 'Polar billing webhook. Signature-validated; not invocable from the console.',
-    callability: 'disabled',
-  },
-
   // ─── HTTP enrichments ──────────────────────────────────────────────────────
 
   'http-api-health': {

@@ -226,6 +226,36 @@ describe('useSplitCalculation', () => {
     });
   });
 
+  describe('Whole-number currencies', () => {
+    const split = (method: 'equal' | 'percentage', amount: number, percentages: number[]) => {
+      const { result } = renderHook(() => useSplitCalculation(undefined, 'VND'));
+      act(() => {
+        percentages.forEach((value, index) => {
+          result.current.addParticipant(`user-${index}`);
+          result.current.setSplitValue(`user-${index}`, value);
+        });
+        result.current.recalculate(amount, method);
+      });
+      return result.current;
+    };
+
+    it.each([
+      ['equal' as const, 100000, [0, 0, 0]],
+      ['equal' as const, 100001, [0, 0, 0, 0, 0, 0, 0]],
+      ['percentage' as const, 100001, [33.33, 33.33, 33.33]],
+    ])('%s split of %d adds up in whole dong', (method, amount, percentages) => {
+      const { participants, totalSplit, isValid } = split(method, amount, percentages);
+
+      expect(participants.every((p) => Number.isInteger(p.computed_amount))).toBe(true);
+      expect(totalSplit).toBe(amount);
+      expect(isValid).toBe(true);
+    });
+
+    it('is invalid when percentages do not reach 100', () => {
+      expect(split('percentage', 100000, [50, 40]).isValid).toBe(false);
+    });
+  });
+
   describe('Validation', () => {
     it('should be invalid when no participants', () => {
       const { result } = renderHook(() => useSplitCalculation());
@@ -253,6 +283,20 @@ describe('useSplitCalculation', () => {
       });
 
       expect(result.current.isValid).toBe(true);
+    });
+
+    it('should be invalid when exact shares do not match the amount', () => {
+      const { result } = renderHook(() => useSplitCalculation());
+
+      act(() => {
+        result.current.addParticipant('user-1');
+        result.current.addParticipant('user-2');
+        result.current.setSplitValue('user-1', 60);
+        result.current.setSplitValue('user-2', 30);
+        result.current.recalculate(100, 'exact');
+      });
+
+      expect(result.current.isValid).toBe(false);
     });
 
     it('should allow small rounding differences', () => {

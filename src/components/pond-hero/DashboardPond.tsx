@@ -331,5 +331,3 @@ export function PondViewport({
     </div>
   );
 }
-
-export { DashboardSimSection as DashboardPond } from "./DashboardSimSection";

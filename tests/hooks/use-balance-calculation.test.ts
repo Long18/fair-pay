@@ -1,8 +1,20 @@
 import { describe, it, expect } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { useBalanceCalculation, useMyDebts } from '@/modules/payments/hooks/use-balance-calculation';
+import { calculateBalances, calculateDirectDebts, useBalanceCalculation, useMyDebts } from '@/modules/payments/hooks/use-balance-calculation';
 import { ExpenseWithSplits } from '@/modules/expenses/types';
-import { Payment } from '@/modules/payments/types';
+
+const twoPersonExpense = (debtorSplit: Record<string, unknown> = {}): any => ({
+  id: 'exp-1',
+  paid_by_user_id: 'user-1',
+  amount: 100,
+  splits: [
+    { user_id: 'user-1', computed_amount: 50, settled_amount: 50, is_settled: true },
+    { user_id: 'user-2', computed_amount: 50, ...debtorSplit },
+  ],
+});
+
+const balanceOf = (balances: Array<{ user_id: string; balance: number }>, userId: string) =>
+  balances.find((b) => b.user_id === userId)?.balance;
 
 describe('useBalanceCalculation', () => {
   const mockMembers = [
@@ -16,8 +28,6 @@ describe('useBalanceCalculation', () => {
       const { result } = renderHook(() =>
         useBalanceCalculation({
           expenses: [],
-          payments: [],
-          currentUserId: 'user-1',
           members: mockMembers,
         })
       );
@@ -44,8 +54,6 @@ describe('useBalanceCalculation', () => {
       const { result } = renderHook(() =>
         useBalanceCalculation({
           expenses,
-          payments: [],
-          currentUserId: 'user-1',
           members: mockMembers,
         })
       );
@@ -82,8 +90,6 @@ describe('useBalanceCalculation', () => {
       const { result } = renderHook(() =>
         useBalanceCalculation({
           expenses,
-          payments: [],
-          currentUserId: 'user-1',
           members: mockMembers,
         })
       );
@@ -96,92 +102,94 @@ describe('useBalanceCalculation', () => {
     });
   });
 
-  describe('Payment Processing', () => {
-    it('should reduce balance when payment is made', () => {
-      const expenses: ExpenseWithSplits[] = [
-        {
-          id: 'exp-1',
-          paid_by_user_id: 'user-1',
-          amount: 100,
-          splits: [
-            { user_id: 'user-1', computed_amount: 50 },
-            { user_id: 'user-2', computed_amount: 50 },
-          ],
-        } as any,
-      ];
+  describe('Paid shares', () => {
+    it('leaves nothing owed once the share is paid', () => {
+      const balances = calculateBalances([twoPersonExpense({ settled_amount: 50, is_settled: true })], mockMembers);
 
-      const payments: Payment[] = [
-        {
-          id: 'pay-1',
-          from_user: 'user-2',
-          to_user: 'user-1',
-          amount: 50,
-        } as any,
-      ];
-
-      const { result } = renderHook(() =>
-        useBalanceCalculation({
-          expenses,
-          payments,
-          currentUserId: 'user-1',
-          members: mockMembers,
-        })
-      );
-
-      const aliceBalance = result.current.find(b => b.user_id === 'user-1');
-      const bobBalance = result.current.find(b => b.user_id === 'user-2');
-
-      // Alice: Paid 100, owes 50 = +50, received 50 = +100
-      // Bob: Owes 50, paid 50 = -50 - 50 = -100
-      // Note: Payment logic adds to receiver, subtracts from payer
-      expect(aliceBalance?.balance).toBe(100);
-      expect(bobBalance?.balance).toBe(-100);
+      expect(balanceOf(balances, 'user-1')).toBe(0);
+      expect(balanceOf(balances, 'user-2')).toBe(0);
     });
 
-    it('should handle multiple payments correctly', () => {
-      const expenses: ExpenseWithSplits[] = [
-        {
-          id: 'exp-1',
-          paid_by_user_id: 'user-1',
-          amount: 100,
-          splits: [
-            { user_id: 'user-1', computed_amount: 50 },
-            { user_id: 'user-2', computed_amount: 50 },
-          ],
-        } as any,
-      ];
+    it('leaves only the unpaid part after a partial payment', () => {
+      const balances = calculateBalances([twoPersonExpense({ settled_amount: 20 })], mockMembers);
 
-      const payments: Payment[] = [
-        {
-          id: 'pay-1',
-          from_user: 'user-2',
-          to_user: 'user-1',
-          amount: 30,
-        } as any,
-        {
-          id: 'pay-2',
-          from_user: 'user-2',
-          to_user: 'user-1',
-          amount: 20,
-        } as any,
-      ];
+      expect(balanceOf(balances, 'user-1')).toBe(30);
+      expect(balanceOf(balances, 'user-2')).toBe(-30);
+    });
 
-      const { result } = renderHook(() =>
-        useBalanceCalculation({
-          expenses,
-          payments,
-          currentUserId: 'user-1',
-          members: mockMembers,
-        })
+    it('ignores expenses that only record a payment', () => {
+      const balances = calculateBalances([{ ...twoPersonExpense(), is_payment: true }], mockMembers);
+
+      expect(balances.every((balance) => balance.balance === 0)).toBe(true);
+    });
+  });
+
+  describe('calculateDirectDebts', () => {
+    it('nets what two people owe each other', () => {
+      const reverse = {
+        ...twoPersonExpense(),
+        id: 'exp-2',
+        paid_by_user_id: 'user-2',
+        splits: [{ user_id: 'user-1', computed_amount: 20 }],
+      } as any;
+      const debts = calculateDirectDebts([twoPersonExpense(), reverse]);
+
+      expect(debts).toEqual([{ from: 'user-2', to: 'user-1', amount: 30 }]);
+    });
+  });
+
+  describe('Settled splits', () => {
+    it('should drop a fully settled share from both sides', () => {
+      const balances = calculateBalances(
+        [twoPersonExpense({ settled_amount: 50, is_settled: true })],
+        [],
+        mockMembers,
       );
 
-      const aliceBalance = result.current.find(b => b.user_id === 'user-1');
-      const bobBalance = result.current.find(b => b.user_id === 'user-2');
+      expect(balanceOf(balances, 'user-1')).toBe(0);
+      expect(balanceOf(balances, 'user-2')).toBe(0);
+    });
 
-      // Alice: Paid 100, owes 50 = +50, received 30+20 = +100
-      // Bob: Owes 50, paid 30+20 = -50 - 50 = -100
-      expect(aliceBalance?.balance).toBe(100);
-      expect(bobBalance?.balance).toBe(-100);
+    it('should keep the rest of a partly settled share even when it is flagged settled', () => {
+      const balances = calculateBalances(
+        [twoPersonExpense({ settled_amount: 20, is_settled: true })],
+        [],
+        mockMembers,
+      );
+
+      expect(balanceOf(balances, 'user-1')).toBe(30);
+      expect(balanceOf(balances, 'user-2')).toBe(-30);
+    });
+
+    it('should ignore expenses that only record a payment', () => {
+      const balances = calculateBalances(
+        [{ ...twoPersonExpense(), is_payment: true }],
+        [],
+        mockMembers,
+      );
+
+      expect(balances.every((b) => b.balance === 0)).toBe(true);
+    });
+
+    it('should name people who were invited by email and have not joined', () => {
+      const balances = calculateBalances(
+        [
+          {
+            id: 'exp-1',
+            paid_by_user_id: 'user-1',
+            amount: 100,
+            splits: [
+              { user_id: 'user-1', computed_amount: 50, settled_amount: 50 },
+              { user_id: null, pending_email: 'dan@example.com', computed_amount: 50 },
+            ],
+          } as any,
+        ],
+        [],
+        mockMembers,
+      );
+
+      expect(balanceOf(balances, 'user-1')).toBe(50);
+      expect(balances.find((b) => b.user_id === 'dan@example.com')?.user_name).toBe('dan@example.com');
     });
   });
 
@@ -202,8 +210,6 @@ describe('useBalanceCalculation', () => {
       const { result } = renderHook(() =>
         useBalanceCalculation({
           expenses,
-          payments: [],
-          currentUserId: 'user-1',
           members: mockMembers,
         })
       );
@@ -225,14 +231,12 @@ describe('useBalanceCalculation', () => {
       const { result } = renderHook(() =>
         useBalanceCalculation({
           expenses,
-          payments: [],
-          currentUserId: 'user-1',
           members: mockMembers,
         })
       );
 
       const aliceBalance = result.current.find(b => b.user_id === 'user-1');
-      expect(aliceBalance?.balance).toBe(100); // Paid 100, no splits = +100
+      expect(aliceBalance?.balance).toBe(0); // Nobody has a share, so nobody owes Alice
     });
 
     it('should round balances to 2 decimal places', () => {
@@ -252,8 +256,6 @@ describe('useBalanceCalculation', () => {
       const { result } = renderHook(() =>
         useBalanceCalculation({
           expenses,
-          payments: [],
-          currentUserId: 'user-1',
           members: mockMembers,
         })
       );
@@ -280,8 +282,6 @@ describe('useBalanceCalculation', () => {
       const { result } = renderHook(() =>
         useBalanceCalculation({
           expenses,
-          payments: [],
-          currentUserId: 'user-1',
           members: mockMembers,
         })
       );
@@ -292,30 +292,12 @@ describe('useBalanceCalculation', () => {
       expect(removedMember?.balance).toBe(50); // Paid 100, owes 50 = +50
     });
 
-    it('should include removed members who have payments', () => {
-      const payments: Payment[] = [
-        {
-          id: 'pay-1',
-          from_user: 'user-5',
-          to_user: 'user-1',
-          amount: 30,
-        } as any,
-      ];
+    it('should include removed members who still owe', () => {
+      const expense = twoPersonExpense();
+      expense.splits[1].user_id = 'user-5';
+      const removedMember = calculateBalances([expense], mockMembers).find((b) => b.user_id === 'user-5');
 
-      const { result } = renderHook(() =>
-        useBalanceCalculation({
-          expenses: [],
-          payments,
-          currentUserId: 'user-1',
-          members: mockMembers,
-        })
-      );
-
-      const removedMember = result.current.find(b => b.user_id === 'user-5');
-      expect(removedMember).toBeDefined();
-      expect(removedMember?.user_name).toBe('Former Member');
-      expect(removedMember?.avatar_url).toBeNull();
-      expect(removedMember?.balance).toBe(-30); // Paid 30 to user-1
+      expect(removedMember).toMatchObject({ user_name: 'Former Member', avatar_url: null, balance: -50 });
     });
 
     it('should sort balances (debts first, then credits)', () => {
@@ -334,8 +316,6 @@ describe('useBalanceCalculation', () => {
       const { result } = renderHook(() =>
         useBalanceCalculation({
           expenses,
-          payments: [],
-          currentUserId: 'user-1',
           members: mockMembers,
         })
       );

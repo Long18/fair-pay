@@ -29,6 +29,11 @@ vi.mock("@/contexts/undo-manager", () => ({
   }),
 }));
 
+vi.mock("@/lib/settlement-undo", () => ({
+  snapshotSplits: vi.fn().mockResolvedValue([]),
+  restoreSplits: vi.fn().mockResolvedValue(undefined),
+}));
+
 vi.mock("@/hooks/use-haptics", () => ({
   useHaptics: () => ({
     tap: vi.fn(),

@@ -98,7 +98,6 @@ const STALE_IMPORT_PATHS: string[] = [
   "@/hooks/use-aggregated-debts",
   "@/hooks/use-simplified-debts",
   "@/hooks/useAllUsersDebt",
-  "@/hooks/usePublicDebtApi",
   "@/hooks/use-settle-splits",
 
   // ── Hooks: payment (5 files) ──

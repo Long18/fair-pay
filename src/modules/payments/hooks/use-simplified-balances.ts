@@ -14,6 +14,8 @@ export interface SimplifiedBalance {
 
 interface UseSimplifiedBalancesProps {
   balances: UserBalance[];
+  /** Real pairwise debts. Without them the pairs are guessed from the net balances. */
+  directDebts?: DebtEdge[];
   simplify?: boolean;
 }
 
@@ -72,11 +74,12 @@ function balancesToDebtEdges(balances: UserBalance[]): DebtEdge[] {
  */
 export const useSimplifiedBalances = ({
   balances,
+  directDebts,
   simplify = false,
 }: UseSimplifiedBalancesProps): UseSimplifiedBalancesReturn => {
   return useMemo(() => {
     // Convert balances to debt edges
-    const originalEdges = balancesToDebtEdges(balances);
+    const originalEdges = directDebts ?? balancesToDebtEdges(balances);
 
     // Apply simplification if enabled
     const { simplified: simplifiedEdges, transactionsSaved } = simplify
@@ -114,7 +117,7 @@ export const useSimplifiedBalances = ({
       transactionsSaved,
       activeDebts: simplify ? simplifiedDebts : originalDebts,
     };
-  }, [balances, simplify]);
+  }, [balances, directDebts, simplify]);
 };
 
 /**

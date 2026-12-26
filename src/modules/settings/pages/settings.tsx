@@ -9,7 +9,7 @@ import { PageContainer } from '@/components/ui/page-container';
 import { PageContent } from '@/components/ui/page-content';
 import { PageHeader } from '@/components/ui/page-header';
 import { useUserSettings } from '../hooks/use-user-settings';
-import { DisplaySettingsForm, NotificationSettingsForm, PrivacySettingsForm } from '../components';
+import { DisplaySettingsForm, NotificationSettingsForm, PrivacySettingsForm, ReadKeyManager } from '../components';
 import { SettingsIcon, BellIcon, LockIcon, RotateCcwIcon, QrCodeIcon, LinkIcon } from "@/components/ui/icons";
 import { useTranslation } from 'react-i18next';
 import { ReminderSettingsComponent } from '@/components/settings/reminder-settings';
@@ -260,6 +260,18 @@ export function SettingsPage() {
                 onSave={saveSettings}
                 isUpdating={isUpdating}
               />
+            </CardContent>
+          </Card>
+
+          <Card className={SETTINGS_CARD}>
+            <CardHeader>
+              <CardTitle>{t('settings.readKeys.title', 'Let an AI read your ledger')}</CardTitle>
+              <CardDescription>
+                {t('settings.readKeys.description', 'A key reads only your own balances, expenses and personal entries. It cannot change anything. Delete it at any time.')}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ReadKeyManager />
             </CardContent>
           </Card>
         </TabsContent>

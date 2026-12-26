@@ -23,7 +23,7 @@ export function resolveNotificationTarget(
     case "friend_accepted":
       if (actorId) return `/profile/${actorId}`;
       if (normalizedStored?.startsWith("/profile/")) return normalizedStored;
-      if (relatedId) return `/friends/show/${relatedId}`;
+      if (relatedId) return `/friends/${relatedId}`;
       return normalizedStored ?? FRIENDS_HUB;
     case "added_to_group":
       if (relatedId) return `/groups/show/${relatedId}`;
@@ -51,6 +51,7 @@ export function resolveNotificationTarget(
       return stored;
     case "payment_recorded":
     case "payment_pending_confirmation":
+    case "settlement_reminder":
       return normalizedStored ?? "/balances";
     case "recurring_due_reminder":
       return "/recurring-expenses";
@@ -74,7 +75,7 @@ function normalizeLegacyLink(
   if (type === "friend_accepted") {
     if (pathOnly.startsWith("/profile/")) return link;
     if (pathOnly === "/friends" && actorId) return `/profile/${actorId}`;
-    if (pathOnly === "/friends" && relatedId) return `/friends/show/${relatedId}`;
+    if (pathOnly === "/friends" && relatedId) return `/friends/${relatedId}`;
   }
 
   if (

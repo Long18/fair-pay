@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router";
 import { useGetIdentity, useOne } from "@refinedev/core";
-import { gooeyToast as toast } from "goey-toast";
 import { AnimatePresence } from "framer-motion";
 import { BulkDeleteDialog } from "@/components/bulk-operations/BulkDeleteDialog";
 import { DebtBreakdownHeader } from "@/components/debts/debt-breakdown-header";
@@ -36,15 +35,17 @@ import { useDebtPaymentPayee } from "@/hooks/payment/use-debt-payment-payee";
 import { useDeleteSplits } from "@/hooks/use-delete-splits";
 import { useContributingExpenses } from "@/hooks/use-contributing-expenses";
 import { useHaptics } from "@/hooks/use-haptics";
+import { useDebtReminder } from "@/hooks/balance/use-debt-reminder";
+import { useReportDebtPaid } from "@/hooks/balance/use-report-debt-paid";
 import { useSettleSplits } from "@/hooks/balance/use-settle-splits";
-import { formatCurrency, formatNumber } from "@/lib/locale-utils";
+import { formatCurrency } from "@/lib/locale-utils";
 import { PaymentMethod } from "@/lib/payment-methods";
-import { useInstantCreate } from "@/hooks/use-instant-mutation";
 import { journeyTracking } from "@/lib/journey-tracking";
 import { isAdmin } from "@/lib/rbac";
 import { Profile } from "@/modules/profile/types";
 import { useTranslation } from "react-i18next";
 import type { DebtFilterTab } from "@/components/debts/debt-filter-tabs";
+import { PUBLIC_PROFILE_COLUMNS } from "@/modules/profile/constants";
 
 function getMonthKey(dateStr: string): string {
   const date = new Date(dateStr);
@@ -63,7 +64,6 @@ export const PersonDebtBreakdown = () => {
   const [celebrationOpen, setCelebrationOpen] = useState(false);
   const [celebrationAmount, setCelebrationAmount] = useState(0);
   const [quickSettleDialogOpen, setQuickSettleDialogOpen] = useState(false);
-  const [quickSettleAmount, setQuickSettleAmount] = useState(0);
 
   useEffect(() => {
     isAdmin().then(setUserIsAdmin);
@@ -87,6 +87,7 @@ export const PersonDebtBreakdown = () => {
   const { query: counterpartyQuery } = useOne<Profile>({
     resource: "profiles",
     id: userId!,
+    meta: { select: PUBLIC_PROFILE_COLUMNS },
   });
   const counterparty = counterpartyQuery.data;
   const isLoadingProfile = counterpartyQuery.isLoading;
@@ -98,6 +99,8 @@ export const PersonDebtBreakdown = () => {
   } = useContributingExpenses(userId!);
 
   const { summary, isLoading: isLoadingSummary } = useDebtSummary(
+    expenses,
+    isLoadingExpenses,
     userId!,
     counterparty?.data?.full_name || "",
     counterparty?.data?.avatar_url
@@ -112,16 +115,22 @@ export const PersonDebtBreakdown = () => {
 
   const { settle, isSettling } = useSettleSplits();
   const { deleteSplits, isDeleting } = useDeleteSplits();
-  const createPaymentMutation = useInstantCreate();
+  const { reportPaid, isReporting } = useReportDebtPaid();
+  const { remind, isReminding } = useDebtReminder();
 
   const selectableExpenses = useMemo(() => {
     return expenses.filter(
       (expense) =>
         !expense.is_settled &&
         expense.my_share > 0 &&
-        (userIsAdmin || expense.direction === "they_owe")
+        (userIsAdmin || expense.direction === "i_owe")
     );
   }, [expenses, userIsAdmin]);
+
+  const selectableIds = useMemo(
+    () => new Set(selectableExpenses.map((expense) => expense.id)),
+    [selectableExpenses],
+  );
 
   const tabCounts = useMemo(() => {
     const settledCount = expenses.filter((expense) => expense.is_settled).length;
@@ -245,6 +254,28 @@ export const PersonDebtBreakdown = () => {
     });
   }, []);
 
+  const creditorName = counterparty?.data?.full_name ?? "";
+
+  const celebrate = useCallback(
+    (amount: number) => {
+      success();
+      if (amount <= 0) return;
+      setCelebrationAmount(amount);
+      setCelebrationOpen(true);
+    },
+    [success],
+  );
+
+  /** One tap: everything I owe this person is paid. */
+  const handleMarkPaid = useCallback(async () => {
+    if (!userId) return;
+    const result = await reportPaid({ creditorId: userId, creditorName }, refetch);
+    if (result.success) {
+      celebrate(result.amount);
+      setSelectedSplitIds(new Set());
+    }
+  }, [userId, reportPaid, creditorName, refetch, celebrate]);
+
   const handleSettle = useCallback(async () => {
     journeyTracking.trackEvent({
       event_name: "debt_settle_button_clicked",
@@ -257,131 +288,47 @@ export const PersonDebtBreakdown = () => {
         selected_count: selectedSplitIds.size,
       },
     });
-    const amount = selectedAmount;
-    const result = await settle(Array.from(selectedSplitIds), refetch);
+    if (!userId) return;
+    const selected = expenses.filter((expense) => selectedSplitIds.has(expense.id));
+    const mine = selected.filter((expense) => expense.direction === "i_owe").map((expense) => expense.id);
+    const theirs = selected.filter((expense) => expense.direction === "they_owe").map((expense) => expense.id);
 
-    if (result.success) {
-      success();
-      setCelebrationAmount(amount);
-      setCelebrationOpen(true);
+    const reported = mine.length > 0
+      ? await reportPaid({ creditorId: userId, creditorName, splitIds: mine }, refetch)
+      : null;
+    // Only admins can select the other side's items
+    const settled = theirs.length > 0 ? await settle(theirs, refetch) : null;
+
+    if ((reported?.success ?? true) && (settled?.success ?? true)) {
+      celebrate(selectedAmount);
       setSelectedSplitIds(new Set());
     }
-  }, [selectedSplitIds, selectedAmount, settle, refetch, success, userId]);
+  }, [expenses, selectedSplitIds, selectedAmount, settle, reportPaid, creditorName, refetch, celebrate, userId]);
 
-  const handleSettleAll = useCallback(async () => {
-    const allSettleable = selectableExpenses.map((expense) => expense.id);
-
-    if (allSettleable.length === 0) {
-      return;
-    }
-
-    journeyTracking.trackEvent({
-      event_name: "debt_settle_button_clicked",
-      event_category: "debt",
-      page_path: window.location.pathname,
-      flow_name: "debt-settle",
-      step_name: "settle-all",
-      properties: {
-        counterparty_user_id: userId,
-        selected_count: allSettleable.length,
-      },
-    });
-
-    const amount = summary?.total_they_owe ?? 0;
-    const result = await settle(allSettleable, refetch);
-
-    if (result.success) {
-      success();
-      if (amount > 0) {
-        setCelebrationAmount(amount);
-        setCelebrationOpen(true);
-      }
-      setSelectedSplitIds(new Set());
-    }
-  }, [selectableExpenses, settle, refetch, success, userId, summary?.total_they_owe]);
-
-  const handleRecordPayment = useCallback(() => {
-    if (!userId || !summary || summary.total_i_owe <= 0) return;
-    setQuickSettleAmount(summary.total_i_owe);
-    setQuickSettleDialogOpen(true);
-  }, [userId, summary]);
-
-  const handleConfirmQuickSettlement = useCallback(
+  const handlePartialPayment = useCallback(
     async (data: {
       amount: number;
       paymentMethod: PaymentMethod;
       paymentDate: string;
       notes: string;
     }) => {
-      if (!userId || !identity?.id || !counterparty?.data) return;
-
-      const owedBeforePayment = quickSettleAmount;
-
-      try {
-        await createPaymentMutation.mutateAsync({
-          resource: "payments",
-          values: {
-            from_user_id: identity.id,
-            to_user_id: userId,
-            amount: data.amount,
-            payment_date: data.paymentDate,
-            payment_method: data.paymentMethod,
-            notes: data.notes || null,
-            group_id: null,
-            created_by: identity.id,
-          },
-        });
-
-        success();
-        toast.success(
-          t("payments.quickSettle.recordedSuccess", "Payment of {{amount}} {{currency}} to {{name}} recorded!", {
-            amount: formatNumber(data.amount),
-            currency: summary?.currency ?? "₫",
-            name: counterparty.data.full_name,
-          }),
-        );
-        setQuickSettleDialogOpen(false);
-        refetch();
-
-        if (data.amount < owedBeforePayment) {
-          const remaining = owedBeforePayment - data.amount;
-          setTimeout(() => {
-            toast.info(
-              t("payments.quickSettle.remainingBalance", "Remaining balance: {{amount}} {{currency}}", {
-                amount: formatNumber(remaining),
-                currency: summary?.currency ?? "₫",
-              }),
-              {
-                action: {
-                  label: t("payments.quickSettle.payMore", "Pay more"),
-                  onClick: () => {
-                    setQuickSettleAmount(remaining);
-                    setQuickSettleDialogOpen(true);
-                  },
-                },
-              },
-            );
-          }, 1500);
-        }
-      } catch (err) {
-        const message = err instanceof Error ? err.message : t("common.unknownError", "Unknown error");
-        toast.error(
-          t("payments.quickSettle.recordFailed", "Failed to record payment: {{message}}", { message }),
-        );
-        throw err;
-      }
+      if (!userId) return;
+      const result = await reportPaid(
+        {
+          creditorId: userId,
+          creditorName,
+          amount: data.amount,
+          method: data.paymentMethod,
+          note: data.notes,
+          paidOn: data.paymentDate,
+        },
+        refetch,
+      );
+      if (!result.success) throw new Error("payment not recorded");
+      setQuickSettleDialogOpen(false);
+      if (result.remaining === 0) celebrate(result.amount);
     },
-    [
-      userId,
-      identity?.id,
-      counterparty?.data,
-      quickSettleAmount,
-      createPaymentMutation,
-      success,
-      t,
-      summary?.currency,
-      refetch,
-    ],
+    [userId, reportPaid, creditorName, refetch, celebrate],
   );
 
   const handleDelete = useCallback(async () => {
@@ -474,9 +421,11 @@ export const PersonDebtBreakdown = () => {
           totalTheyOwe={summary.total_they_owe}
           counterpartyId={userId!}
           onPaymentComplete={refetch}
-          onSettleAll={handleSettleAll}
-          isSettlingAll={isSettling}
-          onRecordPayment={handleRecordPayment}
+          onMarkPaid={handleMarkPaid}
+          isMarkingPaid={isReporting}
+          onPayPart={() => setQuickSettleDialogOpen(true)}
+          onRemind={() => void remind(userId!, counterparty.data.full_name)}
+          isReminding={isReminding}
           shareVersionSource={shareVersionSource}
           paymentPayeeId={debtPaymentPayee?.payeeId}
           paymentPayeeName={debtPaymentPayee?.payeeName}
@@ -572,6 +521,7 @@ export const PersonDebtBreakdown = () => {
                       status={expense.status}
                       isSettled={expense.is_settled}
                       isSelected={selectedSplitIds.has(expense.id)}
+                      isSelectable={selectableIds.has(expense.id)}
                       onSelectChange={handleSelectChange}
                     />
                   ))}
@@ -633,12 +583,12 @@ export const PersonDebtBreakdown = () => {
                 size="sm"
                 className="bg-primary text-primary-foreground hover:bg-primary/90"
                 onClick={handleSettle}
-                disabled={isSettling}
+                disabled={isSettling || isReporting}
               >
                 <CheckCircle2Icon className="h-4 w-4" />
-                {isSettling
-                  ? t("debts.settling", "Settling…")
-                  : t("debts.settle", "Settle")}
+                {isSettling || isReporting
+                  ? t("debts.markingPaid", "Saving…")
+                  : t("debts.iPaid", "I paid")}
               </Button>
             </div>
           </FloatingBar>
@@ -661,15 +611,16 @@ export const PersonDebtBreakdown = () => {
         currency={summary?.currency}
       />
 
-      {counterparty?.data && summary.total_i_owe > 0 && (
+      {counterparty?.data && summary.i_owe_them && summary.net_amount > 0 && (
         <QuickSettlementDialog
           open={quickSettleDialogOpen}
           onOpenChange={setQuickSettleDialogOpen}
           recipientName={counterparty.data.full_name}
           recipientId={userId}
-          amount={quickSettleAmount}
+          amount={summary.net_amount}
           currency={summary.currency}
-          onConfirm={handleConfirmQuickSettlement}
+          onConfirm={handlePartialPayment}
+          isLoading={isReporting}
         />
       )}
     </PageContainer>

@@ -106,6 +106,7 @@ vi.mock("@/modules/payments", () => ({
   PaymentList: () => <div />,
   SimplifiedBalanceView: () => <div />,
   useBalanceCalculation: () => [],
+  calculateDirectDebts: () => [],
 }));
 
 vi.mock("@/components/dashboard/stats/SimplifiedDebtsToggle", () => ({
@@ -126,6 +127,14 @@ vi.mock("@/hooks/balance/use-simplified-debts", () => ({
     isLoading: false,
     transactionCount: 0,
   }),
+}));
+
+vi.mock("@/modules/admin/hooks/use-admin-access", () => ({
+  useAdminAccess: () => ({ isAdmin: false }),
+}));
+
+vi.mock("@/hooks/balance/use-report-debt-paid", () => ({
+  useReportDebtPaid: () => ({ reportPaid: vi.fn(), isReporting: false }),
 }));
 
 vi.mock("@/hooks/use-bulk-operations", () => ({

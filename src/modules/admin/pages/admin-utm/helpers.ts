@@ -1,6 +1,7 @@
 import { getCanonicalDestinationPath } from "@/lib/utm";
 import type { UtmShareTemplate } from "@/lib/utm-config";
 import type { UtmRecentShareRow } from "../../types";
+import { dateUtils } from "@/lib/date-utils";
 
 export type FilterState = {
   dateFrom: string;
@@ -13,7 +14,7 @@ export type FilterState = {
 };
 
 export function toDateInput(value: Date) {
-  return value.toISOString().slice(0, 10);
+  return dateUtils.formatForInput(value);
 }
 
 export function toIsoStart(value: string) {

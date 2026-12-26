@@ -4,6 +4,7 @@ import { gooeyToast as toast } from 'goey-toast';
 import { useTranslation } from 'react-i18next';
 import { dispatchSettlementEvent, trackSettlementCompleted } from '@/lib/settlement-events';
 import { useUndoManager } from '@/contexts/undo-manager';
+import { restoreSplits, snapshotSplits } from '@/lib/settlement-undo';
 
 export function useSettleSplits() {
   const { t } = useTranslation();
@@ -22,6 +23,7 @@ export function useSettleSplits() {
       setIsSettling(true);
 
       try {
+        const before = await snapshotSplits(splitIds);
         const { data, error } = await supabaseClient.rpc('settle_splits_batch', {
           p_split_ids: splitIds,
         });
@@ -42,11 +44,7 @@ export function useSettleSplits() {
             count: splitIds.length,
           }),
           undoFn: async () => {
-            const { error: undoError } = await supabaseClient
-              .from('expense_splits')
-              .update({ is_settled: false, settled_at: null, settled_amount: 0 })
-              .in('id', splitIds);
-            if (undoError) throw undoError;
+            await restoreSplits(before);
             dispatchSettlementEvent();
             onSettledRef.current?.();
           },

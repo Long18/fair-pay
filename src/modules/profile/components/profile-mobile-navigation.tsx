@@ -51,7 +51,7 @@ export const ProfileMobileNavigation = ({
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => { tap(); go({ to: "/dashboard" }); }}
+              onClick={() => { tap(); go({ to: "/" }); }}
               className="rounded-lg"
             >
               <ArrowLeftIcon size={20} className="mr-2" />
@@ -68,7 +68,7 @@ export const ProfileMobileNavigation = ({
                   className="rounded-lg"
                 >
                   <BanknoteIcon size={20} className="mr-2" />
-                  {t("profile.settle", "Settle")}
+                  {t("profile.viewDebt", "View debt")}
                 </Button>
               )}
 

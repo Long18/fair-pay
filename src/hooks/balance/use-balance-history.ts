@@ -2,6 +2,7 @@ import { useGetIdentity } from "@refinedev/core";
 import { supabaseClient } from "@/utility/supabaseClient";
 import { Profile } from "@/modules/profile/types";
 import { useEffect, useState, useCallback } from "react";
+import { dateUtils } from "@/lib/date-utils";
 
 export interface BalanceHistoryPoint {
   snapshot_date: string;
@@ -47,8 +48,8 @@ export const useBalanceHistory = (options: UseBalanceHistoryOptions = {}) => {
         "get_balance_history",
         {
           p_user_id: userId,
-          p_start_date: startDate.toISOString().split("T")[0],
-          p_end_date: endDate.toISOString().split("T")[0],
+          p_start_date: dateUtils.formatForInput(startDate),
+          p_end_date: dateUtils.formatForInput(endDate),
           p_currency: currency,
         }
       );

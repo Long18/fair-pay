@@ -59,7 +59,8 @@
     "unnamed": "Unnamed",
     "viewAll": "View All",
     "warning": "Warning",
-    "status": "Status"
+    "status": "Status",
+    "unknownError": "Unknown error"
   },
   "auth": {
     "login": "Login",
@@ -455,7 +456,9 @@
             "back already?"
           ]
         }
-      }
+      },
+      "mobileOptInHint": "These animations use the GPU. Turn them on if your phone can handle it.",
+      "mobileOptInCta": "Turn on animations"
     }
   },
   "groups": {
@@ -552,6 +555,7 @@
     "groups": "Groups"
   },
   "expenses": {
+    "splitMismatchBlocked": "The shares add up to {{total}} but the expense is {{amount}}. Adjust them before saving.",
     "title": "Expenses",
     "addExpense": "Add Expense",
     "addTitle": "Add expense",
@@ -742,7 +746,35 @@
     "totalAmount": "Total amount",
     "updateExpense": "Update expense",
     "updating": "Updating...",
-    "youOwe": "You owe"
+    "youOwe": "You owe",
+    "confirmResetPaid": "{{count}} people already paid their share. This change removes that record. Continue?",
+    "overpaidAfterEdit": "{{count}} people already paid more than their new share. Settle the difference with them.",
+    "notFound": "This expense does not exist, or you cannot view it.",
+    "receiptScan": {
+      "action": "Scan receipt",
+      "reading": "Reading the receipt…",
+      "done": "Filled in from the receipt. Check it before saving.",
+      "noTotal": "Could not read the total. The photo is attached, enter the amount yourself.",
+      "badFile": "Choose a photo under 5 MB."
+    },
+    "history": {
+      "title": "Change history",
+      "created": "Added this expense, {{amount}}",
+      "shareChanged": "{{person}}'s share: {{old}} → {{new}}",
+      "paid": "{{from}} paid {{to}} {{amount}}",
+      "empty": "empty",
+      "failed": "Could not load the history.",
+      "none": "No changes recorded.",
+      "fields": {
+        "description": "Description",
+        "amount": "Amount",
+        "currency": "Currency",
+        "category": "Category",
+        "expense_date": "Date",
+        "paid_by_user_id": "Paid by",
+        "comment": "Comment"
+      }
+    }
   },
   "recurring": {
     "title": "Recurring Expenses",
@@ -948,7 +980,7 @@
       "error": "Failed to create payment request",
       "label": "MoMo QR",
       "manualPayDescription": "Pay {{amount}} to {{name}}",
-      "payerManualHint": "After you transfer in MoMo, tap \"I have paid\" so the recipient can confirm in FairPay.",
+      "payerManualHint": "After you transfer in MoMo, tap \"I have paid\". The recipient gets a notification.",
       "phoneLabel": "Phone",
       "qrAlt": "MoMo payment QR",
       "sublabel": "Scan payee MoMo QR",
@@ -967,7 +999,8 @@
         "pending": "Waiting for payment",
         "verified": "Verified"
       },
-      "title": "Pay via MoMo"
+      "title": "Pay via MoMo",
+      "claimRecorded": "Marked as paid. {{name}} has been told."
     },
     "noContextEmpty": "Add a group or friend first to settle up",
     "pay": "Pay",
@@ -981,9 +1014,9 @@
       "expired": "Payment order has expired. Please try again.",
       "failed": "Payment failed or was cancelled. Please try again.",
       "label": "SePay",
-      "partialPaymentDesc": "Received ${formatNumber(order?.paid_amount ?? 0)} ${currency} of ${formatNumber(amount)} ${currency}. The remaining amount has been recorded.",
-      "partialPaymentReceived": "Partial payment received: ${formatNumber(paidAmount)} ${currency}. Remaining: ${formatNumber(remaining)} ${currency}",
-      "partialPaymentRemaining": "Remaining: ${formatNumber(amount - (order?.paid_amount ?? 0))} ${currency}",
+      "partialPaymentDesc": "Received {{paid}} {{currency}} of {{total}} {{currency}}. The remaining amount has been recorded.",
+      "partialPaymentReceived": "Partial payment received: {{paid}} {{currency}}. Remaining: {{remaining}} {{currency}}",
+      "partialPaymentRemaining": "Remaining: {{remaining}} {{currency}}",
       "partialPaymentTitle": "Partial Payment Received",
       "payTo": "Pay to",
       "paymentCode": "Payment code",
@@ -1054,7 +1087,7 @@
     "dismiss": "Dismiss",
     "dismissError": "Failed to dismiss suggestion: {{message}}",
     "friendNotFound": "Friend not found",
-    "friendsSince": "Friends since ${formatDateShort(friendship.created_at)}",
+    "friendsSince": "Friends since {{date}}",
     "mutualCount_one": "{{count}} mutual friend",
     "mutualCount_other": "{{count}} mutual friends",
     "showMoreRequests": "Show {{count}} more requests",
@@ -1067,18 +1100,18 @@
     "peopleYouMayKnow": "People you may know",
     "peopleYouMayKnowHint": "Suggested by mutual friends",
     "readyToTrack": "Ready to track expenses!",
-    "rejectError": "Failed to reject request: ${error.message}",
+    "rejectError": "Failed to reject request: {{message}}",
     "rejectSuccess": "Friend request rejected",
     "remove": "Remove",
-    "removeConfirmation": "Are you sure you want to remove ${friendName} from your friends?",
-    "removeError": "Failed to remove friend: ${error.message}",
+    "removeConfirmation": "Are you sure you want to remove {{name}} from your friends?",
+    "removeError": "Failed to remove friend: {{message}}",
     "removeImpact": "Shared expenses and payment history will remain visible, but you will no longer see this person in your friends list.",
     "removeSuccess": "Friend removed",
     "requestError": "Failed to send request: {{message}}",
     "requestSent": "Friend request sent to {{name}}",
     "requests": "Friend Requests",
     "sentRequest": "Sent you a friend request",
-    "shareText": "Check out expenses with ${friendProfile?.full_name} on FairPay",
+    "shareText": "Check out expenses with {{name}} on FairPay",
     "since": "Since",
     "subtitle": "Manage your friends and split expenses 1-on-1",
     "unpaidExpensesDescription": "This friend has unpaid expenses. Removing them will not delete the expenses, but you may lose easy access to settle up.",
@@ -1358,7 +1391,23 @@
     "testEmailDescription": "A test reminder has been sent to {{email}}",
     "testEmailSent": "Test email sent",
     "weeklyDigest": "Weekly digest",
-    "weeklyDigestDescription": "Summary of expenses due this week"
+    "weeklyDigestDescription": "Summary of expenses due this week",
+    "readKeys": {
+      "title": "Let an AI read your ledger",
+      "description": "A key reads only your own balances, expenses and personal entries. It cannot change anything. Delete it at any time.",
+      "label": "Key name",
+      "labelPlaceholder": "Name, for example ChatGPT",
+      "create": "Create key",
+      "shownOnce": "Copy this now. The key is not shown again.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "unnamed": "Unnamed key",
+      "expires": "Expires {{date}}",
+      "lastUsed": "Last used {{date}}",
+      "neverUsed": "Never used",
+      "delete": "Delete key",
+      "failed": "That did not work. Try again."
+    }
   },
   "reports": {
     "title": "Reports",
@@ -1428,7 +1477,12 @@
     "toPeople": "to {{count}} people",
     "youDontOweAnyone": "You don't owe anyone",
     "youOweTotal": "You owe",
-    "loading": "Loading balances..."
+    "loading": "Loading balances...",
+    "iPaidAll": "I paid all",
+    "payAllTitle": "Paid everyone?",
+    "payAllDescription": "Mark {{amount}} ₫ to {{count}} people as paid? Each of them gets one notification.",
+    "payAllSuccess": "Marked everything as paid. Everyone has been told.",
+    "payAllPartlyFailed": "{{count}} people could not be marked as paid. Try again."
   },
   "budgets": {
     "title": "Monthly budgets",
@@ -1602,7 +1656,7 @@
     "balances": "Balances",
     "changePassword": "Change Password",
     "changePasswordDescription": "Enter your new password below",
-    "checkOutProfile": "Check out ${profile?.full_name}",
+    "checkOutProfile": "Check out {{name}}'s profile on FairPay",
     "clickToUpload": "Click to upload photo",
     "confirmNewPassword": "Confirm new password",
     "confirmPassword": "Confirm Password",
@@ -1652,11 +1706,11 @@
     "noOutstandingBalances": "No outstanding balances",
     "owedToYou": "Owed to You",
     "owesYou": "owes you",
-    "passwordChangeError": "Failed to change password: ${error.message}",
+    "passwordChangeError": "Failed to change password: {{message}}",
     "passwordChanged": "Password changed successfully",
     "passwordMismatch": "Passwords do not match",
     "passwordTooShort": "Password must be at least 6 characters",
-    "peopleOweYou": "${owedToMeCount} ${owedToMeCount === 1 ? ",
+    "peopleOweYou": "People who owe you: {{count}}",
     "profileUpdateError": "Failed to update profile",
     "profileUpdated": "Profile updated successfully",
     "settle": "Settle",
@@ -1671,8 +1725,9 @@
     "updatePassword": "Update Password",
     "youOwe": "you owe",
     "youOweNoOne": "You owe no one",
-    "youOwePeople": "You owe ${iOweCount} ${iOweCount === 1 ? ",
-    "youOweTotal": "You Owe"
+    "youOwePeople": "People you owe: {{count}}",
+    "youOweTotal": "You Owe",
+    "viewDebt": "View debt"
   },
   "debts": {
     "minimizeTransfers": "Minimize transfers",
@@ -1741,7 +1796,19 @@
     "youOwe": "You owe",
     "youOweLabel": "You owe",
     "youOweShort": "You owe",
-    "youWillReceive": "You Will Receive"
+    "youWillReceive": "You Will Receive",
+    "iPaid": "I paid",
+    "markingPaid": "Saving…",
+    "paidPart": "I paid part of it",
+    "remind": "Remind",
+    "paidReported": "Marked {{amount}} as paid. {{name}} has been told.",
+    "paidNothingDue": "You have nothing left to pay here.",
+    "paidReportFailed": "Could not mark this as paid: {{message}}",
+    "reminderTooSoon": "You reminded {{name}} recently. You can remind them again on {{date}}.",
+    "reminderSent": "Sent {{name}} a gentle reminder.",
+    "reminderFailed": "Could not send the reminder: {{message}}",
+    "theCreditor": "the person you owe",
+    "noDirectDebt": "You have no expense with {{name}} here. Turn off \"Minimize transfers\" to see who you owe directly."
   },
   "bulk": {
     "selected": "{{count}} selected",
@@ -1965,7 +2032,8 @@
     "quickStats": "Quick Stats",
     "totalExpenses": "Total Expenses",
     "yearlyProjection": "Yearly projection",
-    "expenseSingular": "expense"
+    "expenseSingular": "expense",
+    "games": "Play corner"
   },
   "prepaid": {
     "membersPrepaid": "{{count}} member(s) prepaid",
@@ -2388,37 +2456,6 @@
       "signIn": "Sign in"
     }
   },
-  "billing": {
-    "pricingTitle": "Choose your plan",
-    "pricingSubtitle": "Start for free, upgrade when you need",
-    "freePlan": "Free",
-    "month": "month",
-    "currentPlan": "Current plan",
-    "switchToFree": "Use Free plan",
-    "upgradeToPro": "Upgrade to Pro",
-    "alreadyPro": "Already on Pro",
-    "backToApp": "← Back to app",
-    "paywallTitle": "Upgrade to Pro",
-    "paywallDescription": "You've reached the free plan limit. Upgrade to continue using this feature.",
-    "paywallDismiss": "Maybe later",
-    "paywallUpgrade": "View Pro plan",
-    "exportRequiresPro": "Expense export is a Pro feature",
-    "upgradeToExport": "View Pro plan",
-    "mockPayment": "Payment feature is coming soon. Please contact admin.",
-    "freeFeature1": "Up to 5 groups",
-    "freeFeature2": "3 months history",
-    "freeFeature3": "Basic expense splitting",
-    "freeFeature4": "Peer-to-peer payments",
-    "proFeature1": "Unlimited groups",
-    "proFeature2": "Unlimited history",
-    "proFeature3": "Advanced ratio splitting",
-    "proFeature4": "Export CSV/PDF",
-    "proFeature5": "Priority push notifications",
-    "proFeature6": "Priority support",
-    "subscriptionStats": "Subscriptions",
-    "freeUsers": "Free users",
-    "proUsers": "Pro users"
-  },
   "agent": {
     "confirmation": {
       "title": "Agent Expense Preview",
@@ -2809,6 +2846,40 @@
       "text": {
         "placeholder": "Filter by..."
       }
+    }
+  },
+  "personalLedger": {
+    "title": "My money",
+    "subtitle": "Money in and out, plus your share of shared expenses. Only you can see this.",
+    "private": "Only you can see this.",
+    "addEntry": "Add entry",
+    "editEntry": "Edit entry",
+    "kind": "Type",
+    "income": "Money in",
+    "expense": "Money out",
+    "left": "Left this month",
+    "ofWhichShared": "{{amount}} from shared expenses",
+    "sharedShare": "Shared expense",
+    "note": "Note",
+    "empty": "Nothing recorded this month yet.",
+    "saveFailed": "Could not save. Try again.",
+    "loadFailed": "Could not load this month. Try again later.",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "categories": {
+      "Food & Drink": "Food & Drink",
+      "Transportation": "Transportation",
+      "Accommodation": "Accommodation",
+      "Entertainment": "Entertainment",
+      "Shopping": "Shopping",
+      "Utilities": "Utilities",
+      "Healthcare": "Healthcare",
+      "Education": "Education",
+      "Other": "Other",
+      "Salary": "Salary",
+      "Bonus": "Bonus",
+      "Gift": "Gift",
+      "Business": "Business"
     }
   }
 }

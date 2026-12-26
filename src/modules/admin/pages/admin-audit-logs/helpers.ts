@@ -1,6 +1,7 @@
 import type { AuditLogEntry } from "../../types";
 import type { useAdminTranslation } from "../../i18n";
 import { SETTLEMENT_SUMMARY_ACTIONS } from "./constants";
+import { dateUtils } from "@/lib/date-utils";
 
 export function hasSettlementRevertPayload(entry: AuditLogEntry): boolean {
   const splits = entry.old_data?.splits;
@@ -63,7 +64,7 @@ export function exportToCsv(entries: AuditLogEntry[], tAdmin: ReturnType<typeof 
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `audit-logs-${new Date().toISOString().slice(0, 10)}.csv`;
+  link.download = `audit-logs-${dateUtils.formatForInput(new Date())}.csv`;
   link.click();
   URL.revokeObjectURL(url);
 }

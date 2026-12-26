@@ -48,6 +48,7 @@ type GroupShowHeaderProps = {
   isArchived: boolean;
   canManage: boolean;
   isAdmin: boolean;
+  canSettleAll: boolean;
   isCreator: boolean;
   unsettledCount: number;
   shareTrigger: React.ReactNode;
@@ -78,6 +79,7 @@ export function GroupShowHeader({
   isArchived,
   canManage,
   isAdmin,
+  canSettleAll,
   isCreator,
   unsettledCount,
   shareTrigger,
@@ -96,7 +98,7 @@ export function GroupShowHeader({
   const firstPaint = useFirstPaintNavigation();
 
   const showAddExpense = !isArchived || canManage;
-  const showSettleAll = isAdmin && unsettledCount > 0 && (!isArchived || canManage);
+  const showSettleAll = canSettleAll && unsettledCount > 0 && (!isArchived || canManage);
   const showMoreMenu = canManage;
   const showPrimaryActions = showAddExpense || showSettleAll;
   const showSecondaryCluster = Boolean(shareTrigger) || showMoreMenu;

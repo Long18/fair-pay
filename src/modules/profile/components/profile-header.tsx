@@ -1,6 +1,5 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { getInitials } from "@/components/user-display";
 import { Profile } from "../types";
 import { formatDateShort } from "@/lib/locale-utils";
@@ -23,7 +22,6 @@ import {
 import { cn } from "@/lib/utils";
 import { useHaptics } from "@/hooks/use-haptics";
 import { useOnboarding } from "@/modules/onboarding";
-import { usePlan } from "@/modules/billing";
 import type { ReactNode } from "react";
 
 interface ProfileHeaderProps {
@@ -50,7 +48,6 @@ export const ProfileHeader = ({
   const { t } = useTranslation();
   const { tap } = useHaptics();
   const { restart } = useOnboarding();
-  const { isPro } = usePlan();
   const reducedMotion = useReducedMotion();
   const firstPaint = useFirstPaintNavigation();
 
@@ -130,11 +127,6 @@ export const ProfileHeader = ({
               <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground truncate">
                 {profile.full_name}
               </h1>
-              {isOwnProfile && isPro && (
-                <Badge className="mx-auto sm:mx-0 w-fit rounded-full bg-amber-500 text-white border-0 text-xs">
-                  Pro
-                </Badge>
-              )}
             </div>
 
             <div className="mt-2 flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1 text-sm text-foreground/80">

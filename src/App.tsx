@@ -16,7 +16,7 @@ import routerProvider, {
   UnsavedChangesNotifier,
 } from "@refinedev/react-router";
 import { dataProvider, liveProvider } from "@refinedev/supabase";
-import { BrowserRouter, Outlet, Route, Routes, Navigate } from "react-router";
+import { BrowserRouter, Outlet, Route, Routes, Navigate, useParams } from "react-router";
 import { AnimatedOutlet } from "./components/animated-outlet";
 import "./App.css";
 import authProvider from "./authProvider";
@@ -99,11 +99,10 @@ const OnboardingProvider = lazy(() => import("./modules/onboarding").then(m => (
 // Tools pages
 const ExpenseCalculator = lazy(() => import("./pages/tools/expense-calculator"));
 
-// Pricing page
-const PricingPage = lazy(() => import("./pages/pricing"));
 
 // Recurring expenses (global list)
 const RecurringExpensesPage = lazy(() => import("./pages/recurring-expenses"));
+const PersonalLedgerPage = lazy(() => import("./pages/personal-ledger"));
 
 // Legal pages
 const PrivacyPage = lazy(() => import("./pages/legal/privacy"));
@@ -145,6 +144,11 @@ const ProfileEditRedirect = () => {
 
 const isVercelAnalyticsEnabled =
   import.meta.env.PROD && import.meta.env.VITE_ENABLE_VERCEL_ANALYTICS === "true";
+
+const LegacyFriendRedirect = () => {
+  const { id } = useParams<{ id: string }>();
+  return <Navigate to={`/friends/${id}`} replace />;
+};
 
 const ConsentedVercelAnalytics = () => {
   const { isExperienceAllowed } = useConsent();
@@ -396,10 +400,12 @@ function App() {
                       />
                     ) : null}
 
-                    {/* Pricing page - public */}
-                    <Route path="/pricing" element={
-                      <Suspense fallback={null}>
-                        <PricingPage />
+                    {/* Expense detail view: anyone with the link may read it, signed in or not */}
+                    <Route path="/expenses/show/:id" element={
+                      <Suspense fallback={<PageSkeleton />}>
+                        <ErrorBoundary context="Expense Details">
+                          <ExpenseShow />
+                        </ErrorBoundary>
                       </Suspense>
                     } />
 
@@ -433,15 +439,6 @@ function App() {
                       <ErrorBoundary context="Person Debt Breakdown">
                         <PersonDebtBreakdown />
                       </ErrorBoundary>
-                    } />
-
-                    {/* Expense detail view */}
-                    <Route path="/expenses/show/:id" element={
-                      <Suspense fallback={<PageSkeleton />}>
-                        <ErrorBoundary context="Expense Details">
-                          <ExpenseShow />
-                        </ErrorBoundary>
-                      </Suspense>
                     } />
 
                     {/* Payment detail view */}
@@ -542,6 +539,9 @@ function App() {
                         </Suspense>
                       } />
                     </Route>
+                    {/* Older notifications and bookmarks */}
+                    <Route path="/dashboard" element={<Navigate to="/" replace />} />
+                    <Route path="/friends/show/:id" element={<LegacyFriendRedirect />} />
                     <Route path="/friends">
                       {/* Canonical Friends Routes - All friend navigation should use these routes */}
                       <Route index element={
@@ -597,6 +597,13 @@ function App() {
                       <Suspense fallback={<PageSkeleton />}>
                         <ErrorBoundary context="Recurring Expenses">
                           <RecurringExpensesPage />
+                        </ErrorBoundary>
+                      </Suspense>
+                    } />
+                    <Route path="/my-money" element={
+                      <Suspense fallback={<PageSkeleton />}>
+                        <ErrorBoundary context="Personal Ledger">
+                          <PersonalLedgerPage />
                         </ErrorBoundary>
                       </Suspense>
                     } />

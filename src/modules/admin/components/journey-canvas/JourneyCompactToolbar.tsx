@@ -48,7 +48,6 @@ const EVENT_FILTER_OPTIONS = [
   { value: "invite_accepted", labelKey: "journey.eventOptions.inviteAccepted" },
   { value: "dashboard_tab_changed", labelKey: "journey.eventOptions.dashboardTabChanged" },
   { value: "ai_chat_opened", labelKey: "journey.eventOptions.aiChatOpened" },
-  { value: "billing_checkout_started", labelKey: "journey.eventOptions.billingCheckoutStarted" },
 ] as const;
 
 function formatSessionLabel(session: UserTrackingSessionRow, locale: string) {

@@ -44,7 +44,8 @@ export const RemoveFriendDialog = ({
             <p>
               {t(
                 'friends.removeConfirmation',
-                `Are you sure you want to remove ${friendName} from your friends?`
+                'Are you sure you want to remove {{name}} from your friends?',
+                { name: friendName }
               )}
             </p>
             

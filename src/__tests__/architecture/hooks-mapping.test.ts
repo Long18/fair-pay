@@ -26,7 +26,6 @@ const HOOKS_DOMAIN_MAPPING: HooksMappingEntry[] = [
   { domain: "balance", file: "use-aggregated-debts.ts" },
   { domain: "balance", file: "use-simplified-debts.ts" },
   { domain: "balance", file: "useAllUsersDebt.ts" },
-  { domain: "balance", file: "usePublicDebtApi.ts" },
   { domain: "balance", file: "use-settle-splits.ts" },
 
   // payment/ — Requirement 2.3

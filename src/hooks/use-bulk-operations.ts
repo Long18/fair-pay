@@ -4,6 +4,7 @@ import { gooeyToast as toast } from "goey-toast";
 import { useTranslation } from "react-i18next";
 import { useUndoManager } from "@/contexts/undo-manager";
 import { trackSettlementCompleted, dispatchSettlementEvent } from "@/lib/settlement-events";
+import { restoreSplits, snapshotSplits } from "@/lib/settlement-undo";
 
 interface SettleAllGroupDebtsParams {
   groupId: string;
@@ -19,8 +20,7 @@ interface SettleAllGroupDebtsResponse {
 }
 
 interface SettleAllResult extends SettleAllGroupDebtsResponse {
-  _splitIds: string[];
-  _expenseIds: string[];
+  _before: Awaited<ReturnType<typeof snapshotSplits>>;
 }
 
 interface BulkDeleteExpensesParams {
@@ -82,12 +82,14 @@ export const useSettleAllGroupDebts = () => {
         splitIds = affectedSplits?.map((s) => s.id) ?? [];
       }
 
+      const before = await snapshotSplits(splitIds);
+
       // Execute RPC immediately
       const { data, error } = await supabaseClient.rpc("settle_all_group_debts", {
         p_group_id: params.groupId,
       });
       if (error) throw new Error(error.message);
-      return { ...(data as SettleAllGroupDebtsResponse), _splitIds: splitIds, _expenseIds: expenseIds };
+      return { ...(data as SettleAllGroupDebtsResponse), _before: before };
     },
     onSuccess: (data) => {
       toast.success(
@@ -108,20 +110,8 @@ export const useSettleAllGroupDebts = () => {
           `Settled ${data.splits_settled} debts totaling ₫${data.total_amount.toLocaleString()}`
         ),
         undoFn: async () => {
-          if (data._splitIds.length > 0) {
-            const { error: splitError } = await supabaseClient
-              .from("expense_splits")
-              .update({ is_settled: false, settled_at: null, settled_amount: 0 })
-              .in("id", data._splitIds);
-            if (splitError) throw splitError;
-          }
-          if (data._expenseIds.length > 0) {
-            const { error: expError } = await supabaseClient
-              .from("expenses")
-              .update({ is_payment: false, updated_at: new Date().toISOString() })
-              .in("id", data._expenseIds);
-            if (expError) throw expError;
-          }
+          await restoreSplits(data._before);
+          dispatchSettlementEvent();
           queryClient.invalidateQueries({ queryKey: ["expenses"] });
           queryClient.invalidateQueries({ queryKey: ["balance"] });
         },

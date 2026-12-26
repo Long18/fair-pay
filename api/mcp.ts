@@ -1,10 +1,11 @@
 /**
  * FairPay public MCP endpoint for ChatGPT.
  *
- * This adapter intentionally uses the no-key external-agent API. It does not
- * expose the session-JWT-bound internal MCP tools or any commit/settlement APIs.
+ * Proposals use the no-key external-agent API. Reading a ledger needs the
+ * read-only key its owner created. It does not expose the session-JWT-bound internal MCP tools or any commit/settlement APIs.
  */
 import type { VercelRequest, VercelResponse } from '@vercel/node'
+import { readLedger } from './_lib/read-ledger.js'
 
 export const config = { maxDuration: 15 }
 
@@ -33,6 +34,22 @@ const tools = [
     description: 'Check whether the FairPay production API is reachable.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+  },
+  {
+    name: 'read_my_fairpay_ledger',
+    title: "Read the user's own FairPay ledger",
+    description: 'Read-only. Returns the balances, shared expenses and personal entries of the person who owns the key. The key is a "fpr_" read key they create in FairPay under Settings, Privacy; send it in the Authorization header when the client supports it, otherwise pass it as key.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        key: { type: 'string', description: 'Read key starting with fpr_. Leave out when it is sent in the Authorization header.' },
+        from: { type: 'string', format: 'date', description: 'First day, YYYY-MM-DD. Default: 90 days ago.' },
+        to: { type: 'string', format: 'date', description: 'Last day, YYYY-MM-DD. Default: today.' },
+        limit: { type: 'integer', minimum: 1, maximum: 500 },
+      },
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   {
     name: 'submit_fairpay_expense_proposal',
@@ -115,12 +132,22 @@ async function callFairPay(path: string, init?: RequestInit) {
   return body
 }
 
-async function executeTool(name: string, args: Record<string, unknown>) {
+async function executeTool(name: string, args: Record<string, unknown>, bearerToken?: string) {
   switch (name) {
     case 'get_fairpay_agent_context':
       return callFairPay('/api/external-agent/context')
     case 'check_fairpay_health':
       return callFairPay('/api/health')
+    case 'read_my_fairpay_ledger': {
+      const text = (value: unknown) => (typeof value === 'string' ? value : undefined)
+      const { status, body } = await readLedger(bearerToken ?? text(args.key), {
+        from: text(args.from),
+        to: text(args.to),
+        limit: typeof args.limit === 'number' ? args.limit : undefined,
+      })
+      if (status !== 200) throw Object.assign(new Error('Could not read the ledger'), { body })
+      return body
+    }
     case 'submit_fairpay_expense_proposal': {
       if (args.actor_confirmed !== true || args.transaction_type !== 'group') {
         throw new Error('Submission blocked: explicit account confirmation and group transaction are required.')
@@ -144,7 +171,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'OPTIONS') {
     res.setHeader('Access-Control-Allow-Origin', '*')
     res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Accept, MCP-Protocol-Version')
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Accept, Authorization, MCP-Protocol-Version')
     return res.status(204).end()
   }
   if (req.method !== 'POST') {
@@ -199,7 +226,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           return json(res, 200, rpcError(id, -32602, 'Invalid tool parameters'))
         }
         try {
-          const result = await executeTool(name, args as Record<string, unknown>)
+          const result = await executeTool(
+            name,
+            args as Record<string, unknown>,
+            req.headers.authorization?.replace(/^Bearer\s+/i, ''),
+          )
           return json(res, 200, { jsonrpc: '2.0', id, result: textResult(result) })
         } catch (error) {
           const detail = error instanceof Error ? error.message : 'FairPay tool failed'

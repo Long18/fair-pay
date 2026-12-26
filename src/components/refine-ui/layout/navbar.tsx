@@ -70,6 +70,7 @@ import {
   QrCodeIcon,
   CreditCardIcon,
   ListIcon,
+  WalletIcon,
   PanelLeftIcon,
   LayoutDashboardIcon,
 } from "@/components/ui/icons";
@@ -575,6 +576,17 @@ function UserDropdown() {
         >
           <QrCodeIcon className="h-4 w-4" />
           <span>{t("settings.momoReceive.title", "MoMo receive settings")}</span>
+        </DropdownMenuItem>
+
+        <DropdownMenuItem
+          onClick={() => { tap(); go({ to: "/my-money" }); }}
+          data-track-id="menu:my-money"
+          data-track-event="nav_click"
+          data-track-type="menu-item"
+          data-track-category="navigation"
+        >
+          <WalletIcon className="h-4 w-4" />
+          <span>{t("personalLedger.title", "My money")}</span>
         </DropdownMenuItem>
 
         <DropdownMenuItem

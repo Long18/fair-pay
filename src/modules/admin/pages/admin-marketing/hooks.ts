@@ -18,6 +18,7 @@ import type {
   TrackingHealth,
   TrackingHealthTrend,
 } from "./types";
+import { getSplitRemaining } from "@/modules/payments/hooks/use-balance-calculation";
 
 export function useReferralStats(enabled: boolean) {
   return useQuery({
@@ -305,6 +306,13 @@ export function useStreakDistribution(enabled: boolean) {
   });
 }
 
+interface UnpaidSplitRow {
+  user_id: string | null;
+  computed_amount: number;
+  settled_amount: number;
+  expenses: { paid_by_user_id: string };
+}
+
 export function useDebtAging(enabled: boolean) {
   return useQuery({
     queryKey: ["admin", "debt-aging"],
@@ -316,16 +324,19 @@ export function useDebtAging(enabled: boolean) {
       thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
       const { data: splits, error: splitsError } = await supabaseClient
-        .from("payment_splits")
-        .select("user_id, amount")
-        .eq("settled", false)
+        .from("expense_splits")
+        .select("user_id, computed_amount, settled_amount, expenses!inner(paid_by_user_id, is_payment)")
+        .eq("is_settled", false)
+        .eq("expenses.is_payment", false)
         .lt("created_at", sevenDaysAgo.toISOString());
 
       if (splitsError) throw splitsError;
 
-      const rows = splits ?? [];
+      // The payer's own share is not a debt
+      const rows = ((splits ?? []) as unknown as UnpaidSplitRow[])
+        .filter((row) => row.user_id !== row.expenses.paid_by_user_id && getSplitRemaining(row) > 0);
       const uniqueUsers = new Set(rows.map((r) => r.user_id)).size;
-      const totalDebt = rows.reduce((sum, r) => sum + Number(r.amount ?? 0), 0);
+      const totalDebt = rows.reduce((sum, row) => sum + getSplitRemaining(row), 0);
 
       const { count: remindersSent, error: remindersError } = await supabaseClient
         .from("pending_email")

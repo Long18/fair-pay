@@ -931,7 +931,6 @@ export const adminTranslations = {
           inviteAccepted: "Invite accepted",
           dashboardTabChanged: "Dashboard tab changed",
           aiChatOpened: "AI chat opened",
-          billingCheckoutStarted: "Billing checkout started",
         },
         ranges: {
           last1h: "Last 1 hour",
@@ -2107,7 +2106,6 @@ export const adminTranslations = {
           inviteAccepted: "Invite accepted",
           dashboardTabChanged: "Dashboard tab changed",
           aiChatOpened: "AI chat opened",
-          billingCheckoutStarted: "Billing checkout started",
         },
         ranges: {
           last1h: "1 giờ gần nhất",

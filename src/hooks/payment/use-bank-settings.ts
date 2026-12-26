@@ -12,6 +12,7 @@ import { supabaseClient } from '@/utility/supabaseClient';
 import { BankInfo } from '@/types/user-settings';
 import { resolveDevBankInfo } from '@/lib/bank/dev-preview-bank-settings';
 import { isAdmin } from '@/lib/rbac';
+import { fetchPayeePaymentInfo } from './payee-payment-info';
 
 interface UseBankSettingsReturn {
   bankInfo: BankInfo | null;
@@ -167,17 +168,8 @@ export function usePayeeBankSettings(userId: string | undefined) {
       setIsLoading(true);
       setError(null);
       try {
-        const { data, error: fetchError } = await supabaseClient
-          .from('user_settings')
-          .select('bank_info')
-          .eq('user_id', userId)
-          .maybeSingle();
-
-        if (fetchError && fetchError.code !== 'PGRST116') {
-          throw fetchError;
-        }
-
-        const raw = (data?.bank_info as BankInfo | null) ?? null;
+        const info = await fetchPayeePaymentInfo(userId);
+        const raw = info?.bank_info ?? null;
         setBankInfo(resolveDevBankInfo(raw));
       } catch (err) {
         console.error('Error fetching payee bank settings:', err);

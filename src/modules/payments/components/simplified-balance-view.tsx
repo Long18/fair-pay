@@ -11,6 +11,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { useSimplifiedBalances, useMySimplifiedDebts } from "../hooks/use-simplified-balances";
 import { UserBalance } from "../types";
+import type { DebtEdge } from "@/lib/simplify-debts";
 import { formatCurrency as formatCurrencyUtil } from "@/lib/locale-utils";
 
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,7 +22,10 @@ interface SimplifiedBalanceViewProps {
   balances: UserBalance[];
   currentUserId: string;
   simplifyDebts: boolean;
-  onSettleUp?: (toUserId: string, amount: number) => void;
+  /** Real pairwise debts, so "I paid" always points at someone you owe. */
+  directDebts?: DebtEdge[];
+  onMarkPaid?: (toUserId: string) => void;
+  isMarkingPaid?: boolean;
   currency?: string;
   isLoading?: boolean;
   /** Hide the 3-up summary row when the parent already shows net balance (e.g. group detail). */
@@ -32,7 +36,9 @@ export const SimplifiedBalanceView = ({
   balances,
   currentUserId,
   simplifyDebts,
-  onSettleUp,
+  directDebts,
+  onMarkPaid,
+  isMarkingPaid = false,
   currency = "VND",
   isLoading,
   showSummaryCards = true,
@@ -42,6 +48,7 @@ export const SimplifiedBalanceView = ({
 
   const simplifiedBalances = useSimplifiedBalances({
     balances,
+    directDebts,
     simplify: simplifyDebts,
   });
 
@@ -197,14 +204,15 @@ export const SimplifiedBalanceView = ({
                       </div>
                     </div>
                   </div>
-                  {onSettleUp && (
+                  {onMarkPaid && (
                     <Button
-                      onClick={() => { success(); onSettleUp(debt.to_user_id, debt.amount); }}
+                      onClick={() => { success(); onMarkPaid(debt.to_user_id); }}
+                      disabled={isMarkingPaid}
                       variant="default"
                       size="sm"
                       className="ml-4"
                     >
-                      {t("debts.settleUp", "Settle Up")}
+                      {t("debts.iPaid", "I paid")}
                     </Button>
                   )}
                 </div>

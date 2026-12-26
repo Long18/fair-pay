@@ -1,132 +1,117 @@
 import { useMemo } from "react";
 import { UserBalance } from "../types";
-import { ExpenseWithSplits } from "@/modules/expenses/types";
-import { Payment } from "../types";
+import type { ExpenseSplit, ExpenseWithSplits } from "@/modules/expenses/types";
 
 interface UseBalanceCalculationProps {
   expenses: ExpenseWithSplits[];
-  payments: Payment[];
-  currentUserId: string;
   members: Array<{ id: string; full_name: string; avatar_url?: string | null }>;
 }
 
+type BalanceMember = { id: string; full_name: string; avatar_url?: string | null };
+
+const toAmount = (value: unknown): number => {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
+/** What is still unpaid on a split. Mirrors the server's debt aggregation. */
+export const getSplitRemaining = (split: Pick<ExpenseSplit, "computed_amount" | "settled_amount">): number =>
+  Math.max(0, toAmount(split.computed_amount) - toAmount(split.settled_amount));
+
 /**
- * Pure function to calculate balances (no hooks)
- * Can be called from anywhere, including inside loops/maps
+ * Net balance per person (no hooks, callable from loops).
+ *
+ * Every unpaid share moves money from the participant to the payer, so the
+ * balances always sum to 0. What has been paid lives on the split itself
+ * (`settled_amount`). Rows in `payments` are a log of the same money, so adding
+ * them here would count it twice.
+ * Positive = others owe this person. Negative = this person owes others.
  */
 export const calculateBalances = (
   expenses: ExpenseWithSplits[],
-  payments: Payment[],
-  members: Array<{ id: string; full_name: string; avatar_url?: string | null }>
+  members: BalanceMember[]
 ): UserBalance[] => {
-    // Initialize balance for each member
-    const balanceMap = new Map<string, number>();
-    const memberIds = new Set<string>();
-    members.forEach(member => {
-      balanceMap.set(member.id, 0);
-      memberIds.add(member.id);
+  const balanceById = new Map<string, number>(members.map((member) => [member.id, 0]));
+  const pendingEmails = new Set<string>();
+
+  const addTo = (id: string, delta: number) => {
+    balanceById.set(id, (balanceById.get(id) ?? 0) + delta);
+  };
+
+  expenses.forEach((expense) => {
+    if (expense.is_payment) return;
+
+    const payerId = expense.paid_by_user_id;
+    addTo(payerId, 0);
+
+    (expense.splits || expense.expense_splits || []).forEach((split) => {
+      const participantId = split.user_id ?? split.pending_email;
+      if (!participantId || participantId === payerId) return;
+      if (!split.user_id) pendingEmails.add(participantId);
+
+      const remaining = getSplitRemaining(split);
+      addTo(payerId, remaining);
+      addTo(participantId, -remaining);
     });
+  });
 
-    // Include users from expenses/payments who may have been removed from the group
-    expenses.forEach((expense: any) => {
-      const paidBy = expense.paid_by_user_id;
-      if (!memberIds.has(paidBy)) {
-        balanceMap.set(paidBy, 0);
-        memberIds.add(paidBy);
-      }
-      const splits = expense.splits || expense.expense_splits || [];
-      splits.forEach((split: any) => {
-        if (!memberIds.has(split.user_id)) {
-          balanceMap.set(split.user_id, 0);
-          memberIds.add(split.user_id);
-        }
-      });
-    });
+  const memberById = new Map(members.map((member) => [member.id, member]));
 
-    payments.forEach(payment => {
-      if (!memberIds.has(payment.from_user)) {
-        balanceMap.set(payment.from_user, 0);
-        memberIds.add(payment.from_user);
-      }
-      if (!memberIds.has(payment.to_user)) {
-        balanceMap.set(payment.to_user, 0);
-        memberIds.add(payment.to_user);
-      }
-    });
-
-    // Process expenses
-    expenses.forEach((expense: any) => {
-      const paidBy = expense.paid_by_user_id;
-      const splits = expense.splits || expense.expense_splits || [];
-
-      // Add what this person paid
-      if (balanceMap.has(paidBy)) {
-        balanceMap.set(paidBy, (balanceMap.get(paidBy) || 0) + Number(expense.amount));
-      }
-
-      // Subtract what each person owes
-      splits.forEach((split: any) => {
-        const userId = split.user_id;
-        const amount = Number(split.computed_amount);
-        if (balanceMap.has(userId)) {
-          balanceMap.set(userId, (balanceMap.get(userId) || 0) - amount);
-        }
-      });
-    });
-
-    // Process payments
-    payments.forEach(payment => {
-      const fromUser = payment.from_user;
-      const toUser = payment.to_user;
-      const amount = Number(payment.amount);
-
-      // Person who paid reduces their balance (paid debt)
-      if (balanceMap.has(fromUser)) {
-        balanceMap.set(fromUser, (balanceMap.get(fromUser) || 0) - amount);
-      }
-
-      // Person who received increases their balance (received payment)
-      if (balanceMap.has(toUser)) {
-        balanceMap.set(toUser, (balanceMap.get(toUser) || 0) + amount);
-      }
-    });
-
-    // Convert all users in balanceMap (including removed members) to UserBalance array
-    const memberLookup = new Map(members.map(m => [m.id, m]));
-    const balances: UserBalance[] = Array.from(balanceMap.entries()).map(([userId, balance]) => {
-      const member = memberLookup.get(userId);
+  return Array.from(balanceById.entries())
+    .map(([userId, balance]): UserBalance => {
+      const member = memberById.get(userId);
       return {
         user_id: userId,
-        user_name: member?.full_name || "Former Member",
+        // Not in the group any more, or invited by email and not registered yet.
+        user_name: member?.full_name || (pendingEmails.has(userId) ? userId : "Former Member"),
         avatar_url: member?.avatar_url || null,
         balance: Math.round(balance * 100) / 100,
       };
-    });
-
-    // Sort: debts first (negative), then credits (positive)
-    return balances.sort((a, b) => a.balance - b.balance);
+    })
+    .sort((a, b) => a.balance - b.balance);
 };
 
-/**
- * Calculate balances for a group context (React Hook version)
- *
- * Formula per user:
- * balance = (total paid by user) - (total owed by user) + (payments received) - (payments made)
- *
- * Positive balance = Others owe this user
- * Negative balance = This user owes others
- *
- * Risk mitigation: Simple, straightforward calculation without debt simplification
- */
+export interface DirectDebt {
+  from: string;
+  to: string;
+  amount: number;
+}
+
+/** Who really owes whom: one net amount for each pair of people. */
+export const calculateDirectDebts = (expenses: ExpenseWithSplits[]): DirectDebt[] => {
+  const netByPair = new Map<string, DirectDebt>();
+
+  expenses.forEach((expense) => {
+    if (expense.is_payment) return;
+    const payerId = expense.paid_by_user_id;
+
+    (expense.splits || expense.expense_splits || []).forEach((split) => {
+      const debtorId = split.user_id ?? split.pending_email;
+      if (!debtorId || debtorId === payerId) return;
+      const [first, second] = [debtorId, payerId].sort();
+      const pair = netByPair.get(`${first}|${second}`) ?? { from: first, to: second, amount: 0 };
+      pair.amount += debtorId === first ? getSplitRemaining(split) : -getSplitRemaining(split);
+      netByPair.set(`${first}|${second}`, pair);
+    });
+  });
+
+  return Array.from(netByPair.values())
+    .map(({ from, to, amount }) =>
+      amount >= 0 ? { from, to, amount } : { from: to, to: from, amount: -amount },
+    )
+    .map((debt) => ({ ...debt, amount: Math.round(debt.amount * 100) / 100 }))
+    .filter((debt) => debt.amount > 0.01);
+};
+
+/** React Hook version of {@link calculateBalances}. */
 export const useBalanceCalculation = ({
   expenses,
-  payments,
-  currentUserId,
   members,
 }: UseBalanceCalculationProps): UserBalance[] => {
-  return useMemo(() => {
-    return calculateBalances(expenses, payments, members);
-  }, [expenses, payments, members, currentUserId]);
+  return useMemo(
+    () => calculateBalances(expenses, members),
+    [expenses, members]
+  );
 };
 
 /**

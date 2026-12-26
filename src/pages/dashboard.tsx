@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useGetIdentity } from "@refinedev/core";
 import { useHaptics } from "@/hooks/use-haptics";
 import { Profile } from "@/modules/profile/types";
@@ -9,7 +9,6 @@ import { SettledHistoryList } from "@/components/dashboard/activity/SettledHisto
 import { EnhancedActivityList } from "@/components/dashboard/activity/enhanced-activity";
 import { HistoryLedgerList } from "@/components/dashboard/activity/history-ledger-list";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageContent } from "@/components/ui/page-content";
 import { useAggregatedDebts } from "@/hooks/balance/use-aggregated-debts";
@@ -31,16 +30,10 @@ import { ensureScrollTrigger } from "@/lib/motion/gsap-scroll";
 import { FloatingDecoration } from "@/components/ui/floating-decoration";
 import { CoinShape, ChartLineShape, CircleShape, HexagonShape, WalletShape } from "@/components/ui/decorative-shapes";
 import { GuestLandingHero } from "@/components/landing";
-import { useIsMobile } from "@/hooks/ui/use-mobile";
 import { useDashboardParallelLoad } from "@/hooks/dashboard/use-dashboard-parallel-load";
-
-const DashboardPond = lazy(() =>
-  import("@/components/pond-hero").then((m) => ({ default: m.DashboardPond })),
-);
 
 export const Dashboard = () => {
   const { data: identity, isLoading: identityLoading } = useGetIdentity<Profile>();
-  const isMobile = useIsMobile();
   const { t } = useTranslation();
   const { tap } = useHaptics();
   const [activeTab, setActiveTab] = usePersistedState<"balances" | "activity" | "history">("dashboard-tab", "balances");
@@ -48,25 +41,13 @@ export const Dashboard = () => {
     "dashboard-history-view",
     "transactions"
   );
-  const [mobilePondEnabled, setMobilePondEnabled] = usePersistedState(
-    "dashboard-mobile-pond-enabled",
-    false,
-  );
   const [loading, setLoading] = useState(true);
   const visibilityDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastRefetchTimeRef = useRef<number>(0);
 
-  const showDashboardPond = !isMobile || mobilePondEnabled;
-
   const { historyPrefetchReady } = useDashboardParallelLoad({
     userId: identity?.id,
-    isMobile,
   });
-
-  useEffect(() => {
-    if (!showDashboardPond || !isMobile) return;
-    void import("@/components/pond-hero");
-  }, [showDashboardPond, isMobile]);
 
   const tabOrder = ["balances", "activity", "history"] as const;
   const currentIndex = tabOrder.indexOf(activeTab);
@@ -321,32 +302,6 @@ export const Dashboard = () => {
                         />
                       </section>
                       </ScrollRevealStack>
-                      {showDashboardPond ? (
-                        <Suspense fallback={null}>
-                          <DashboardPond className="mt-8 border-t border-border/40 pt-8 md:mt-10 md:pt-10" />
-                        </Suspense>
-                      ) : isMobile ? (
-                        <div className="mt-8 border-t border-border/40 pt-8 text-center">
-                          <p className="mb-3 text-xs text-muted-foreground px-4">
-                            {t(
-                              "dashboard.pond.mobileOptInHint",
-                              "Hiệu ứng ao vịt dùng GPU — bật nếu máy bạn ổn định.",
-                            )}
-                          </p>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="min-h-10"
-                            onClick={() => {
-                              tap();
-                              setMobilePondEnabled(true);
-                            }}
-                          >
-                            {t("dashboard.pond.mobileOptInCta", "Bật hiệu ứng ao")}
-                          </Button>
-                        </div>
-                      ) : null}
                     </div>
                   )}
 

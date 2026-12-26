@@ -157,7 +157,7 @@ export const useGlobalSearch = (query: string) => {
             type: "friend" as const,
             title: friendProfile.full_name,
             subtitle: "Friend",
-            link: `/friends/show/${friendship.id}`,
+            link: `/friends/${friendship.id}`,
           },
         ];
       }

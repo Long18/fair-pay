@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useGo, useList, useGetIdentity } from '@refinedev/core';
-import { usePlan } from '@/modules/billing';
 import { useHaptics } from '@/hooks/use-haptics';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -45,12 +44,6 @@ export const GroupListContent = ({ variant = "default" }: GroupListContentProps)
   const compact = variant === "compact";
   const { t } = useTranslation();
   const { data: identity } = useGetIdentity<Profile>();
-  const { isPro } = usePlan();
-  const threeMonthsAgo = useMemo(() => {
-    const d = new Date();
-    d.setMonth(d.getMonth() - 3);
-    return d.toISOString();
-  }, []);
   const { tap } = useHaptics();
   const [searchParams, setSearchParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState('');
@@ -80,25 +73,12 @@ export const GroupListContent = ({ variant = "default" }: GroupListContentProps)
     },
   });
 
-  // Fetch all expenses for balance calculation (free tier: last 3 months only)
+  // Fetch all expenses for balance calculation
   const { query: expensesQuery } = useList({
     resource: 'expenses',
     pagination: { mode: 'off' },
-    filters: isPro ? [] : [{ field: 'created_at', operator: 'gte', value: threeMonthsAgo }],
     meta: {
-      select: 'id, group_id, amount, paid_by_user_id, expense_splits(*)',
-    },
-    queryOptions: {
-      staleTime: 2 * 60 * 1000,
-    },
-  });
-
-  // Fetch all payments for balance calculation
-  const { query: paymentsQuery } = useList({
-    resource: 'payments',
-    pagination: { mode: 'off' },
-    meta: {
-      select: 'id, group_id, amount, from_user, to_user',
+      select: 'id, group_id, amount, paid_by_user_id, is_payment, expense_splits(*)',
     },
     queryOptions: {
       staleTime: 2 * 60 * 1000,
@@ -115,10 +95,8 @@ export const GroupListContent = ({ variant = "default" }: GroupListContentProps)
   const allGroups = allGroupsData || [];
   const myGroups = myGroupsQuery.data?.data || [];
   const expenses = expensesQuery.data?.data || [];
-  const payments = paymentsQuery.data?.data || [];
   const isLoadingMyGroups = myGroupsQuery.isLoading;
   const isLoadingExpenses = expensesQuery.isLoading;
-  const isLoadingPayments = paymentsQuery.isLoading;
 
   // Build a Set of group IDs the user is a member of
   const myGroupIds = useMemo(() => {
@@ -150,7 +128,6 @@ export const GroupListContent = ({ variant = "default" }: GroupListContentProps)
     myGroups.forEach((group: any) => {
       const groupMembers = group.group_members || [];
       const groupExpenses = expenses.filter((e: any) => e.group_id === group.id);
-      const groupPayments = payments.filter((p: any) => p.group_id === group.id);
 
       const membersList = groupMembers.map((m: any) => ({
         id: m.user_id,
@@ -160,7 +137,6 @@ export const GroupListContent = ({ variant = "default" }: GroupListContentProps)
 
       const balances = calculateBalances(
         groupExpenses as any,
-        groupPayments as any,
         membersList
       );
 
@@ -187,7 +163,7 @@ export const GroupListContent = ({ variant = "default" }: GroupListContentProps)
     });
 
     return summaries;
-  }, [myGroups, expenses, payments, identity?.id]);
+  }, [myGroups, expenses, identity?.id]);
 
   // Transform all groups for display
   const groupsWithData = useMemo(() => {
@@ -357,7 +333,7 @@ export const GroupListContent = ({ variant = "default" }: GroupListContentProps)
     pageSize,
   };
 
-  const isLoading = isLoadingAllGroups || isLoadingMyGroups || isLoadingExpenses || isLoadingPayments;
+  const isLoading = isLoadingAllGroups || isLoadingMyGroups || isLoadingExpenses;
   const hasGroups = allGroups.length > 0;
 
   return (

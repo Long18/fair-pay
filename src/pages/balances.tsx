@@ -1,5 +1,5 @@
-import React, { useMemo, useState, useRef } from "react";
-import { useGetIdentity, useGo, useList } from "@refinedev/core";
+import React, { lazy, Suspense, useMemo, useState, useRef } from "react";
+import { useGetIdentity, useList } from "@refinedev/core";
 import { format } from "date-fns";
 import { enUS, vi } from "date-fns/locale";
 import { cn } from "@/lib/utils";
@@ -70,9 +70,7 @@ import { formatNumber } from "@/lib/locale-utils";
 import { exportEnhancedReportToCSV } from "@/lib/export/export-csv-enhanced";
 import { exportToPDF } from "@/lib/export/export-pdf";
 import { exportUserExpensesCsv } from "@/lib/export/fetch-and-export-expenses";
-import { usePlan, EXPORT_REQUIRES_PRO } from "@/modules/billing";
 import { BudgetSection, CategoriesTemplatesSection } from "@/modules/budgets";
-import { Link } from "react-router";
 import { ScrollReveal, StaggerChildren } from "@/lib/motion";
 
 // Icons
@@ -92,14 +90,17 @@ import {
 import { dispatchSettlementEvent } from "@/lib/settlement-events";
 import { useTranslation } from "react-i18next";
 import { gooeyToast as toast } from "goey-toast";
-import { isAdmin } from "@/lib/rbac";
+
+const PondGamesPanel = lazy(() =>
+  import("@/components/pond-hero").then((m) => ({ default: m.PondGamesPanel })),
+);
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 type SortField = "amount" | "name";
 type SortDirection = "asc" | "desc";
-type MergedTab = "charts" | "breakdown" | "balances" | "spenders";
+type MergedTab = "charts" | "breakdown" | "balances" | "spenders" | "games";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -153,10 +154,8 @@ function getDateRangeForPreset(preset: DateRangePreset): DateRangeType {
 export const BalancesPage = () => {
   // ── identity & navigation ──────────────────────────────────────────────
   const { data: identity } = useGetIdentity<Profile>();
-  const go = useGo();
   const { t, i18n } = useTranslation();
   const dateLocale = i18n.language?.startsWith("vi") ? vi : enUS;
-  const { isPro } = usePlan();
   const chartsRef = useRef<HTMLDivElement>(null);
 
   // ── filter state (from reports) ────────────────────────────────────────
@@ -172,14 +171,6 @@ export const BalancesPage = () => {
   const [settleAllDialogOpen, setSettleAllDialogOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isSettling, setIsSettling] = useState(false);
-  const [userIsAdmin, setUserIsAdmin] = useState(false);
-
-  // Check admin status
-  React.useEffect(() => {
-    if (identity?.id) {
-      isAdmin().then(setUserIsAdmin);
-    }
-  }, [identity?.id]);
   const [activeTab, setActiveTab] = usePersistedState<MergedTab>(
     "balances-merged-tab",
     "charts"
@@ -307,22 +298,27 @@ export const BalancesPage = () => {
 
   const handleSettleAll = async () => {
     if (!identity?.id) return;
-    // Admin can settle iOwe debts (debtor's debts), non-admin can only settle owedToMe (creditor's debts)
-    const debtsToSettle = userIsAdmin ? iOwe : owedToMe;
-    if (debtsToSettle.length === 0) return;
+    const creditors = iOwe.filter((debt) => debt.counterparty_id != null);
+    if (creditors.length === 0) return;
     setIsSettling(true);
     try {
       const { supabaseClient } = await import("@/utility/supabaseClient");
-      const settleableDebts = debtsToSettle.filter((debt) => debt.counterparty_id != null);
-      await Promise.all(
-        settleableDebts.map((debt) =>
-          supabaseClient.rpc("settle_all_debts_with_person", {
-            p_counterparty_id: debt.counterparty_id,
-          })
-        )
+      const results = await Promise.all(
+        creditors.map((debt) =>
+          supabaseClient.rpc("report_debt_paid", { p_creditor_id: debt.counterparty_id }),
+        ),
       );
-      toast.success(t("balances.settleAllSuccess", "All debts settled successfully"));
-      setSettleAllDialogOpen(false);
+      const failedCount = results.filter((result) => result.error).length;
+      if (failedCount > 0) {
+        toast.error(
+          t("balances.payAllPartlyFailed", "{{count}} people could not be marked as paid. Try again.", {
+            count: failedCount,
+          }),
+        );
+      } else {
+        toast.success(t("balances.payAllSuccess", "Marked everything as paid. Everyone has been told."));
+        setSettleAllDialogOpen(false);
+      }
       dispatchSettlementEvent();
       refetch();
       refetchBalance();
@@ -334,21 +330,7 @@ export const BalancesPage = () => {
   };
 
   // ── export handlers ────────────────────────────────────────────────────
-  const ensureProExport = () => {
-    if (EXPORT_REQUIRES_PRO && !isPro) {
-      toast(t("billing.exportRequiresPro", "Expense export is a Pro feature"), {
-        action: {
-          label: t("billing.paywallUpgrade", "Xem gói Pro"),
-          onClick: () => go({ to: "/pricing" }),
-        },
-      });
-      return false;
-    }
-    return true;
-  };
-
   const handleExportCSV = () => {
-    if (!ensureProExport()) return;
     exportEnhancedReportToCSV(
       {
         summary: [
@@ -380,7 +362,6 @@ export const BalancesPage = () => {
   };
 
   const handleExportPDF = async () => {
-    if (!ensureProExport()) return;
     const chartElements: HTMLElement[] = [];
     if (chartsRef.current) {
       chartsRef.current.querySelectorAll("[data-chart]").forEach((el) => {
@@ -421,7 +402,6 @@ export const BalancesPage = () => {
   };
 
   const handleExportExpensesCsv = async () => {
-    if (!ensureProExport()) return;
     if (!identity?.id) return;
     try {
       const count = await exportUserExpensesCsv({
@@ -561,43 +541,35 @@ export const BalancesPage = () => {
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
-            {EXPORT_REQUIRES_PRO && !isPro ? (
-              <Button variant="outline" size="sm" className="h-8 text-xs" asChild>
-                <Link to="/pricing">{t("billing.upgradeToExport", "View Pro plan")}</Link>
-              </Button>
-            ) : (
-              <>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-8 text-xs gap-1.5"
-                  onClick={() => void handleExportExpensesCsv()}
-                  disabled={!identity?.id}
-                >
-                  <DownloadIcon className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">{t("reports.exportExpensesCSV", "Expenses")}</span>
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-8 text-xs"
-                  onClick={handleExportCSV}
-                  disabled={breakdown.length === 0}
-                >
-                  CSV
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-8 text-xs gap-1.5"
-                  onClick={handleExportPDF}
-                  disabled={breakdown.length === 0}
-                >
-                  <FileTextIcon className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">PDF</span>
-                </Button>
-              </>
-            )}
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 text-xs gap-1.5"
+              onClick={() => void handleExportExpensesCsv()}
+              disabled={!identity?.id}
+            >
+              <DownloadIcon className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{t("reports.exportExpensesCSV", "Expenses")}</span>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 text-xs"
+              onClick={handleExportCSV}
+              disabled={breakdown.length === 0}
+            >
+              CSV
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 text-xs gap-1.5"
+              onClick={handleExportPDF}
+              disabled={breakdown.length === 0}
+            >
+              <FileTextIcon className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">PDF</span>
+            </Button>
             <Button
               variant="outline"
               size="sm"
@@ -638,8 +610,8 @@ export const BalancesPage = () => {
                     className={cn(
                       "inline-flex h-auto w-full max-w-2xl flex-wrap justify-center gap-1 overflow-hidden rounded-xl border border-border bg-muted/40 p-1",
                       showSpenders
-                        ? "grid grid-cols-2 max-sm:grid-cols-2 sm:grid sm:grid-cols-4"
-                        : "grid max-w-md grid-cols-2 sm:grid-cols-3"
+                        ? "grid grid-cols-2 max-sm:grid-cols-2 sm:grid sm:grid-cols-5"
+                        : "grid max-w-lg grid-cols-2 sm:grid-cols-4"
                     )}
                   >
                     <TabsTrigger
@@ -673,6 +645,12 @@ export const BalancesPage = () => {
                         {t("reports.topSpenders", "Top Spenders")}
                       </TabsTrigger>
                     )}
+                    <TabsTrigger
+                      value="games"
+                      className="min-h-9 gap-1.5 rounded-md px-2 text-xs focus-visible:ring-offset-0 sm:text-sm"
+                    >
+                      {t("analytics.games", "Góc chơi")}
+                    </TabsTrigger>
                   </TabsList>
                 </div>
 
@@ -931,12 +909,10 @@ export const BalancesPage = () => {
                                 size="sm"
                                 onClick={() => setSettleAllDialogOpen(true)}
                                 className="h-8 shrink-0 gap-1.5 text-xs"
-                                aria-label={t("balances.settleAll", "Settle All")}
-                                disabled={!userIsAdmin}
-                                title={!userIsAdmin ? t("balances.onlyAdminCanSettle", "Only admin can settle debts you owe") : undefined}
+                                aria-label={t("balances.iPaidAll", "I paid all")}
                               >
                                 <CheckCircle2Icon className="h-3.5 w-3.5" />
-                                {t("balances.settleAll", "Settle All")}
+                                {t("balances.iPaidAll", "I paid all")}
                               </Button>
                             </div>
                             <SimplifiedDebts debts={iOwe} isLoading={isBalancesLoading} />
@@ -967,16 +943,6 @@ export const BalancesPage = () => {
                               <p className="text-sm text-muted-foreground">
                                 {t("balances.owedToYouCount", "{{count}} people owe you", { count: owedToMe.length })}
                               </p>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setSettleAllDialogOpen(true)}
-                                className="h-8 shrink-0 gap-1.5 text-xs"
-                                aria-label={t("balances.settleAll", "Settle All")}
-                              >
-                                <CheckCircle2Icon className="h-3.5 w-3.5" />
-                                {t("balances.settleAll", "Settle All")}
-                              </Button>
                             </div>
                             <SimplifiedDebts debts={owedToMe} isLoading={isBalancesLoading} />
                           </>
@@ -1007,6 +973,13 @@ export const BalancesPage = () => {
                     <TopSpenders data={topSpenders} isLoading={topSpendersLoading} />
                   </TabsContent>
                 )}
+
+                {/* ─── Games Tab ─────────────────────────────────────── */}
+                <TabsContent value="games" className="mt-3 animate-fade-in">
+                  <Suspense fallback={<LoadingBeam />}>
+                    <PondGamesPanel />
+                  </Suspense>
+                </TabsContent>
               </Tabs>
             </div>
           </>
@@ -1019,20 +992,13 @@ export const BalancesPage = () => {
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>
-                {t("balances.settleAllTitle", "Settle All Debts?")}
+                {t("balances.payAllTitle", "Paid everyone?")}
               </AlertDialogTitle>
               <AlertDialogDescription>
-                {userIsAdmin
-                  ? t("balances.settleAllDescription", {
-                      count: iOwe.length,
-                      amount: formatNumber(totalIOwe),
-                      defaultValue: `Are you sure you want to settle all ${iOwe.length} debts totaling ₫${formatNumber(totalIOwe)}? This action cannot be undone.`,
-                    })
-                  : t("balances.settleAllOwedDescription", {
-                      count: owedToMe.length,
-                      defaultValue: `Mark all ${owedToMe.length} debts owed to you as settled? This action cannot be undone.`,
-                    })
-                }
+                {t("balances.payAllDescription", "Mark {{amount}} ₫ to {{count}} people as paid? Each of them gets one notification.", {
+                  count: iOwe.length,
+                  amount: formatNumber(totalIOwe),
+                })}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -1050,7 +1016,7 @@ export const BalancesPage = () => {
                     {t("balances.settling", "Settling...")}
                   </>
                 ) : (
-                  t("balances.confirmSettle", "Settle All")
+                  t("balances.iPaidAll", "I paid all")
                 )}
               </AlertDialogAction>
             </AlertDialogFooter>

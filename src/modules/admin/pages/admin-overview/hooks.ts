@@ -3,6 +3,7 @@ import { supabaseClient } from "@/utility/supabaseClient";
 import { getCategoryMeta } from "@/modules/expenses";
 import type { AdminStats } from "../../types";
 import type { useAdminTranslation } from "../../i18n";
+import { dateUtils } from "@/lib/date-utils";
 
 export interface LatestTrackedUser {
   user_id: string;
@@ -93,7 +94,7 @@ export function useExpenseTrend(locale: string, enabled: boolean, days: number) 
       const { data, error } = await supabaseClient
         .from("expenses")
         .select("expense_date, amount")
-        .gte("expense_date", since.toISOString().split("T")[0])
+        .gte("expense_date", dateUtils.formatForInput(since))
         .order("expense_date", { ascending: true });
 
       if (error) throw error;
@@ -137,7 +138,7 @@ export function useRegistrationTrend(locale: string, enabled: boolean) {
         const day = d.getDay();
         const diff = d.getDate() - day + (day === 0 ? -6 : 1);
         const monday = new Date(d.setDate(diff));
-        const weekKey = monday.toISOString().split("T")[0];
+        const weekKey = dateUtils.formatForInput(monday);
         grouped[weekKey] = (grouped[weekKey] ?? 0) + 1;
       }
 

@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getAdminUser } from '../_lib/admin-auth.js'
 import { getAuthenticatedUser } from '../_lib/auth.js'
+import { readLedger } from '../_lib/read-ledger.js'
 import { handleCorsPreflightIfNeeded, setCorsHeaders } from '../_lib/cors.js'
 
 // ── /api/debt/all-users-detailed ──────────────────────────────────────────────
@@ -209,12 +210,29 @@ async function handleWhoOwesWho(req: VercelRequest, res: VercelResponse) {
 
 // ── Dispatch ──────────────────────────────────────────────────────────────────
 
+/** Read-only ledger of one person, opened with the key they created in Settings. */
+async function handleMyLedger(req: VercelRequest, res: VercelResponse) {
+  res.setHeader('Cache-Control', 'no-store')
+  if (req.method !== 'GET') {
+    return res.status(405).json({ success: false, error: 'Method not allowed' })
+  }
+
+  const { from, to, limit } = req.query
+  const { status, body } = await readLedger(req.headers.authorization?.replace(/^Bearer\s+/i, ''), {
+    from: typeof from === 'string' ? from : undefined,
+    to: typeof to === 'string' ? to : undefined,
+    limit: typeof limit === 'string' ? Number(limit) : undefined,
+  })
+  return res.status(status).json(body)
+}
+
 type Handler = (req: VercelRequest, res: VercelResponse) => Promise<unknown>
 
 const HANDLERS: Record<string, Handler> = {
   'all-users-detailed': handleAllUsersDetailed,
   'all-users-summary': handleAllUsersSummary,
   'who-owes-who': handleWhoOwesWho,
+  'my-ledger': handleMyLedger,
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {

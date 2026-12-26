@@ -41,6 +41,7 @@ import type {
   UserTrackingOverview,
   UserTrackingSessionRow,
 } from "../types";
+import { dateUtils } from "@/lib/date-utils";
 
 const DELETE_TIME_RANGE_OPTIONS = [
   { value: "1h", labelKey: "journey.ranges.last1h" },
@@ -52,7 +53,7 @@ const DELETE_TIME_RANGE_OPTIONS = [
 ] as const;
 
 function toDateInput(value: Date) {
-  return value.toISOString().slice(0, 10);
+  return dateUtils.formatForInput(value);
 }
 
 function toIsoRangeStart(value: string) {

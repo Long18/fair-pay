@@ -164,7 +164,7 @@ export const FriendListContent = ({ variant = "default" }: FriendListContentProp
           query.refetch();
         },
         onError: (error) => {
-          toast.error(t('friends.rejectError', `Failed to reject request: ${error.message}`));
+          toast.error(t('friends.rejectError', 'Failed to reject request: {{message}}', { message: error.message }));
         },
       }
     );
@@ -217,7 +217,7 @@ export const FriendListContent = ({ variant = "default" }: FriendListContentProp
               reason: "server_error",
             },
           });
-          toast.error(t('friends.removeError', `Failed to remove friend: ${error.message}`));
+          toast.error(t('friends.removeError', 'Failed to remove friend: {{message}}', { message: error.message }));
         },
         onSettled: () => {
           setIsRemoving(false);

@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useMemo } from 'react';
 import { useGetIdentity } from '@refinedev/core';
 import { Profile } from '@/modules/profile/types';
-import { useContributingExpenses } from '@/hooks/use-contributing-expenses';
+import type { ContributingExpense } from '@/hooks/use-contributing-expenses';
 
 interface DebtSummary {
   counterparty_id: string;
@@ -17,13 +17,18 @@ interface DebtSummary {
   paid_count: number;
 }
 
-export function useDebtSummary(counterpartyId: string, counterpartyName: string, counterpartyAvatarUrl?: string | null) {
+/** Totals for one counterparty, derived from the same rows the page lists. */
+export function useDebtSummary(
+  expenses: ContributingExpense[],
+  isLoading: boolean,
+  counterpartyId: string,
+  counterpartyName: string,
+  counterpartyAvatarUrl?: string | null,
+) {
   const { data: identity } = useGetIdentity<Profile>();
-  const { expenses, isLoading: expensesLoading, error: expensesError } = useContributingExpenses(counterpartyId);
-  const [summary, setSummary] = useState<DebtSummary | null>(null);
 
-  useEffect(() => {
-    if (!identity?.id || !counterpartyId || expensesLoading) return;
+  const summary = useMemo<DebtSummary | null>(() => {
+    if (!identity?.id || !counterpartyId || isLoading) return null;
 
     // Calculate summary from expenses
     let totalIOweThem = 0;
@@ -57,7 +62,7 @@ export function useDebtSummary(counterpartyId: string, counterpartyName: string,
     const netAmount = totalTheyOweMe - totalIOweThem;
     const iOweThem = netAmount < 0;
 
-    setSummary({
+    return {
       counterparty_id: counterpartyId,
       counterparty_name: counterpartyName,
       counterparty_avatar_url: counterpartyAvatarUrl,
@@ -69,13 +74,8 @@ export function useDebtSummary(counterpartyId: string, counterpartyName: string,
       unpaid_count: unpaidCount,
       partial_count: partialCount,
       paid_count: paidCount,
-    });
-  }, [identity?.id, counterpartyId, counterpartyName, counterpartyAvatarUrl, expenses, expensesLoading]);
+    };
+  }, [identity?.id, counterpartyId, counterpartyName, counterpartyAvatarUrl, expenses, isLoading]);
 
-  const refetch = () => {
-    // Summary will automatically update when expenses refetch
-    setSummary(null);
-  };
-
-  return { summary, isLoading: expensesLoading, error: expensesError, refetch };
+  return { summary, isLoading };
 }

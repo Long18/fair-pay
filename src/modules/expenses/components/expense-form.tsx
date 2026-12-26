@@ -29,6 +29,8 @@ import { useSplitCalculation } from "../hooks/use-split-calculation";
 import { RecurringExpenseForm } from "./recurring-expense-form";
 import { DEFAULT_RECURRING_VALUES } from "../types/recurring";
 import { AttachmentUpload, type AttachmentFile } from "./attachment-upload";
+import { ReceiptScanButton } from "./receipt-scan-button";
+import type { ParsedReceipt } from "../utils/parse-receipt";
 import {
   RepeatIcon,
   MessageSquareIcon,
@@ -59,6 +61,7 @@ import {
   receiptCoinSticker,
   waitingCoinSticker,
 } from "@/assets/expense-friend";
+import { dateUtils } from "@/lib/date-utils";
 
 const recurringSchema = z.object({
   frequency: z.enum(["weekly", "bi_weekly", "monthly", "quarterly", "yearly", "custom"]),
@@ -148,7 +151,7 @@ export const ExpenseForm = ({
       amount: defaultValues?.amount,
       currency: defaultValues?.currency || "VND",
       category: defaultValues?.category || "",
-      expense_date: defaultValues?.expense_date || new Date().toISOString().split("T")[0],
+      expense_date: defaultValues?.expense_date || dateUtils.formatForInput(new Date()),
       paid_by_user_id: defaultValues?.paid_by_user_id || currentUserId,
       split_method: defaultValues?.split_method || "equal",
       comment: defaultValues?.comment || "",
@@ -174,6 +177,8 @@ export const ExpenseForm = ({
 
   const isFriendContext = groupId === undefined;
 
+  const currency = form.watch("currency");
+
   const {
     participants,
     addParticipant,
@@ -183,7 +188,7 @@ export const ExpenseForm = ({
     recalculate,
     isValid: isSplitValid,
     totalSplit,
-  } = useSplitCalculation(defaultValues?.splits);
+  } = useSplitCalculation(defaultValues?.splits, currency);
 
   const [showAdvanced, setShowAdvanced] = useState(
     isEdit || !!defaultValues?.comment || (attachments && attachments.length > 0),
@@ -200,7 +205,6 @@ export const ExpenseForm = ({
 
   const amount = form.watch("amount");
   const splitMethod = form.watch("split_method");
-  const currency = form.watch("currency");
   const isRecurring = form.watch("is_recurring");
   const isLoan = form.watch("is_loan");
   const paidByUserId = form.watch("paid_by_user_id");
@@ -338,6 +342,25 @@ export const ExpenseForm = ({
       return;
     }
 
+    if (!isSplitValid && participants.length > 0) {
+      journeyTracking.trackEvent({
+        event_name: "split_mismatch_blocked",
+        event_category: "expense",
+        page_path: window.location.pathname,
+        flow_name: isEdit ? "expense-edit" : "expense-create",
+        step_name: "split",
+        properties: { split_method: data.split_method, participant_count: participants.length },
+      });
+      toast.error(
+        t("expenses.splitMismatchBlocked", {
+          defaultValue: "The shares add up to {{total}} but the expense is {{amount}}. Adjust them before saving.",
+          total: formatNumber(totalSplit),
+          amount: formatNumber(resolvedAmount),
+        }),
+      );
+      return;
+    }
+
     if (!isSplitValid) {
       toast.error("Add at least one participant with a valid split before saving.");
       return;
@@ -356,6 +379,16 @@ export const ExpenseForm = ({
       console.error('[ExpenseForm] No valid splits to submit');
       toast.error("Add at least one participant with a valid split before saving.");
       return;
+    }
+
+    if (scannedAmountRef.current && scannedAmountRef.current !== resolvedAmount) {
+      journeyTracking.trackEvent({
+        event_name: "receipt_scan_corrected",
+        event_category: "expense",
+        page_path: window.location.pathname,
+        flow_name: "expense-create",
+        step_name: "receipt-scan",
+      });
     }
 
     const formValues: ExpenseFormValues = {
@@ -395,6 +428,20 @@ export const ExpenseForm = ({
     setSelectedTemplate(template.description);
   };
 
+  const scannedAmountRef = useRef<number | undefined>(undefined);
+
+  const handleReceiptScanned = (receipt: ParsedReceipt, file: File) => {
+    scannedAmountRef.current = receipt.amount;
+    const options = { shouldDirty: true, shouldValidate: true };
+    if (receipt.amount) form.setValue("amount", receipt.amount, options);
+    if (receipt.date) form.setValue("expense_date", receipt.date, options);
+    // Never overwrite a description the user already typed
+    if (receipt.merchant && !form.getValues("description")) {
+      form.setValue("description", receipt.merchant, options);
+    }
+    onAttachmentsChange?.([...attachments, { file, preview: URL.createObjectURL(file) }]);
+  };
+
   const availableMembers = useMemo(() => {
     return members.filter(m => !participants.some(p => p.user_id === m.id));
   }, [members, participants]);
@@ -407,6 +454,7 @@ export const ExpenseForm = ({
           onSubmit={handleValidatedSubmit}
           className="space-y-4 overflow-x-hidden max-w-full"
         >
+          <ReceiptScanButton onScanned={handleReceiptScanned} className="min-h-11 w-full" />
           <FriendExpenseLayout
             members={members}
             currentUserId={currentUserId}
@@ -438,6 +486,7 @@ export const ExpenseForm = ({
     <Form {...form}>
       <form onSubmit={handleValidatedSubmit} className="space-y-4 overflow-x-hidden max-w-full">
         {!isEdit && <ExpenseFormStepper activeStep={activeFormStep} />}
+        {!isEdit && <ReceiptScanButton onScanned={handleReceiptScanned} className="min-h-11 w-full" />}
         {/* Quick Templates */}
         <QuickTemplates
           onSelectTemplate={handleTemplateSelect}

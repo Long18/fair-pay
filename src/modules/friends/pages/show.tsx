@@ -163,8 +163,6 @@ export const FriendShow = () => {
 
   const balances = useBalanceCalculation({
     expenses,
-    payments,
-    currentUserId: identity?.id || "",
     members,
   });
 
@@ -201,16 +199,10 @@ export const FriendShow = () => {
     go({ to: `/friends/${friendship.id}/expenses/create` });
   };
 
-  const handleSettleUp = (toUserId: string, amount: number) => {
-    if (!friendship?.id) return;
+  // The debt page covers everything between the two of you, groups included
+  const handleMarkPaid = (toUserId: string) => {
     tap();
-    go({
-      to: `/friends/${friendship.id}/payments/create`,
-      query: {
-        to_user: toUserId,
-        amount: amount.toString(),
-      },
-    });
+    go({ to: `/debts/${toUserId}` });
   };
 
   const handleShare = () => {
@@ -282,7 +274,7 @@ export const FriendShow = () => {
               shareUrl={() => `${window.location.origin}/share/friends/${id}`}
               destinationUrl={() => `${window.location.origin}/friends/${id}`}
               title={friendProfile?.full_name || "Friend"}
-              text={t('friends.shareText', `Check out expenses with ${friendProfile?.full_name} on FairPay`)}
+              text={t('friends.shareText', 'Check out expenses with {{name}} on FairPay', { name: friendProfile?.full_name })}
               entityType="friend"
               entityId={id}
               campaign="friend_invite"
@@ -460,7 +452,7 @@ export const FriendShow = () => {
                             balances={balances}
                             currentUserId={identity?.id || ""}
                             simplifyDebts={false}
-                            onSettleUp={handleSettleUp}
+                            onMarkPaid={handleMarkPaid}
                             currency="VND"
                           />
                           {payments.length > 0 && (

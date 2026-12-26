@@ -21,6 +21,7 @@ import { motion } from 'framer-motion';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { SPRING_DEFAULT, SPRING_GENTLE, ENTRANCE_Y, STAGGER_DELAY } from '@/lib/animation';
 import { useTrackEvent } from '@/hooks/use-track-event';
+import { dateUtils } from '@/lib/date-utils';
 
 interface QuickSettlementDialogProps {
   open: boolean;
@@ -55,7 +56,7 @@ export function QuickSettlementDialog({
   const [partialAmount, setPartialAmount] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
   const [paymentDate, setPaymentDate] = useState(
-    () => new Date().toISOString().split('T')[0]
+    () => dateUtils.formatForInput(new Date())
   );
   const [notes, setNotes] = useState('');
 
@@ -109,7 +110,7 @@ export function QuickSettlementDialog({
     setIsPartialPayment(false);
     setPartialAmount('');
     setPaymentMethod('cash');
-    setPaymentDate(new Date().toISOString().split('T')[0]);
+    setPaymentDate(dateUtils.formatForInput(new Date()));
     setNotes('');
     success();
   };
@@ -313,7 +314,7 @@ export function QuickSettlementDialog({
             type="date"
             value={paymentDate}
             onChange={(e) => setPaymentDate(e.target.value)}
-            max={new Date().toISOString().split('T')[0]}
+            max={dateUtils.formatForInput(new Date())}
             className="text-base min-h-[44px]"
           />
         </motion.div>

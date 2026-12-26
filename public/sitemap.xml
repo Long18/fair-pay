@@ -49,11 +49,4 @@
     <priority>0.8</priority>
   </url>
 
-  <url>
-    <loc>https://long-pay.vercel.app/pricing</loc>
-    <lastmod>2026-06-30</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-
 </urlset>

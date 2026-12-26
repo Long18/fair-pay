@@ -3,7 +3,7 @@
 // Regenerate with: pnpm generate:api-catalog
 // Last generated: 2026-07-19
 //
-// Entries: 206 (23 Vercel + 17 Edge + 166 RPC)
+// Entries: 204 (23 Vercel + 15 Edge + 166 RPC)
 
 import type { ApiCatalogEntry } from './types';
 
@@ -771,60 +771,6 @@ export const generatedCatalog: ApiCatalogEntry[] = [
       "worker"
     ],
     "summary": "POST /functions/v1/process-recurring-expenses",
-    "params": [],
-    "response_examples": [],
-    "provenance": [
-      "code"
-    ]
-  },
-  {
-    "id": "edge-polar-webhook",
-    "kind": "http",
-    "name": "Edge: Polar Webhook",
-    "method": "POST",
-    "path": "/functions/v1/polar-webhook",
-    "source_files": [
-      "supabase/functions/polar-webhook/index.ts"
-    ],
-    "auth_level": "public",
-    "roles_allowed": [],
-    "callability": "disabled",
-    "risk": "critical",
-    "used_in_code": false,
-    "status": "active",
-    "tags": [
-      "polar",
-      "edge"
-    ],
-    "summary": "POST /functions/v1/polar-webhook",
-    "params": [],
-    "response_examples": [],
-    "provenance": [
-      "code"
-    ]
-  },
-  {
-    "id": "edge-polar-checkout",
-    "kind": "http",
-    "name": "Edge: Polar Checkout",
-    "method": "POST",
-    "path": "/functions/v1/polar-checkout",
-    "source_files": [
-      "supabase/functions/polar-checkout/index.ts"
-    ],
-    "auth_level": "authenticated",
-    "roles_allowed": [
-      "authenticated"
-    ],
-    "callability": "direct_http",
-    "risk": "medium",
-    "used_in_code": false,
-    "status": "active",
-    "tags": [
-      "polar",
-      "edge"
-    ],
-    "summary": "POST /functions/v1/polar-checkout",
     "params": [],
     "response_examples": [],
     "provenance": [

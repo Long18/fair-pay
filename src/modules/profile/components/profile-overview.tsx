@@ -250,7 +250,7 @@ export function ProfileOverview({
                 className="h-auto px-0"
                 onClick={() => {
                   tap();
-                  go({ to: "/dashboard" });
+                  go({ to: "/" });
                 }}
               >
                 {t("profile.viewMore", "View more")}

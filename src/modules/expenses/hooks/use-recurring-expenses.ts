@@ -3,6 +3,7 @@ import { useInstantCreate, useInstantUpdate, useInstantDelete } from '@/hooks/us
 import { useMemo } from 'react';
 import { RecurringExpense, RecurringExpenseFormValues, PrepaidCoverageInfo } from '../types/recurring';
 import { getPrepaidCoverageStatus } from '../utils/prepaid-calculations';
+import { dateUtils } from '@/lib/date-utils';
 
 /**
  * Extended recurring expense with prepaid coverage info
@@ -124,8 +125,8 @@ export function useCreateRecurringExpense() {
       template_expense_id: templateExpenseId,
       frequency: values.frequency,
       interval: values.interval,
-      next_occurrence: values.start_date.toISOString().split('T')[0],
-      end_date: values.end_date ? values.end_date.toISOString().split('T')[0] : null,
+      next_occurrence: dateUtils.formatForInput(values.start_date),
+      end_date: values.end_date ? dateUtils.formatForInput(values.end_date) : null,
       is_active: true,
     };
 
@@ -160,7 +161,7 @@ export function useUpdateRecurringExpense() {
     if (values.frequency !== undefined) data.frequency = values.frequency;
     if (values.interval !== undefined) data.interval = values.interval;
     if (values.end_date !== undefined) {
-      data.end_date = values.end_date ? values.end_date.toISOString().split('T')[0] : null;
+      data.end_date = values.end_date ? dateUtils.formatForInput(values.end_date) : null;
     }
     if (values.is_active !== undefined) {
       data.is_active = values.is_active;
