@@ -65,6 +65,7 @@ export function ReceiptScanButton({ onScanned, className }: ReceiptScanButtonPro
       <Button
         type="button"
         variant="outline"
+        size="sm"
         className={className}
         disabled={isScanning}
         onClick={() => {

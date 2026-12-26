@@ -11,7 +11,6 @@ import {
 } from "@/components/dashboard/balance/balance-table-surface";
 import { DebtMonthGroup } from "@/components/debts/debt-month-group";
 import { BreakdownExpenseRow } from "@/components/debts/breakdown-expense-row";
-import { QuickSettlementDialog } from "@/components/payments/quick-settlement-dialog";
 import { SettlementCelebration } from "@/components/share/SettlementCelebration";
 import {
   Empty,
@@ -39,7 +38,6 @@ import { useDebtReminder } from "@/hooks/balance/use-debt-reminder";
 import { useReportDebtPaid } from "@/hooks/balance/use-report-debt-paid";
 import { useSettleSplits } from "@/hooks/balance/use-settle-splits";
 import { formatCurrency } from "@/lib/locale-utils";
-import { PaymentMethod } from "@/lib/payment-methods";
 import { journeyTracking } from "@/lib/journey-tracking";
 import { isAdmin } from "@/lib/rbac";
 import { Profile } from "@/modules/profile/types";
@@ -63,7 +61,6 @@ export const PersonDebtBreakdown = () => {
   const [activeTab, setActiveTab] = useState<DebtFilterTab>("unsettled");
   const [celebrationOpen, setCelebrationOpen] = useState(false);
   const [celebrationAmount, setCelebrationAmount] = useState(0);
-  const [quickSettleDialogOpen, setQuickSettleDialogOpen] = useState(false);
 
   useEffect(() => {
     isAdmin().then(setUserIsAdmin);
@@ -305,32 +302,6 @@ export const PersonDebtBreakdown = () => {
     }
   }, [expenses, selectedSplitIds, selectedAmount, settle, reportPaid, creditorName, refetch, celebrate, userId]);
 
-  const handlePartialPayment = useCallback(
-    async (data: {
-      amount: number;
-      paymentMethod: PaymentMethod;
-      paymentDate: string;
-      notes: string;
-    }) => {
-      if (!userId) return;
-      const result = await reportPaid(
-        {
-          creditorId: userId,
-          creditorName,
-          amount: data.amount,
-          method: data.paymentMethod,
-          note: data.notes,
-          paidOn: data.paymentDate,
-        },
-        refetch,
-      );
-      if (!result.success) throw new Error("payment not recorded");
-      setQuickSettleDialogOpen(false);
-      if (result.remaining === 0) celebrate(result.amount);
-    },
-    [userId, reportPaid, creditorName, refetch, celebrate],
-  );
-
   const handleDelete = useCallback(async () => {
     const result = await deleteSplits(Array.from(selectedSplitIds));
 
@@ -423,7 +394,6 @@ export const PersonDebtBreakdown = () => {
           onPaymentComplete={refetch}
           onMarkPaid={handleMarkPaid}
           isMarkingPaid={isReporting}
-          onPayPart={() => setQuickSettleDialogOpen(true)}
           onRemind={() => void remind(userId!, counterparty.data.full_name)}
           isReminding={isReminding}
           shareVersionSource={shareVersionSource}
@@ -611,18 +581,6 @@ export const PersonDebtBreakdown = () => {
         currency={summary?.currency}
       />
 
-      {counterparty?.data && summary.i_owe_them && summary.net_amount > 0 && (
-        <QuickSettlementDialog
-          open={quickSettleDialogOpen}
-          onOpenChange={setQuickSettleDialogOpen}
-          recipientName={counterparty.data.full_name}
-          recipientId={userId}
-          amount={summary.net_amount}
-          currency={summary.currency}
-          onConfirm={handlePartialPayment}
-          isLoading={isReporting}
-        />
-      )}
     </PageContainer>
   );
 };

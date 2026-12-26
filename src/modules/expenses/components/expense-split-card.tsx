@@ -69,8 +69,7 @@ export const ExpenseSplitCard = ({
   const isSplitSettled = remainingAmount <= 0.01;
   const isPartiallySettled = !isSplitSettled && settledAmount > 0;
   const canMarkPaid = isCurrentUser && !isSplitSettled && !isPayer && !!split.user_id && !!onMarkPaid;
-  // Open from the start on the viewer's own unpaid share, so "I paid" is one tap on a phone too
-  const [isExpanded, setIsExpanded] = useState(canMarkPaid);
+  const [isExpanded, setIsExpanded] = useState(false);
   const paymentRecipientId = payoutRecipient?.userId ?? expense.paid_by_user_id;
   const paymentRecipientName = payoutRecipient?.fullName;
   const allowSepay = !payoutRecipient?.usesModeratorPayout;
@@ -251,6 +250,7 @@ export const ExpenseSplitCard = ({
             {canMarkPaid && (
               <Button
                 size="sm"
+                variant="outline"
                 className="h-8 shrink-0 gap-1.5 text-xs"
                 onClick={() => { tap(); onMarkPaid?.(split); }}
                 disabled={isSettling}

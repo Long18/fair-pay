@@ -1,13 +1,14 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useGetIdentity, useGo } from "@refinedev/core";
 import { Navigate, useParams, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
+import { QuickSettlementDialog } from "@/components/payments/quick-settlement-dialog";
 import { ResponsiveDialog } from "@/components/refine-ui/responsive-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { CheckCircle2Icon, Loader2Icon } from "@/components/ui/icons";
 import { getInitials } from "@/components/user-display";
-import { useAggregatedDebts } from "@/hooks/balance/use-aggregated-debts";
+import { useAggregatedDebts, type AggregatedDebt } from "@/hooks/balance/use-aggregated-debts";
 import { useReportDebtPaid } from "@/hooks/balance/use-report-debt-paid";
 import { useHaptics } from "@/hooks/use-haptics";
 import { journeyTracking } from "@/lib/journey-tracking";
@@ -25,6 +26,7 @@ export const PaymentCreate = () => {
   const { data: identity } = useGetIdentity<Profile>();
   const { data: debts, isLoading } = useAggregatedDebts();
   const { reportPaid, isReporting } = useReportDebtPaid();
+  const [partialDebt, setPartialDebt] = useState<AggregatedDebt | null>(null);
 
   useEffect(() => {
     journeyTracking.trackFormView("payment-create", "debt-list");
@@ -48,6 +50,34 @@ export const PaymentCreate = () => {
     success();
     markOnboardingStep(identity?.id, "settle");
   };
+
+  if (partialDebt?.counterparty_id) {
+    const creditorId = partialDebt.counterparty_id;
+    return (
+      <QuickSettlementDialog
+        open
+        onOpenChange={(open) => { if (!open) setPartialDebt(null); }}
+        recipientName={partialDebt.counterparty_name}
+        recipientId={creditorId}
+        amount={Number(partialDebt.remaining_amount ?? partialDebt.amount)}
+        currency={partialDebt.currency}
+        isLoading={isReporting}
+        onConfirm={async (data) => {
+          const result = await reportPaid({
+            creditorId,
+            creditorName: partialDebt.counterparty_name,
+            amount: data.amount,
+            method: data.paymentMethod,
+            note: data.notes,
+            paidOn: data.paymentDate,
+          });
+          if (!result.success) throw new Error("payment not recorded");
+          markOnboardingStep(identity?.id, "settle");
+          setPartialDebt(null);
+        }}
+      />
+    );
+  }
 
   return (
     <ResponsiveDialog
@@ -75,7 +105,7 @@ export const PaymentCreate = () => {
                 <button
                   type="button"
                   className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left"
-                  onClick={() => go({ to: `/debts/${debt.counterparty_id}` })}
+                  onClick={() => setPartialDebt(debt)}
                 >
                   <Avatar className="size-9 shrink-0">
                     <AvatarImage src={debt.counterparty_avatar_url} alt="" />

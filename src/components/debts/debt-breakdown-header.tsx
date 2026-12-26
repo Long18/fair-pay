@@ -32,7 +32,6 @@ interface DebtBreakdownHeaderProps {
   /** One tap: the viewer says everything they owe is paid. */
   onMarkPaid?: () => void;
   isMarkingPaid?: boolean;
-  onPayPart?: () => void;
   /** Creditor sends one gentle reminder. */
   onRemind?: () => void;
   isReminding?: boolean;
@@ -73,7 +72,6 @@ export function DebtBreakdownHeader({
   onPaymentComplete,
   onMarkPaid,
   isMarkingPaid = false,
-  onPayPart,
   onRemind,
   isReminding = false,
   shareVersionSource,
@@ -201,7 +199,7 @@ export function DebtBreakdownHeader({
                 amountOverride={netAmount}
                 sepaySource={{ type: "DEBT", id: counterpartyId }}
                 paymentDescription={`FairPay debt: ${counterpartyName}`}
-                className={primaryActionClass}
+                className={cn(primaryActionClass, canMarkPaid && "basis-full")}
                 onPaymentComplete={onPaymentComplete}
               />
             )}
@@ -280,19 +278,6 @@ export function DebtBreakdownHeader({
               }
             />
           </div>
-
-          {canMarkPaid && onPayPart && (
-            <button
-              type="button"
-              className="mt-2 min-h-11 px-3 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-              onClick={() => {
-                tap();
-                onPayPart();
-              }}
-            >
-              {t("debts.paidPart", "I paid part of it")}
-            </button>
-          )}
         </div>
       </section>
     </>

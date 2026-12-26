@@ -1799,7 +1799,6 @@
     "youWillReceive": "You Will Receive",
     "iPaid": "I paid",
     "markingPaid": "Saving…",
-    "paidPart": "I paid part of it",
     "remind": "Remind",
     "paidReported": "Marked {{amount}} as paid. {{name}} has been told.",
     "paidNothingDue": "You have nothing left to pay here.",

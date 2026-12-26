@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { AmountInput, type AmountExpressionState } from "../amount-input";
 import type { AttachmentFile } from "../attachment-upload";
+import type { ParsedReceipt } from "../../utils/parse-receipt";
 import type { ExpenseFormSchema } from "../expense-form";
 import {
   amountHeroBg,
@@ -61,6 +62,7 @@ interface FriendExpenseLayoutProps {
   // Attachments
   attachments: AttachmentFile[];
   onAttachmentsChange?: (files: AttachmentFile[]) => void;
+  onReceiptScanned?: (receipt: ParsedReceipt, file: File) => void;
   // Form meta
   isLoading?: boolean;
   isEdit?: boolean;
@@ -85,6 +87,7 @@ export const FriendExpenseLayout: React.FC<FriendExpenseLayoutProps> = ({
   setShowComment,
   attachments,
   onAttachmentsChange,
+  onReceiptScanned,
   isLoading,
   isEdit,
 }) => {
@@ -284,6 +287,7 @@ export const FriendExpenseLayout: React.FC<FriendExpenseLayoutProps> = ({
         onShowCommentChange={setShowComment}
         attachments={attachments}
         onAttachmentsChange={onAttachmentsChange}
+        onReceiptScanned={onReceiptScanned}
       />
 
       {/* Outcome-aware submit */}

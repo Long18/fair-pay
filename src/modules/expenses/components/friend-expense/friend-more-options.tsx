@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import { AttachmentUpload, type AttachmentFile } from "../attachment-upload";
+import type { ParsedReceipt } from "../../utils/parse-receipt";
 import { MarkdownEditor } from "../markdown-editor";
 import { RecurringExpenseForm } from "../recurring-expense-form";
 import { QuickDatePicker } from "../quick-date-picker";
@@ -66,6 +67,7 @@ interface FriendMoreOptionsProps {
   // Attachments
   attachments: AttachmentFile[];
   onAttachmentsChange?: (files: AttachmentFile[]) => void;
+  onReceiptScanned?: (receipt: ParsedReceipt, file: File) => void;
 }
 
 export const FriendMoreOptions: React.FC<FriendMoreOptionsProps> = ({
@@ -87,6 +89,7 @@ export const FriendMoreOptions: React.FC<FriendMoreOptionsProps> = ({
   onShowCommentChange,
   attachments,
   onAttachmentsChange,
+  onReceiptScanned,
 }) => {
   const { t } = useTranslation();
   const { tap } = useHaptics();
@@ -281,6 +284,7 @@ export const FriendMoreOptions: React.FC<FriendMoreOptionsProps> = ({
           <AttachmentUpload
             attachments={attachments}
             onAttachmentsChange={onAttachmentsChange ?? (() => {})}
+            onReceiptScanned={onReceiptScanned}
           />
         </div>
 

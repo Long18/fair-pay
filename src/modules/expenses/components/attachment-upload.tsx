@@ -7,6 +7,9 @@ import { gooeyToast as toast } from "goey-toast";
 import { CopyIcon, UploadIcon, XIcon, FileImageIcon, FileIcon } from "@/components/ui/icons";
 import { useHaptics } from "@/hooks/use-haptics";
 import { useIsMobile } from "@/hooks/ui/use-mobile";
+import { ReceiptScanButton } from "./receipt-scan-button";
+import type { ParsedReceipt } from "../utils/parse-receipt";
+
 export interface AttachmentFile {
   file: File;
   preview?: string;
@@ -17,6 +20,8 @@ interface AttachmentUploadProps {
   onAttachmentsChange: (attachments: AttachmentFile[]) => void;
   maxFiles?: number;
   maxSizeMB?: number;
+  /** When set, a receipt photo can also be read to fill in the expense. */
+  onReceiptScanned?: (receipt: ParsedReceipt, file: File) => void;
 }
 
 const ALLOWED_TYPES = [
@@ -51,6 +56,7 @@ export const AttachmentUpload = ({
   onAttachmentsChange,
   maxFiles = 5,
   maxSizeMB = 5,
+  onReceiptScanned,
 }: AttachmentUploadProps) => {
   const { tap } = useHaptics();
   const isMobile = useIsMobile();
@@ -261,6 +267,9 @@ export const AttachmentUpload = ({
             >
               Browse Files
             </Button>
+            {onReceiptScanned && (
+              <ReceiptScanButton onScanned={onReceiptScanned} className="w-full sm:w-auto" />
+            )}
             {isMobile && (
               <Button
                 type="button"

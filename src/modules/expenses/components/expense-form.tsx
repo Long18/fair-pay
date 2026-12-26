@@ -29,7 +29,6 @@ import { useSplitCalculation } from "../hooks/use-split-calculation";
 import { RecurringExpenseForm } from "./recurring-expense-form";
 import { DEFAULT_RECURRING_VALUES } from "../types/recurring";
 import { AttachmentUpload, type AttachmentFile } from "./attachment-upload";
-import { ReceiptScanButton } from "./receipt-scan-button";
 import type { ParsedReceipt } from "../utils/parse-receipt";
 import {
   RepeatIcon,
@@ -454,7 +453,6 @@ export const ExpenseForm = ({
           onSubmit={handleValidatedSubmit}
           className="space-y-4 overflow-x-hidden max-w-full"
         >
-          <ReceiptScanButton onScanned={handleReceiptScanned} className="min-h-11 w-full" />
           <FriendExpenseLayout
             members={members}
             currentUserId={currentUserId}
@@ -474,6 +472,7 @@ export const ExpenseForm = ({
             setShowComment={setShowComment}
             attachments={attachments}
             onAttachmentsChange={onAttachmentsChange}
+            onReceiptScanned={handleReceiptScanned}
             isLoading={isLoading}
             isEdit={isEdit}
           />
@@ -486,7 +485,6 @@ export const ExpenseForm = ({
     <Form {...form}>
       <form onSubmit={handleValidatedSubmit} className="space-y-4 overflow-x-hidden max-w-full">
         {!isEdit && <ExpenseFormStepper activeStep={activeFormStep} />}
-        {!isEdit && <ReceiptScanButton onScanned={handleReceiptScanned} className="min-h-11 w-full" />}
         {/* Quick Templates */}
         <QuickTemplates
           onSelectTemplate={handleTemplateSelect}
@@ -887,6 +885,7 @@ export const ExpenseForm = ({
                   <AttachmentUpload
                     attachments={attachments}
                     onAttachmentsChange={onAttachmentsChange || (() => {})}
+                    onReceiptScanned={isEdit ? undefined : handleReceiptScanned}
                   />
                 </div>
               </CardContent>

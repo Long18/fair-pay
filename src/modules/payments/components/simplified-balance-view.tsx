@@ -180,7 +180,7 @@ export const SimplifiedBalanceView = ({
               {iOwe.map((debt) => (
                 <div
                   key={debt.to_user_id}
-                  className="flex items-center justify-between p-4 border rounded-lg hover:bg-accent/50 transition-colors"
+                  className="flex items-center flex-wrap justify-between gap-3 p-4 border rounded-lg hover:bg-accent/50 transition-colors"
                 >
                   <div className="flex items-center gap-3 flex-1">
                     <Avatar>
@@ -210,7 +210,7 @@ export const SimplifiedBalanceView = ({
                       disabled={isMarkingPaid}
                       variant="default"
                       size="sm"
-                      className="ml-4"
+                      className="ml-auto"
                     >
                       {t("debts.iPaid", "I paid")}
                     </Button>
