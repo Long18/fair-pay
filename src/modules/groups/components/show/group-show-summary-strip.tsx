@@ -8,6 +8,8 @@ type GroupShowSummaryStripProps = {
   expenseCount: number;
   memberCount: number;
   topCounterpartyRows: UserBalance[];
+  /** Opens the group's table. Left out when there is nobody to sit with. */
+  onOpenTable?: () => void;
 };
 
 export function GroupShowSummaryStrip({
@@ -15,6 +17,7 @@ export function GroupShowSummaryStrip({
   expenseCount,
   memberCount,
   topCounterpartyRows,
+  onOpenTable,
 }: GroupShowSummaryStripProps) {
   const { t } = useTranslation();
 
@@ -42,7 +45,16 @@ export function GroupShowSummaryStrip({
     );
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border/60 bg-card px-4 py-3 shadow-none sm:flex-row sm:items-center sm:justify-between">
+    <div className="relative flex flex-col gap-3 rounded-xl border border-border/60 bg-card px-4 py-3 shadow-none sm:flex-row sm:items-center sm:justify-between">
+      {onOpenTable ? (
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-label={t("groups.table.open")}
+          onClick={onOpenTable}
+          className="absolute inset-0 cursor-pointer rounded-xl transition-colors hover:bg-foreground/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        />
+      ) : null}
       <div className="min-w-0">
         <p className="text-xs font-medium text-muted-foreground">
           {t("groups.yourNetBalance", "Your net balance")}

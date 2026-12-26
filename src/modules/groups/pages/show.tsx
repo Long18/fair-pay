@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect } from "react";
+import { lazy, Suspense, useState, useMemo, useCallback, useEffect } from "react";
 import { useOne, useList, useGo, useGetIdentity } from "@refinedev/core";
 import { useInstantUpdate, useInstantDelete } from "@/hooks/use-instant-mutation";
 import { useTrackEvent } from "@/hooks/use-track-event";
@@ -47,6 +47,7 @@ import {
   ShareIcon,
   Loader2Icon,
 } from "@/components/ui/icons";
+import { ErrorBoundary } from "@/components/error-boundary";
 import { ScrollReveal } from "@/lib/motion";
 import { useTranslation } from "react-i18next";
 import { Breadcrumb, createBreadcrumbs } from "@/components/refine-ui/layout/breadcrumb";
@@ -54,6 +55,8 @@ import { SwipeableTabs, PullToRefresh } from "@/modules/profile";
 import { useEnhancedActivity } from "@/hooks/use-enhanced-activity";
 import { JoinRequestsList } from "../components/join-requests-list";
 import { SharePlatformPicker } from "@/components/share/share-platform-picker";
+
+const GroupTableSheet = lazy(() => import("../components/table/group-table-sheet"));
 
 export const GroupShow = () => {
   const { id } = useParams<{ id: string }>();
@@ -68,6 +71,8 @@ export const GroupShow = () => {
   const [settleAllDialogOpen, setSettleAllDialogOpen] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showArchiveDialog, setShowArchiveDialog] = useState(false);
+  const [tableOpen, setTableOpen] = useState(false);
+  const [tableOpened, setTableOpened] = useState(false);
 
   const { tap, success, warning } = useHaptics();
 
@@ -320,8 +325,8 @@ export const GroupShow = () => {
     );
   };
 
-  const handleMarkPaid = async (toUserId: string) => {
-    if (!id) return;
+  const handleMarkPaid = async (toUserId: string): Promise<boolean> => {
+    if (!id) return false;
     const creditorName = membersList.find((member) => member.id === toUserId)?.full_name;
     const owesDirectly = directDebts.some((debt) => debt.from === identity?.id && debt.to === toUserId);
     if (!owesDirectly) {
@@ -333,12 +338,13 @@ export const GroupShow = () => {
           { name: creditorName || t("debts.theCreditor", "the person you owe") },
         ),
       );
-      return;
+      return false;
     }
     const result = await reportPaid({ creditorId: toUserId, creditorName, groupId: id }, () => {
       expensesQuery.refetch();
     });
     if (result.success) success();
+    return result.success && !result.nothingDue;
   };
 
   const handleSettleAll = async () => {
@@ -527,7 +533,32 @@ export const GroupShow = () => {
             expenseCount={expenses.length}
             memberCount={allMembers.length}
             topCounterpartyRows={topCounterpartyRows}
+            onOpenTable={
+              balances.length > 1 && expenses.length > 0
+                ? () => {
+                    tap();
+                    setTableOpen(true);
+                    setTableOpened(true);
+                  }
+                : undefined
+            }
           />
+          {tableOpened ? (
+            <ErrorBoundary context="Group table" fallback={<></>} onError={() => toast.error(t("groups.table.loadFailed"))}>
+              <Suspense fallback={null}>
+                <GroupTableSheet
+                  open={tableOpen}
+                  onOpenChange={setTableOpen}
+                  groupName={group.name}
+                  balances={balances}
+                  directDebts={directDebts}
+                  identityId={identity?.id || ""}
+                  onMarkPaid={handleMarkPaid}
+                  isMarkingPaid={isReporting}
+                />
+              </Suspense>
+            </ErrorBoundary>
+          ) : null}
 
           {isArchived && !canManage ? (
             <Card className="rounded-xl border border-amber-300/80 bg-amber-50/80 shadow-none dark:bg-amber-950/20">

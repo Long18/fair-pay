@@ -35,7 +35,13 @@ interface BottomSheetProps {
   description?: string;
   footer?: React.ReactNode;
   className?: string;
+  /** Set when the content raises toasts with actions, so pressing one does not close the sheet too. */
+  keepOpenForToasts?: boolean;
 }
+
+const staysOpen = (event: { target: EventTarget | null; preventDefault: () => void }) => {
+  if ((event.target as Element | null)?.closest?.('[data-sonner-toaster]')) event.preventDefault();
+};
 
 /**
  * Responsive modal that uses bottom sheet on mobile and dialog on desktop
@@ -59,13 +65,15 @@ export function BottomSheet({
   description,
   footer,
   className,
+  keepOpenForToasts = false,
 }: BottomSheetProps) {
+  const onInteractOutside = keepOpenForToasts ? staysOpen : undefined;
   const isMobile = useMediaQuery('(max-width: 768px)');
 
   if (isMobile) {
     return (
       <Drawer open={open} onOpenChange={onOpenChange}>
-        <DrawerContent className={cn('max-h-[90vh]', className)}>
+        <DrawerContent className={cn('max-h-[90vh]', className)} onInteractOutside={onInteractOutside}>
           {(title || description) && (
             <DrawerHeader>
               {title && <DrawerTitle>{title}</DrawerTitle>}
@@ -85,7 +93,7 @@ export function BottomSheet({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn('sm:max-w-md', className)}>
+      <DialogContent className={cn('sm:max-w-md', className)} onInteractOutside={onInteractOutside}>
         {(title || description) && (
           <DialogHeader>
             {title && <DialogTitle>{title}</DialogTitle>}

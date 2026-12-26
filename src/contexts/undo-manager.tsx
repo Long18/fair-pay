@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useRef } from "react";
-import { useTranslate } from "@refinedev/core";
+import { useTranslation } from "react-i18next";
 import { gooeyToast as toast } from "goey-toast";
 
 interface UndoEntry {
@@ -28,7 +28,8 @@ interface UndoManagerContextValue {
 const UndoManagerContext = createContext<UndoManagerContextValue | null>(null);
 
 export function UndoManagerProvider({ children }: { children: React.ReactNode }) {
-  const t = useTranslate();
+  // Refine has no i18n provider here, so its useTranslate always fell back to English.
+  const { t } = useTranslation();
   const entriesRef = useRef<Map<string, UndoEntry>>(new Map());
 
   const executeUndo = useCallback(async (key: string) => {

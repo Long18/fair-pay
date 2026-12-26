@@ -12,10 +12,10 @@ export function HomeTablePoster({ hidden = false }: { hidden?: boolean }) {
   const { t } = useTranslation();
   const image = "home-table-fade absolute inset-0 size-full object-contain transition-opacity duration-500";
   return (
-    <picture className={cn("transition-opacity duration-500", hidden && "opacity-0")} aria-hidden={hidden}>
+    <picture className={cn("transition-opacity duration-500", hidden && "opacity-0")}>
       <img
         src="/assets/home-table/poster-light.webp"
-        alt={t("guest.table.posterAlt", "Friends around a dinner table")}
+        alt={hidden ? "" : t("guest.table.posterAlt", "Friends around a dinner table")}
         width={680}
         height={640}
         fetchPriority="high"

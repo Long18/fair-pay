@@ -4,29 +4,24 @@ import { Button } from "@/components/ui/button";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { getOweStatusColors } from "@/lib/status-colors";
 import { cn } from "@/lib/utils";
+import { mealAt } from "./load-models";
 import { HOME_TABLE_PLAY, HOME_TABLE_STAGE, HomeTablePoster } from "./HomeTablePoster";
 import { COIN, dailyPuzzle, solve, type Puzzle } from "./puzzle";
-import type { PackedModels } from "./read-models";
 import { countDucklings, MAX_DUCKLINGS, rememberSolvedDay } from "./solved-days";
-import { createTableScene, type TableScene } from "./table-scene";
-import baseUrl from "./models/base.json?url";
-import coffeeUrl from "./models/food0.json?url";
-import lunchUrl from "./models/food1.json?url";
-import bubbleTeaUrl from "./models/food2.json?url";
-import hotpotUrl from "./models/food3.json?url";
+import type { SeatLook, TableScene } from "./table-scene";
+import { useTableScene } from "./use-table-scene";
 
-const FOOD_URLS = [coffeeUrl, lunchUrl, bubbleTeaUrl, hotpotUrl];
-const mealAt = (hour: number) => (hour >= 5 && hour < 10 ? 0 : hour >= 10 && hour < 15 ? 1 : hour >= 15 && hour < 18 ? 2 : 3);
+const TINTS = ["#2f9c90", "#3f74b8", "#ee7259", "#f3b340", "#8f7ac2"];
+const SEATS: Record<number, [angle: number, stackSide: number][]> = {
+  4: [[128, 24], [52, -24], [218, -26], [322, 26]],
+  5: [[90, -27], [164, -26], [16, 26], [232, -25], [308, 25]],
+};
+const looksFor = (count: number): SeatLook[] =>
+  SEATS[count].map(([angle, stackSide], i) => ({ angle, stackSide, tint: TINTS[i], hair: i }));
+
 const dayNumber = (d: Date) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
-const isDark = () => document.documentElement.classList.contains("dark");
 const short = (coins: number) => `${(Math.abs(coins) * COIN) / 1000}k`;
 const money = (coins: number) => `${(Math.abs(coins) * COIN).toLocaleString("vi-VN")} ₫`;
-
-async function getModels(url: string): Promise<PackedModels> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`Could not load ${url}: ${response.status}`);
-  return response.json();
-}
 
 type Game = { nets: number[]; moves: number; picked: number | null; busy: boolean; helped: boolean };
 type Drag = { seat: number; x: number; y: number; moved: boolean; pickedBefore: number | null };
@@ -44,15 +39,11 @@ export default function HomeTable({ onFail }: { onFail: () => void }) {
   const [game, setGame] = useState<Game>(() => ({ nets: puzzle.nets, moves: 0, picked: null, busy: false, helped: false }));
   const [line, setLine] = useState<Line>({ key: "intro" });
   const [ducklings, setDucklings] = useState(countDucklings);
-  const [live, setLive] = useState(false);
   const [touched, setTouched] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const stage = useRef<HTMLDivElement>(null);
-  const canvasSlot = useRef<HTMLDivElement>(null);
-  const pills = useRef<(HTMLButtonElement | null)[]>([]);
   const hint = useRef<HTMLDivElement>(null);
-  const scene = useRef<TableScene | null>(null);
   const drag = useRef<Drag | null>(null);
   // Coins land from the render loop, so the rules read and write here and React follows.
   const now = useRef(game);
@@ -64,58 +55,26 @@ export default function HomeTable({ onFail }: { onFail: () => void }) {
   const done = game.nets.every((n) => n === 0);
   const people = puzzle.people;
 
-  // ---- scene ----
-  useEffect(() => {
-    const slot = canvasSlot.current;
-    if (!slot) return;
-    let cancelled = false;
-    const canvas = document.createElement("canvas");
-    canvas.className = "absolute inset-0 size-full";
-    slot.append(canvas);
-
-    const placePills = () => {
-      const width = canvas.clientWidth;
-      pills.current.forEach((pill, i) => {
-        if (!pill || !scene.current) return;
-        const { label, front } = scene.current.anchors(i);
-        const half = pill.offsetWidth / 2 + 6;
-        const x = Math.min(width - half, Math.max(half, label.x));
-        pill.style.transform = `translate(${x.toFixed(1)}px, ${label.y.toFixed(1)}px) translate(-50%, ${front ? "0" : "-100%"})`;
-      });
-    };
-
-    Promise.all([getModels(baseUrl), getModels(FOOD_URLS[meal])])
-      .then(([data, food]) => {
-        if (cancelled) return;
-        scene.current = createTableScene({ canvas, data, food, dark: isDark(), calm, onFrame: placePills });
-        scene.current.setTable(now.current.nets, { seated: true });
-        scene.current.setBrood(countDucklings());
-        requestAnimationFrame(() => requestAnimationFrame(() => !cancelled && setLive(true)));
-      })
-      .catch(() => !cancelled && onFail());
-
-    const theme = new MutationObserver(() => scene.current?.setDark(isDark()));
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-    return () => {
-      cancelled = true;
-      theme.disconnect();
-      scene.current?.dispose();
-      scene.current = null;
-      canvas.remove();
-    };
-  }, [calm, meal, onFail]);
+  const seatPeople = useCallback(
+    (table: TableScene) => {
+      table.setTable(now.current.nets, looksFor(people.length), { seated: true });
+      table.setBrood(countDucklings());
+    },
+    [people],
+  );
+  const { slotRef, pillsRef, sceneRef, live, seatNear } = useTableScene({ meal, calm, onReady: seatPeople, onFail });
 
   // ---- rules ----
   const putDown = useCallback(() => {
-    scene.current?.release();
-    scene.current?.aim([]);
+    sceneRef.current?.release();
+    sceneRef.current?.aim([]);
     update({ picked: null });
     setLine({ key: "intro" });
-  }, [update]);
+  }, [sceneRef, update]);
 
   const pay = useCallback(
     (from: number, to: number) => {
-      const table = scene.current;
+      const table = sceneRef.current;
       const { nets, moves } = now.current;
       const amount = Math.min(nets[from], -nets[to]);
       if (!table || amount <= 0) return false;
@@ -138,7 +97,7 @@ export default function HomeTable({ onFail }: { onFail: () => void }) {
       });
       return true;
     },
-    [day, people, update],
+    [day, people, sceneRef, update],
   );
 
   const choose = useCallback(
@@ -151,21 +110,21 @@ export default function HomeTable({ onFail }: { onFail: () => void }) {
         putDown();
       } else if (nets[seat] > 0) {
         setTouched(true);
-        scene.current?.lift(seat);
-        scene.current?.aim(nets.flatMap((n, i) => (n < 0 ? [i] : [])));
+        sceneRef.current?.lift(seat);
+        sceneRef.current?.aim(nets.flatMap((n, i) => (n < 0 ? [i] : [])));
         update({ picked: seat });
         setLine({ key: "holding", values: { name: people[seat], amount: money(nets[seat]) } });
       } else if (nets[seat] < 0) {
-        scene.current?.refuse(seat);
+        sceneRef.current?.refuse(seat);
         setLine({ key: "waiting", values: { name: people[seat], amount: money(nets[seat]) } });
       }
     },
-    [pay, people, putDown, update],
+    [pay, people, putDown, sceneRef, update],
   );
 
   const replay = () => {
-    scene.current?.setTable(puzzle.nets);
-    scene.current?.setBrood(countDucklings());
+    sceneRef.current?.setTable(puzzle.nets, looksFor(people.length));
+    sceneRef.current?.setBrood(countDucklings());
     update({ nets: puzzle.nets, moves: 0, picked: null, busy: false, helped: false });
     setLine({ key: "intro" });
   };
@@ -180,34 +139,16 @@ export default function HomeTable({ onFail }: { onFail: () => void }) {
     return () => clearTimeout(timer);
   }, [game.helped, game.busy, done, pay]);
 
-  // ---- pointer: drag a pile across, or tap one person and then the other ----
-  const seatNear = useCallback((x: number, y: number, accept: (net: number) => boolean, slack = 1) => {
-    const box = canvasSlot.current?.getBoundingClientRect();
-    const table = scene.current;
-    if (!box || !table) return null;
-    let nearest: number | null = null;
-    let best = Math.max(46, box.width * 0.085) * slack;
-    now.current.nets.forEach((net, i) => {
-      if (!accept(net)) return;
-      const { body, stack, label } = table.anchors(i);
-      for (const p of [body, stack, label]) {
-        const d = Math.hypot(p.x + box.left - x, p.y + box.top - y);
-        if (d < best) {
-          best = d;
-          nearest = i;
-        }
-      }
-    });
-    return nearest as number | null;
-  }, []);
+  const notEven = useCallback((i: number) => now.current.nets[i] !== 0, []);
 
+  // ---- pointer: drag a pile across, or tap one person and then the other ----
   useEffect(() => {
     const element = stage.current;
     if (!element) return;
     // A finger on a person drags coins; anywhere else it still scrolls the page.
     const keepFinger = (e: TouchEvent) => {
       const touch = e.touches[0];
-      if (!now.current.busy && seatNear(touch.clientX, touch.clientY, Boolean) !== null) e.preventDefault();
+      if (!now.current.busy && seatNear(touch.clientX, touch.clientY, notEven) !== null) e.preventDefault();
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && now.current.picked !== null) putDown();
@@ -218,13 +159,13 @@ export default function HomeTable({ onFail }: { onFail: () => void }) {
       element.removeEventListener("touchstart", keepFinger);
       window.removeEventListener("keydown", onKey);
     };
-  }, [putDown, seatNear]);
+  }, [notEven, putDown, seatNear]);
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     const { busy, picked, nets } = now.current;
     if (busy || done || e.button) return;
     const pill = (e.target as HTMLElement).closest<HTMLElement>("[data-seat]");
-    const seat = pill ? Number(pill.dataset.seat) : seatNear(e.clientX, e.clientY, Boolean);
+    const seat = pill ? Number(pill.dataset.seat) : seatNear(e.clientX, e.clientY, notEven);
     if (seat === null) {
       if (picked !== null) putDown();
       return;
@@ -239,7 +180,7 @@ export default function HomeTable({ onFail }: { onFail: () => void }) {
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     const d = drag.current;
     if (!d) {
-      const canGrab = !now.current.busy && seatNear(e.clientX, e.clientY, (n) => n > 0) !== null;
+      const canGrab = !now.current.busy && seatNear(e.clientX, e.clientY, (i) => now.current.nets[i] > 0) !== null;
       e.currentTarget.style.cursor = canGrab ? "grab" : "";
       return;
     }
@@ -247,7 +188,7 @@ export default function HomeTable({ onFail }: { onFail: () => void }) {
     d.moved = true;
     if (now.current.picked !== d.seat) return;
     e.currentTarget.style.cursor = "grabbing";
-    scene.current?.move(e.clientX, e.clientY - (e.pointerType === "touch" ? 26 : 8));
+    sceneRef.current?.move(e.clientX, e.clientY - (e.pointerType === "touch" ? 26 : 8));
   };
   const onPointerEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
     const d = drag.current;
@@ -256,7 +197,7 @@ export default function HomeTable({ onFail }: { onFail: () => void }) {
     if (!d) return;
     if (d.moved) {
       if (now.current.picked !== d.seat) return;
-      const to = e.type === "pointercancel" ? null : seatNear(e.clientX, e.clientY, (n) => n < 0, 1.7);
+      const to = e.type === "pointercancel" ? null : seatNear(e.clientX, e.clientY, (i) => now.current.nets[i] < 0, 1.7);
       if (to === null || !pay(d.seat, to)) putDown();
     } else if (d.pickedBefore !== null && (d.pickedBefore === d.seat || now.current.nets[d.seat] < 0)) {
       choose(d.seat);
@@ -270,9 +211,9 @@ export default function HomeTable({ onFail }: { onFail: () => void }) {
     const timer = setTimeout(() => {
       const move = solve(now.current.nets)[0];
       const dot = hint.current;
-      if (!move || !dot || !scene.current) return;
-      const from = scene.current.anchors(move.from).stack;
-      const to = scene.current.anchors(move.to).stack;
+      if (!move || !dot || !sceneRef.current) return;
+      const from = sceneRef.current.anchors(move.from).stack;
+      const to = sceneRef.current.anchors(move.to).stack;
       dot.style.setProperty("--x0", `${from.x}px`);
       dot.style.setProperty("--y0", `${from.y}px`);
       dot.style.setProperty("--x1", `${to.x}px`);
@@ -280,7 +221,7 @@ export default function HomeTable({ onFail }: { onFail: () => void }) {
       dot.hidden = false;
     }, 3200);
     return () => clearTimeout(timer);
-  }, [showHint]);
+  }, [sceneRef, showHint]);
 
   const copyResult = async () => {
     const date = new Date(day * 864e5).toLocaleDateString("vi-VN", { timeZone: "UTC", day: "numeric", month: "numeric" });
@@ -308,7 +249,7 @@ export default function HomeTable({ onFail }: { onFail: () => void }) {
       >
         <HomeTablePoster hidden={live} />
         <div
-          ref={canvasSlot}
+          ref={slotRef}
           aria-hidden="true"
           className={cn("home-table-fade absolute inset-0 transition-opacity duration-500", !live && "opacity-0")}
         />
@@ -326,7 +267,7 @@ export default function HomeTable({ onFail }: { onFail: () => void }) {
                 type="button"
                 data-seat={i}
                 ref={(element) => {
-                  pills.current[i] = element;
+                  pillsRef.current[i] = element;
                 }}
                 // Pointers go through the stage; this is for keyboards and screen readers.
                 onClick={(e) => e.detail === 0 && choose(i)}

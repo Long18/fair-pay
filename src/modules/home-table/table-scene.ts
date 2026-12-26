@@ -5,10 +5,11 @@ import {
 } from "three";
 import { readModels, type PackedModels } from "./read-models";
 
-const TINTS = ["#2f9c90", "#3f74b8", "#ee7259", "#f3b340", "#8f7ac2"];
-const SEATS: Record<number, number[]> = { 4: [128, 52, 218, 322], 5: [90, 164, 16, 232, 308] };
-const STACK_SIDE: Record<number, number[]> = { 4: [24, -24, -26, 26], 5: [-27, -26, 26, -25, 25] };
+/** Where someone sits, in degrees around the table (270 is nearest the visitor), and how they look. */
+export type SeatLook = { angle: number; stackSide: number; tint: string; hair: number };
+
 const COIN_H = 0.088;
+const MAX_COINS = 160;
 const DUCK_RING = 1.45;
 const TAU = Math.PI * 2;
 const UP = new Vector3(0, 1, 0);
@@ -38,7 +39,7 @@ export type TableSceneOptions = {
 };
 export type TableScene = ReturnType<typeof createTableScene>;
 
-/** The clay table. It only knows seats and coins; rules, words and buttons live in GuestTable. */
+/** The clay table. It only knows seats and coins; rules, words and buttons live with its callers. */
 export function createTableScene({ canvas, data, food, dark, calm, onFrame }: TableSceneOptions) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "low-power" });
   renderer.outputColorSpace = SRGBColorSpace;
@@ -143,7 +144,7 @@ export function createTableScene({ canvas, data, food, dark, calm, onFrame }: Ta
   // Highlight rings under people who can receive
   const ringGeometry = new RingGeometry(0.5, 0.58, 40);
   ringGeometry.rotateX(-Math.PI / 2);
-  const coinMesh = new InstancedMesh(models.coin, plain, 70);
+  const coinMesh = new InstancedMesh(models.coin, plain, MAX_COINS);
   coinMesh.instanceMatrix.setUsage(DynamicDrawUsage);
   coinMesh.castShadow = coinMesh.receiveShadow = true;
   coinMesh.frustumCulled = false;
@@ -159,7 +160,7 @@ export function createTableScene({ canvas, data, food, dark, calm, onFrame }: Ta
   let seats: Seat[] = [];
   let coins: Coin[] = [];
   let base = 1;
-  let held: { seat: number; point: Vector3 | null } | null = null;
+  let held: { seat: number; from: number; point: Vector3 | null } | null = null;
   let targets: number[] = [];
   let settled = false;
   let settleTime = 0;
@@ -169,35 +170,37 @@ export function createTableScene({ canvas, data, food, dark, calm, onFrame }: Ta
 
   const seatDir = (deg: number) => new Vector3(Math.cos((deg * Math.PI) / 180), 0, -Math.sin((deg * Math.PI) / 180));
 
-  /** nets: coins still owed (+) or waited for (-). `seated` skips people popping up, to match the poster. */
-  function setTable(nets: number[], { seated = false } = {}) {
+  /**
+   * nets: coins still owed (+) or waited for (-), one per look. `even` is the pile everyone has when all is paid;
+   * it must be more than anyone waits for. `seated` skips people popping up, to match the poster.
+   */
+  function setTable(nets: number[], looks: SeatLook[], { even = Math.max(1, ...nets.map((v) => -v)) + 1, seated = false } = {}) {
     for (const s of seats) { top.remove(s.group, s.ring); s.tint.dispose(); }
-    const n = nets.length;
-    base = Math.max(1, ...nets.map((v) => -v)) + 1;
+    base = even;
     settled = false;
     held = null;
     targets = [];
     confetti.count = 0;
     bits.length = 0;
-    seats = nets.map((_, i) => {
-      const dir = seatDir(SEATS[n][i]);
+    seats = looks.map((look, i) => {
+      const dir = seatDir(look.angle);
       const group = new Group();
-      const tint = clay({ color: new Color(TINTS[i]) });
+      const tint = clay({ color: new Color(look.tint) });
       add(models.body, tint, group);
       const head = new Group();
       head.position.set(0, 1.04, 0);
       add(models.head, plain, head);
-      add(models[`hair${i}`], plain, head);
+      add(models[`hair${look.hair}`], plain, head);
       group.add(head);
       group.position.copy(dir).multiplyScalar(2.36);
       // Face the middle, but never turn the back to the visitor.
-      const look = new Vector3(-dir.x * 0.75, 0, -dir.z * 0.45 + 1).normalize();
-      const yaw = Math.atan2(-look.z, look.x);
+      const facing = new Vector3(-dir.x * 0.75, 0, -dir.z * 0.45 + 1).normalize();
+      const yaw = Math.atan2(-facing.z, facing.x);
       top.add(group);
       const ring = new Mesh(ringGeometry, new MeshBasicMaterial({ color: "#00807e", transparent: true, opacity: 0, depthWrite: false }));
       ring.position.copy(group.position).setY(0.012);
       top.add(ring);
-      const stack = seatDir(SEATS[n][i] + STACK_SIDE[n][i]).multiplyScalar(2.2);
+      const stack = seatDir(look.angle + look.stackSide).multiplyScalar(2.2);
       return { dir, group, head, tint, ring, stack, yaw, drop: seated || calm ? 1 : -0.12 * i, hop: 0, no: 0, lean: new Vector2(), leanV: new Vector2() };
     });
     coins = [];
@@ -223,11 +226,14 @@ export function createTableScene({ canvas, data, food, dark, calm, onFrame }: Ta
     wake();
   }
 
+  const load: number[] = [];
+  const goalSum = new Vector2();
   /** Weight only counts coins that are lying on the table, so lifting a pile already rocks it. */
   function goalTilt() {
-    const load = seats.map(() => 0);
-    for (const c of coins) if (c.t >= 1 && !(held && held.seat === c.seat && c.level >= base)) load[c.seat]++;
-    const sum = new Vector2();
+    const sum = goalSum.set(0, 0);
+    load.length = seats.length;
+    load.fill(0);
+    for (const c of coins) if (c.t >= 1 && !(held && held.seat === c.seat && c.level >= held.from)) load[c.seat]++;
     seats.forEach((s, i) => { sum.x += s.dir.x * (load[i] - base); sum.y += s.dir.z * (load[i] - base); });
     if (coins.some((c) => c.t < 1 && c.rain)) sum.multiplyScalar(0.35);
     const l = sum.length();
@@ -298,10 +304,10 @@ export function createTableScene({ canvas, data, food, dark, calm, onFrame }: Ta
             turn = t * TAU;
           }
         }
-      } else if (held && held.seat === c.seat && c.level >= base) {
+      } else if (held && held.seat === c.seat && c.level >= held.from) {
         // A lifted pile trails behind the finger, top coin last.
         busy = true;
-        const k = c.level - base;
+        const k = c.level - held.from;
         if (held.point) w.set(held.point.x + c.jx, held.point.y + k * COIN_H * 1.15, held.point.z + c.jz);
         else w.copy(v).setY(v.y + 0.42 + Math.sin(time * 4 + k * 0.4) * 0.03 + k * 0.02);
         c.lag.add(w.sub(v).sub(c.lag).multiplyScalar(1 - Math.exp(-dt * (calm ? 99 : 20 - Math.min(12, k * 2)))));
@@ -541,6 +547,7 @@ export function createTableScene({ canvas, data, food, dark, calm, onFrame }: Ta
 
   const api = {
     setTable, setBrood, setDark,
+    seatCount: () => seats.length,
     /** Screen anchors, in canvas pixels. */
     anchors(i: number) {
       const s = seats[i];
@@ -552,7 +559,13 @@ export function createTableScene({ canvas, data, food, dark, calm, onFrame }: Ta
         stack: project(v.copy(s.stack).setY(0.35)),
       };
     },
-    lift(seat: number) { held = { seat, point: null }; wake(); },
+    /** Picks up the top `count` coins; by default everything this person owes. */
+    lift(seat: number, count?: number) {
+      const pile = coins.filter((c) => c.seat === seat).length;
+      held = { seat, from: count === undefined ? base : Math.max(0, pile - count), point: null };
+      wake();
+    },
+    pile: (seat: number) => coins.filter((c) => c.seat === seat).length,
     move(x: number, y: number) { if (held) { held.point = toLocal(x, y); wake(); } },
     release() { held = null; wake(); },
     aim(list: number[]) { targets = list; wake(); },
@@ -561,6 +574,7 @@ export function createTableScene({ canvas, data, food, dark, calm, onFrame }: Ta
       let landing = coins.filter((c) => c.seat === to).length;
       const moving = coins.filter((c) => c.seat === from).sort((a, b) => b.level - a.level).slice(0, amount);
       held = null;
+      settled = false;
       moving.forEach((c, k) => {
         c.from = c.p.clone();
         c.seat = to;
