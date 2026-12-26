@@ -15,8 +15,8 @@ interface Spot {
 const NOWHERE: Spot = { personId: null, visitId: null, index: 0, detour: null };
 
 /** Position, stepping and playback. The canvas, the story and the preview all follow this one place. */
-export function useJourneyPlayer(source: JourneySource | undefined, tracks: Track[], initialPersonId: string | null) {
-  const [spot, setSpot] = useState<Spot>({ ...NOWHERE, personId: initialPersonId });
+export function useJourneyPlayer(source: JourneySource | undefined, tracks: Track[], initial: Pick<Spot, "personId" | "visitId">) {
+  const [spot, setSpot] = useState<Spot>({ ...NOWHERE, ...initial });
   const [isPlaying, setIsPlaying] = useState(false);
 
   const stepsOf = useCallback(

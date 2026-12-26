@@ -32,7 +32,7 @@ Do **not** add `MotionPageShell` inside individual client pages — layout alrea
 ## Shipped exemplars
 
 - **Client:** `src/components/refine-ui/layout/layout.tsx` + `src/components/animated-outlet.tsx`
-- **Admin:** all routed pages (`AdminOverview` … `AdminUserJourney`, `ModeratorPeople`)
+- **Admin:** all routed pages (`AdminOverview` … `AdminMarketing`, `ModeratorPeople`)
 - **Skeleton cross-fade:** `BalanceRecentTransactionsPreview` via `SkeletonCrossFade`
 - **Stagger cap 8 (client):** `use-stagger-animation` default, `AnimatedList`, `StaggerChildren`
 - **Stagger cap 15 (admin tables):** `data-table`, audit logs, marketing KPI rows

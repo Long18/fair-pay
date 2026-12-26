@@ -69,7 +69,7 @@ export function OverviewRecentActivityCard({ enabled }: { enabled: boolean }) {
                 return (
                   <AnimatedRow key={user.user_id} index={index}>
                     <Link
-                      to={`/admin/people/${user.user_id}/journey`}
+                      to={`/admin/people/journey?person=${user.user_id}`}
                       className="group relative flex items-center gap-2.5 rounded-md py-1.5 transition-colors"
                     >
                       <div className="relative flex w-7 shrink-0 flex-col items-center self-stretch">

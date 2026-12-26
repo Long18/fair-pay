@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { useGetIdentity } from "@refinedev/core";
 import { MotionConfig } from "framer-motion";
 import { BellRing, MoreHorizontalIcon } from "lucide-react";
@@ -17,6 +17,7 @@ import { DebtJourneyPreview } from "../debt-journey/DebtJourneyPreview";
 import { DebtJourneyStory } from "../debt-journey/DebtJourneyStory";
 import { sceneStage, type StageId } from "../debt-journey/flow";
 import { toBalances } from "../debt-journey/ledger";
+import { UserTrackingSheet } from "../debt-journey/UserTrackingSheet";
 import { TRUSTED_FROM, useDebtJourney } from "../debt-journey/use-debt-journey";
 import { useJourneyPlayer } from "../debt-journey/use-journey-player";
 import { useJourneyText } from "../debt-journey/use-journey-text";
@@ -34,19 +35,25 @@ const useIsNarrow = () => useSyncExternalStore(subscribeNarrow, () => narrowQuer
 /** Keys typed into a field or a menu are not meant for the canvas. */
 const OWN_KEYS = "input,textarea,select,[contenteditable],[role=menu],[role=listbox],[role=combobox]";
 
+/** Old links and bookmarks named the person in the path. */
+export function DebtJourneyRedirect() {
+  const { id = "" } = useParams<{ id: string }>();
+  return <Navigate replace to={`/admin/people/journey?person=${id}`} />;
+}
+
 export function AdminDebtJourney() {
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { data: identity } = useGetIdentity<Profile>();
   const { remind, isReminding } = useDebtReminder();
   const [range, setRange] = useState<Range>("all");
   const requestedPerson = searchParams.get("person");
   const [isSheetOpen, setIsSheetOpen] = useState(!!requestedPerson);
+  const [isActivityOpen, setIsActivityOpen] = useState(false);
   const isNarrow = useIsNarrow();
 
-  const { source, tracks, loadedAt, isLoading, error, refetch } = useDebtJourney(RANGE_DAYS[range]);
+  const { source, tracks, loadedAt, isLoading, error, refetch } = useDebtJourney(RANGE_DAYS[range], requestedPerson);
   const text = useJourneyText(source);
-  const player = useJourneyPlayer(source, tracks, requestedPerson);
+  const player = useJourneyPlayer(source, tracks, { personId: requestedPerson, visitId: searchParams.get("visit") || null });
   const { track, steps, scene, index, isDetour, isSeen, goTo, next, previous, togglePlay, pickPerson } = player;
 
   const active: StageId | null = !scene || (track?.stage === "away" && !isDetour && index === 0) ? "away" : sceneStage(scene);
@@ -72,6 +79,7 @@ export function AdminDebtJourney() {
   }, [goTo, pickPerson, steps, track, tracks]);
 
   useEffect(() => {
+    if (isActivityOpen) return;
     const turn = (by: number) => {
       const position = tracks.findIndex((candidate) => candidate.person.id === track?.person.id);
       const target = tracks[(position + by + tracks.length) % tracks.length];
@@ -92,7 +100,7 @@ export function AdminDebtJourney() {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [goTo, index, isDetour, next, pickPerson, previous, togglePlay, track, tracks]);
+  }, [goTo, index, isActivityOpen, isDetour, next, pickPerson, previous, togglePlay, track, tracks]);
 
   const debts = useMemo(() => (source && track ? source.ledger.debtsAt(track.person.id, loadedAt) : []), [source, track, loadedAt]);
   const trustedDate = text.fullDate(TRUSTED_FROM);
@@ -175,7 +183,7 @@ export function AdminDebtJourney() {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={() => navigate(`/admin/people/${track.person.id}/journey`)}>{text.t("byPage")}</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setIsActivityOpen(true)}>{text.t("allActivity")}</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
@@ -221,6 +229,7 @@ export function AdminDebtJourney() {
             </DrawerContent>
           </Drawer>
         ) : null}
+        <UserTrackingSheet person={track.person} open={isActivityOpen} onOpenChange={setIsActivityOpen} />
       </div>
     </MotionConfig>
   );

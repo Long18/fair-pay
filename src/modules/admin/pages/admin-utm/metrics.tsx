@@ -208,7 +208,7 @@ export function RecentSharesTab({ rows }: { rows: UtmRecentShareRow[] }) {
                   {row.user_id ? (
                     <Button asChild type="button" variant="outline" size="sm" className="h-7 cursor-pointer px-2 text-xs transition-colors">
                       <Link
-                        to={`/admin/people/${row.user_id}/journey?session=${row.session_id ?? "all"}&source=${row.utm_source ?? ""}&campaign=${row.utm_campaign ?? ""}`}
+                        to={`/admin/people/journey?person=${row.user_id}&visit=${row.session_id ?? ""}`}
                       >
                         <ExternalLinkIcon className="mr-1.5 h-3 w-3" />
                         Open

@@ -30,7 +30,7 @@ export function AuditEntityDetailActions({
       {target.kind === "user" ? (
         <>
           <Button variant="outline" size="sm" asChild className="w-full sm:w-auto">
-            <Link to={`/admin/people/${id}/journey`} onClick={onNavigate}>
+            <Link to={`/admin/people/journey?person=${id}`} onClick={onNavigate}>
               {tAdmin("auditLogs.openUserJourney")}
             </Link>
           </Button>

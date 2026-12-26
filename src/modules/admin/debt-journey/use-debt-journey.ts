@@ -28,7 +28,7 @@ function groupBy<T>(rows: T[], keyOf: (row: T) => string): Map<string, T[]> {
 }
 
 /** Everything the page needs, loaded once, so that no click ever waits. */
-export function useDebtJourney(days: number | null) {
+export function useDebtJourney(days: number | null, requestedPersonId: string | null) {
   const { data, dataUpdatedAt, isLoading, error, refetch } = useQuery({
     queryKey: ["admin", "debt-journey"],
     queryFn: async () => {
@@ -52,13 +52,13 @@ export function useDebtJourney(days: number | null) {
     if (!source) return [];
     const since = days === null ? 0 : dataUpdatedAt - days * 86_400_000;
     return [...source.people.values()]
-      .filter((person) => person.listed)
+      .filter((person) => person.listed || person.id === requestedPersonId)
       .map((person) => trackPerson(
         person,
         (source.visits.get(person.id) ?? []).filter((visit) => Date.parse(visit.started_at) >= since),
         source.events,
       ));
-  }, [source, days, dataUpdatedAt]);
+  }, [source, days, dataUpdatedAt, requestedPersonId]);
 
   return { source, tracks, loadedAt: dataUpdatedAt, isLoading, error, refetch };
 }

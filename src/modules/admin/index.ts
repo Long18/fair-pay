@@ -19,7 +19,6 @@ export { AdminGuard } from "./components/AdminGuard";
 export { AdminLayout } from "./components/AdminLayout";
 export { AdminOverview } from "./pages/AdminOverview";
 export { AdminPeople } from "./pages/AdminPeople";
-export { AdminUserJourney } from "./pages/AdminUserJourney";
 export { AdminTransactions } from "./pages/AdminTransactions";
 export { AdminAuditLogs } from "./pages/AdminAuditLogs";
 export { AdminReactions } from "./pages/AdminReactions";

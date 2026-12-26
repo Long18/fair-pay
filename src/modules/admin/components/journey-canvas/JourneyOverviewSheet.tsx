@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import {
   Sheet,
@@ -7,34 +8,39 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useAdminTranslation } from "../../i18n";
-import type { UserTrackingOverview, UserTrackingSessionRow } from "../../types";
+import type { UserTrackingOverview } from "../../types";
 
 interface JourneyOverviewSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   overview: UserTrackingOverview | undefined;
-  selectedSession: UserTrackingSessionRow | null;
-  formatDateTime: (value: string | null | undefined) => string;
+  name: string | null;
+  children?: ReactNode;
 }
 
 export function JourneyOverviewSheet({
   open,
   onOpenChange,
   overview,
-  selectedSession,
-  formatDateTime,
+  name,
+  children,
 }: JourneyOverviewSheetProps) {
   const { tAdmin } = useAdminTranslation();
+  const sections = [
+    { title: tAdmin("journey.topPages"), rows: overview?.top_pages },
+    { title: tAdmin("journey.topCtas"), rows: overview?.top_ctas },
+    { title: tAdmin("journey.flows"), rows: overview?.recent_flows },
+  ];
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full sm:max-w-md overflow-y-auto">
         <SheetHeader>
-          <SheetTitle>{tAdmin("journey.overview.title")}</SheetTitle>
-          <SheetDescription>{tAdmin("journey.overview.description")}</SheetDescription>
+          <SheetTitle>{tAdmin("layout.debtJourney.allActivity")}</SheetTitle>
+          <SheetDescription>{name}</SheetDescription>
         </SheetHeader>
 
-        <div className="mt-6 space-y-6">
+        <div className="space-y-6 px-4 pb-6">
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div className="rounded-lg border border-border bg-muted/30 p-3">
               <p className="text-xs text-muted-foreground">{tAdmin("journey.totalSessions")}</p>
@@ -50,54 +56,20 @@ export function JourneyOverviewSheet({
             </div>
           </div>
 
-          <div className="space-y-2">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              {tAdmin("journey.topPages")}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {(overview?.top_pages ?? []).slice(0, 8).map((row) => (
-                <Badge key={row.name} variant="secondary">
-                  {row.name} ({row.count})
-                </Badge>
-              ))}
+          {sections.map(({ title, rows }) => rows?.length ? (
+            <div key={title} className="space-y-2">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{title}</p>
+              <div className="flex flex-wrap gap-2">
+                {rows.slice(0, 8).map((row) => (
+                  <Badge key={row.name} variant="secondary">
+                    {row.name} ({row.count})
+                  </Badge>
+                ))}
+              </div>
             </div>
-          </div>
+          ) : null)}
 
-          <div className="space-y-2">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              {tAdmin("journey.topCtas")}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {(overview?.top_ctas ?? []).slice(0, 8).map((row) => (
-                <Badge key={row.name} variant="secondary">
-                  {row.name} ({row.count})
-                </Badge>
-              ))}
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              {tAdmin("journey.flows")}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {(overview?.recent_flows ?? []).slice(0, 8).map((row) => (
-                <Badge key={row.name} variant="secondary">
-                  {row.name} ({row.count})
-                </Badge>
-              ))}
-            </div>
-          </div>
-
-          {selectedSession ? (
-            <div className="space-y-1 border-t border-border pt-4 text-sm text-muted-foreground">
-              <p>{tAdmin("journey.viewingSession", { id: selectedSession.id.slice(0, 8) })}</p>
-              <p>{tAdmin("journey.start", { value: formatDateTime(selectedSession.started_at) })}</p>
-              <p>{tAdmin("journey.selectedSessionDevice", { value: selectedSession.device_type ?? "—" })}</p>
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">{tAdmin("journey.viewingAllSessions")}</p>
-          )}
+          {children}
         </div>
       </SheetContent>
     </Sheet>
