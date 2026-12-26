@@ -52,7 +52,6 @@ import { Login } from "./pages/login";
 import { Register } from "./pages/register";
 import { ForgotPassword } from "./pages/forgot-password";
 import { UpdatePassword } from "./pages/update-password";
-import { OAuthConsent } from "./pages/oauth";
 
 // Dashboard (most common entry point)
 import { Dashboard } from "./pages/dashboard";
@@ -340,9 +339,6 @@ function App() {
                 <Suspense fallback={null}>
                 <OnboardingProvider>
                 <Routes>
-                  {/* OAuth consent route - public but requires authentication */}
-                  <Route path="/oauth/consent" element={<OAuthConsent />} />
-
                   {/* Public routes - accessible without authentication */}
                   <Route
                     element={
