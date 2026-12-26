@@ -17,6 +17,14 @@ export function useDebtReminder() {
         if (error) throw new Error(error.message);
 
         if (!data?.success) {
+          journeyTracking.trackEvent({
+            event_name: "debt_reminder_blocked",
+            event_category: "debt",
+            page_path: window.location.pathname,
+            flow_name: "debt-settle",
+            step_name: "reminded",
+            properties: { reason: "too_soon" },
+          });
           toast.info(
             t("debts.reminderTooSoon", "You reminded {{name}} recently. You can remind them again on {{date}}.", {
               name: debtorName,

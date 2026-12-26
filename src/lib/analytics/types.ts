@@ -1,5 +1,3 @@
-import type { UserDisplayMetadata } from './user-display';
-export type { UserDisplayMetadata };
 
 export interface AnalyticsProvider {
     init(): void;
@@ -34,11 +32,6 @@ export interface BaseEventProperties {
     timestamp?: number;
     userId?: string;
     sessionId?: string;
-    user_display_name?: string;
-    user_avatar_url?: string | null;
-    user_role?: string;
-    user_role_badge?: string;
-    user_role_label?: string;
     page_path?: string;
     page_name?: string;
     action_source?: string;

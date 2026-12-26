@@ -3,7 +3,6 @@
 
 import { journeyTracking } from '@/lib/journey-tracking';
 import { isAllowedTrackingEventName } from '@/lib/journey-tracking/allowed-events';
-import { getUserDisplay } from './user-display';
 
 const SENSITIVE_FIELDS = new Set([
   'password', 'token', 'secret', 'key', 'auth', 'session',
@@ -86,7 +85,6 @@ export function trackEvent(options: TrackEventOptions | string, extraProps?: Rec
     }
   }
 
-  const userDisplay = getUserDisplay();
   const pagePath = typeof window !== 'undefined' ? window.location.pathname : undefined;
   const language = typeof navigator !== 'undefined' ? navigator.language : undefined;
 
@@ -104,17 +102,8 @@ export function trackEvent(options: TrackEventOptions | string, extraProps?: Rec
   const enrichedProperties = sanitizeProperties({
     ...properties,
     ...contextual,
-    page_path: pagePath,
     language,
     platform: typeof navigator !== 'undefined' ? navigator.platform : undefined,
-    ...(userDisplay ? {
-      user_id: userDisplay.user_id,
-      user_display_name: userDisplay.user_display_name,
-      user_avatar_url: userDisplay.user_avatar_url,
-      user_role: userDisplay.user_role,
-      user_role_badge: userDisplay.user_role_badge,
-      user_role_label: userDisplay.user_role_label,
-    } : {}),
   });
 
   // Dev logging
@@ -123,7 +112,6 @@ export function trackEvent(options: TrackEventOptions | string, extraProps?: Rec
       `%c[Analytics] ${eventName}`,
       'color: #22c55e; font-weight: bold;',
       {
-        user: userDisplay ? `${userDisplay.user_display_name} (${userDisplay.user_role_badge})` : 'anonymous',
         page: pagePath,
         properties: enrichedProperties,
         timestamp: new Date().toISOString(),

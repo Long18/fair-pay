@@ -12,7 +12,8 @@ import {
   toTrackingSessionPayload,
 } from "./session";
 import type { JourneySessionContext, TrackEventInput, TrackingRequestPayload } from "./types";
-import { sendTrackingEventsWithSplitRetry } from "./flush";
+import { getDisplayMode, IdleClock } from "./activity";
+import { TrackingDelivery } from "./delivery";
 import { sanitizeTrackingPath } from "./url";
 
 const BLOCKED_PROPERTY_KEYS = new Set([
@@ -27,10 +28,9 @@ const BLOCKED_PROPERTY_KEYS = new Set([
   "content",
   "description",
   "token",
+  "amount",
 ]);
 
-const MAX_QUEUE_SIZE = 50;
-const FLUSH_BATCH_SIZE = 20;
 const FLUSH_DELAY_MS = 1500;
 const PAGE_VIEW_DEDUP_WINDOW_MS = 750;
 
@@ -74,15 +74,19 @@ function sanitizeProperties(input?: Record<string, unknown>, depth = 0): Record<
 class JourneyTrackingManager {
   private initialized = false;
   private isInitializing = false;
-  private queue: TrackEventInput[] = [];
   private session: JourneySessionContext | null = null;
-  private flushTimer: number | null = null;
-  private isFlushing = false;
   private currentPath = "/";
   private lastPagePath: string | null = null;
   private currentUserId: string | null = null;
   private accessToken: string | null = null;
   private lastPageView: { path: string; at: number } | null = null;
+  private idleClock = new IdleClock();
+  private unsubscribeAuth: (() => void) | null = null;
+  private delivery = new TrackingDelivery({
+    delayMs: FLUSH_DELAY_MS,
+    buildPayload: (events) => this.buildPayload(events),
+    prepare: () => this.refreshAccessToken(),
+  });
 
   init() {
     if (this.initialized || this.isInitializing || typeof window === "undefined") return;
@@ -111,26 +115,17 @@ class JourneyTrackingManager {
       window.addEventListener("pagehide", this.handlePageHide);
       document.addEventListener("visibilitychange", this.handleVisibilityChange);
 
-      supabaseClient.auth.getSession().then(({ data }) => {
-        this.accessToken = data.session?.access_token ?? null;
-      }).catch(() => {});
-
-      supabaseClient.auth.onAuthStateChange((_event, session) => {
+      const { data: authListener } = supabaseClient.auth.onAuthStateChange((_event, session) => {
         this.accessToken = session?.access_token ?? null;
         if (session?.user) {
           this.currentUserId = session.user.id;
         }
       });
+      this.unsubscribeAuth = () => authListener.subscription.unsubscribe();
 
       this.initialized = true;
-
-      this.trackEvent({
-        event_name: "session_started",
-        event_category: "session",
-        page_path: this.currentPath,
-        flow_name: "session",
-        step_name: "start",
-      });
+      this.idleClock.touch();
+      this.trackSessionStart("opened");
     } finally {
       this.isInitializing = false;
     }
@@ -143,7 +138,7 @@ class JourneyTrackingManager {
     }
     this.init();
     this.currentUserId = userId;
-    this.flush({ preferBeacon: false }).catch(() => {});
+    void this.delivery.flush();
   }
 
   clearUser() {
@@ -152,11 +147,18 @@ class JourneyTrackingManager {
       return;
     }
     this.init();
-    this.currentUserId = null;
-    this.accessToken = null;
-
     if (typeof window === "undefined" || !this.session) return;
 
+    // Still signed in here: what is queued belongs to the user who is leaving.
+    this.delivery.flushOnLeave();
+    this.currentUserId = null;
+    this.accessToken = null;
+    this.startNewSession();
+    this.lastPagePath = null;
+  }
+
+  private startNewSession() {
+    if (!this.session) return;
     this.session = resetJourneySession({
       sessionStorage: window.sessionStorage,
       href: window.location.href,
@@ -166,12 +168,34 @@ class JourneyTrackingManager {
       anonymousId: this.session.anonymousId,
     });
     this.currentPath = sanitizeTrackingPath(window.location.href, window.location.origin);
-    this.lastPagePath = null;
+  }
+
+  /** The app stayed open and the person came back later: that is a new visit. */
+  private resumeIfIdle() {
+    if (!this.idleClock.touch() || !this.session) return;
+    this.delivery.flushOnLeave();
+    this.startNewSession();
+    this.trackSessionStart("resumed");
+    this.lastPageView = null;
+    this.pageView(window.location.href);
+  }
+
+  private trackSessionStart(reason: "opened" | "resumed") {
+    this.trackEvent({
+      event_name: "session_started",
+      event_category: "session",
+      page_path: this.currentPath,
+      flow_name: "session",
+      step_name: "start",
+      properties: { start_reason: reason, display_mode: getDisplayMode() },
+    });
   }
 
   /** Drops listeners, the queued batch, and stored journey ids after Reject. */
   stop() {
-    this.queue = [];
+    this.delivery.clear();
+    this.unsubscribeAuth?.();
+    this.unsubscribeAuth = null;
     this.session = null;
     this.initialized = false;
     this.isInitializing = false;
@@ -185,17 +209,12 @@ class JourneyTrackingManager {
     window.removeEventListener("pagehide", this.handlePageHide);
     document.removeEventListener("visibilitychange", this.handleVisibilityChange);
 
-    if (this.flushTimer !== null) {
-      window.clearTimeout(this.flushTimer);
-      this.flushTimer = null;
-    }
-
     clearJourneyStorage(window.localStorage, window.sessionStorage);
   }
 
-  pageView(path: string, title?: string) {
+  pageView(path: string, properties?: Record<string, unknown>) {
     if (!isExperienceConsentGiven()) {
-      anonymousTelemetry.pageView(path, title);
+      anonymousTelemetry.pageView(path, properties);
       return;
     }
     this.init();
@@ -220,9 +239,7 @@ class JourneyTrackingManager {
       event_category: "navigation",
       page_path: normalizedPath,
       referrer_path: referrerPath,
-      properties: {
-        page_title: title,
-      },
+      properties,
     });
 
     this.lastPageView = { path: normalizedPath, at: now };
@@ -231,12 +248,23 @@ class JourneyTrackingManager {
     window.sessionStorage.setItem(JOURNEY_STORAGE_KEYS.lastPath, normalizedPath);
   }
 
+  /** Never throws: a tracking problem must not break a payment or an undo. */
   trackEvent(input: TrackEventInput) {
+    try {
+      this.record(input);
+    } catch (error) {
+      console.warn("[Tracking] Could not record", input.event_name, error);
+    }
+  }
+
+  private record(input: TrackEventInput) {
     if (!isExperienceConsentGiven()) {
       anonymousTelemetry.trackEvent(input);
       return;
     }
     this.init();
+    // Leaving a page is not coming back to it
+    if (input.event_name !== "page_engaged") this.resumeIfIdle();
     const pagePath = sanitizeTrackingPath(input.page_path, window.location.origin);
     const referrerPath = input.referrer_path === undefined
       ? this.currentPath
@@ -259,22 +287,7 @@ class JourneyTrackingManager {
       occurred_at: input.occurred_at ?? new Date().toISOString(),
     };
 
-    this.queue.push(event);
-    if (this.queue.length > MAX_QUEUE_SIZE) {
-      this.queue = this.queue.slice(-MAX_QUEUE_SIZE);
-    }
-
-    if (this.queue.length >= FLUSH_BATCH_SIZE) {
-      void this.flush({ preferBeacon: false });
-      return;
-    }
-
-    if (this.flushTimer !== null) {
-      window.clearTimeout(this.flushTimer);
-    }
-    this.flushTimer = window.setTimeout(() => {
-      void this.flush({ preferBeacon: false });
-    }, FLUSH_DELAY_MS);
+    this.delivery.enqueue(event);
   }
 
   trackFormView(flowName: string, stepName: string, pagePath = window.location.pathname) {
@@ -289,89 +302,20 @@ class JourneyTrackingManager {
     });
   }
 
-  async flush(options: { preferBeacon: boolean }) {
-    if (this.isFlushing || !this.session || this.queue.length === 0) return;
-    if (!isExperienceConsentGiven()) {
-      this.queue = [];
-      return;
-    }
-
-    if (this.flushTimer !== null) {
-      window.clearTimeout(this.flushTimer);
-      this.flushTimer = null;
-    }
-
-    this.isFlushing = true;
-    const events = this.queue.splice(0, FLUSH_BATCH_SIZE);
-    const payload: TrackingRequestPayload = {
+  private buildPayload(events: TrackEventInput[]): TrackingRequestPayload | null {
+    if (!this.session || !isExperienceConsentGiven()) return null;
+    return {
       session: toTrackingSessionPayload(this.session),
       events,
       access_token: this.accessToken,
       attribution: getCurrentAttributionContext(),
     };
-
-    try {
-      if (options.preferBeacon && this.trySendBeacon(payload)) {
-        return;
-      }
-
-      const { dropped } = await sendTrackingEventsWithSplitRetry(events, (batch) =>
-        this.sendWithFetch({ ...payload, events: batch }),
-      );
-      if (dropped.length > 0) {
-        console.warn(
-          "[JourneyTracking] Dropped events that failed to persist",
-          dropped.map((event) => event.event_name),
-        );
-      }
-    } catch (error) {
-      console.warn("[JourneyTracking] Failed to flush events", error);
-    } finally {
-      this.isFlushing = false;
-    }
   }
 
-  private trySendBeacon(payload: TrackingRequestPayload) {
-    if (typeof navigator === "undefined" || typeof navigator.sendBeacon !== "function") {
-      return false;
-    }
-
-    const endpoint = this.getEndpoint();
-    const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
-    return navigator.sendBeacon(endpoint, blob);
-  }
-
-  private async sendWithFetch(payload: TrackingRequestPayload) {
-    const endpoint = this.getEndpoint();
-    const headers: Record<string, string> = {
-      "Content-Type": "application/json",
-    };
-
-    if (import.meta.env.VITE_SUPABASE_ANON_KEY) {
-      headers.apikey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-    }
-    if (this.accessToken) {
-      headers.Authorization = `Bearer ${this.accessToken}`;
-    }
-
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(payload),
-      keepalive: true,
-    });
-
-    if (!response.ok) {
-      throw new Error(`Tracking flush failed with status ${response.status}`);
-    }
-  }
-
-  private getEndpoint() {
-    const baseUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.replace(/\/$/, "");
-    if (!baseUrl) {
-      throw new Error("Missing VITE_SUPABASE_URL for journey tracking");
-    }
-    return `${baseUrl}/functions/v1/track-client-event`;
+  /** getSession renews an expired sign-in, so a visit after a long break keeps its owner. */
+  private async refreshAccessToken() {
+    const { data } = await supabaseClient.auth.getSession().catch(() => ({ data: { session: null } }));
+    if (data.session) this.accessToken = data.session.access_token;
   }
 
   private handleDocumentClick = (event: MouseEvent) => {
@@ -394,13 +338,12 @@ class JourneyTrackingManager {
   };
 
   private handlePageHide = () => {
-    void this.flush({ preferBeacon: true });
+    this.delivery.flushOnLeave();
   };
 
   private handleVisibilityChange = () => {
-    if (document.visibilityState === "hidden") {
-      void this.flush({ preferBeacon: true });
-    }
+    if (document.visibilityState === "hidden") this.delivery.flushOnLeave();
+    else this.resumeIfIdle();
   };
 }
 

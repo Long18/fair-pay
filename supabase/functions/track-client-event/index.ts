@@ -59,6 +59,15 @@ const BLOCKED_PROPERTY_KEYS = new Set([
   'content',
   'description',
   'token',
+  // Who did it is user_id and actor_role. Names, avatars and money stay out of events.
+  'actor_role',
+  'amount',
+  'page_title',
+  'user_display_name',
+  'user_avatar_url',
+  'user_role',
+  'user_role_badge',
+  'user_role_label',
 ])
 
 const LONG_STRING_PROPERTY_LIMITS = new Map<string, number>([
@@ -106,6 +115,7 @@ interface TrackingSessionPayload {
 }
 
 interface TrackingEventPayload {
+  event_id?: string | null
   event_name: string
   event_category: string
   page_path: string
@@ -385,6 +395,15 @@ Deno.serve(async (req: Request) => {
     })
   }
 
+  // Requests carry no preflight, so the origin is checked here instead
+  const origin = req.headers.get('Origin')
+  if (origin && origin !== getCorsHeaders()['Access-Control-Allow-Origin']) {
+    return new Response(JSON.stringify({ error: 'Origin not allowed' }), {
+      status: 403,
+      headers: getCorsHeaders(),
+    })
+  }
+
   try {
     const body = await req.json() as TrackClientRequestBody
     const session = body.session
@@ -417,17 +436,30 @@ Deno.serve(async (req: Request) => {
     const bodyToken = normalizeString(body.access_token, 4096)
     const token = headerToken || bodyToken
     if (token) {
-      const { data: authData, error: authError } = await serviceClient.auth.getUser(token)
-      if (authError || !authData.user) {
-        return new Response(JSON.stringify({ error: 'Invalid access token' }), {
-          status: 401,
-          headers: getCorsHeaders(),
-        })
-      }
-      userId = authData.user.id
+      // An expired sign-in must not cost the events: the session below still knows its owner
+      const { data: authData } = await serviceClient.auth.getUser(token)
+      userId = authData.user?.id ?? null
     }
 
+    if (!userId) {
+      const { data: knownSession } = await serviceClient
+        .from('user_tracking_sessions')
+        .select('user_id')
+        .eq('id', sessionId)
+        .eq('anonymous_id', anonymousId)
+        .maybeSingle()
+      userId = knownSession?.user_id ?? null
+    }
+
+    let actorRole = 'guest'
     if (userId) {
+      const { data: roleRow } = await serviceClient
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', userId)
+        .maybeSingle()
+      actorRole = roleRow?.role ?? 'user'
+
       const { data: ignoredUser, error: ignoredUserError } = await serviceClient
         .from('user_tracking_ignored_users')
         .select('user_id')
@@ -467,7 +499,7 @@ Deno.serve(async (req: Request) => {
     const sessionRow = {
       id: sessionId,
       anonymous_id: anonymousId,
-      user_id: userId,
+      ...(userId ? { user_id: userId } : {}),
       started_at: startedAt,
       last_seen_at: new Date().toISOString(),
       landing_path: landingPath,
@@ -521,6 +553,8 @@ Deno.serve(async (req: Request) => {
 
     function buildSanitizedEvent(event: (typeof events)[number]) {
       return {
+        // The browser may send an event twice when a reply gets lost. Its id is stored once.
+        id: normalizeSessionId(event.event_id) ?? crypto.randomUUID(),
         session_id: sessionId,
         user_id: userId,
         anonymous_id: anonymousId,
@@ -532,7 +566,7 @@ Deno.serve(async (req: Request) => {
         flow_name: normalizeString(event.flow_name, 64),
         step_name: normalizeString(event.step_name, 64),
         referrer_path: event.referrer_path ? sanitizePath(event.referrer_path) : null,
-        properties: sanitizeProperties(event.properties),
+        properties: { ...sanitizeProperties(event.properties), actor_role: actorRole },
         occurred_at: parseOccurredAt(event.occurred_at),
       }
     }
@@ -544,10 +578,13 @@ Deno.serve(async (req: Request) => {
       })
     }
 
+    const storeEvents = (rows: typeof sanitizedEvents) =>
+      serviceClient.from('user_tracking_events').upsert(rows, { onConflict: 'id', ignoreDuplicates: true })
+
     const { accepted, rejectedNames } = await insertRowsWithFallback(
       sanitizedEvents,
-      (batch) => serviceClient.from('user_tracking_events').insert(batch),
-      (row) => serviceClient.from('user_tracking_events').insert(row),
+      (batch) => storeEvents(batch),
+      (row) => storeEvents([row]),
     )
 
     if (rejectedNames.length > 0) {

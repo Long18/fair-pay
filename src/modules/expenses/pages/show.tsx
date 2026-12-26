@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useOne, useList, useGo, useGetIdentity } from "@refinedev/core";
 import { useInstantDelete } from "@/hooks/use-instant-mutation";
-import { useLocation, useParams } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Expense, Attachment } from "../types";
@@ -57,6 +57,8 @@ import { RecurringExpense } from "../types/recurring";
 import { cn } from "@/lib/utils";
 import { useHaptics } from "@/hooks/use-haptics";
 import { useTrackEvent } from "@/hooks/use-track-event";
+import { getPageSource } from "@/lib/journey-tracking/page-source";
+import { useTrackOnce } from "@/hooks/use-track-once";
 import { FloatingActionStack, FloatingPill } from "@/components/ui/floating-stack";
 import { FAB_RIGHT_STACK } from "@/lib/floating-tokens";
 import { useReportDebtPaid } from "@/hooks/balance/use-report-debt-paid";
@@ -86,6 +88,9 @@ const transformSplitData = (data: any[]) =>
 export const ExpenseShow = () => {
   const { id } = useParams<{ id: string }>();
   const go = useGo();
+  const navigate = useNavigate();
+  const { state: routeState } = useLocation();
+  const cameFromDebts = Boolean((routeState as { from?: string } | null)?.from);
   const { t } = useTranslation();
   const { tap, success } = useHaptics();
   const { track } = useTrackEvent();
@@ -377,9 +382,20 @@ export const ExpenseShow = () => {
   // Track expense detail view
   useEffect(() => {
     if (!loading && expense?.id) {
-      track({ eventName: 'expense_detail_opened', expenseId: expense.id, properties: { context: expense.group_id ? 'group' : 'friend' } });
+      track({ eventName: 'expense_detail_opened', expenseId: expense.id, flowName: 'debt-view', stepName: 'expense', properties: { context: expense.group_id ? 'group' : 'friend', viewer_role: isPayer ? 'payer' : userSplit ? 'participant' : 'viewer', source: getPageSource() } });
     }
   }, [loading, expense?.id]);
+
+  useTrackOnce({
+    subject: id,
+    ready: !loading && !expense,
+    build: (loadMs) => ({
+      eventName: 'data_load_failed',
+      flowName: 'debt-view',
+      stepName: 'expense',
+      properties: { resource: 'expense', load_ms: loadMs },
+    }),
+  });
 
   const handleAttachmentDelete = (attachmentId: string) => {
     setDisplayAttachments((prev) => prev.filter((a) => a.id !== attachmentId));
@@ -784,7 +800,10 @@ export const ExpenseShow = () => {
             className="flex flex-col gap-1 h-auto py-2"
             onClick={() => {
               tap();
-              if (expense.group_id) {
+              // Opened from someone's debts: go back to that list, not to the group
+              if (cameFromDebts) {
+                navigate(-1);
+              } else if (expense.group_id) {
                 go({ to: `/groups/show/${expense.group_id}` });
               } else if (expense.friendship_id) {
                 go({ to: `/friends/${expense.friendship_id}` });

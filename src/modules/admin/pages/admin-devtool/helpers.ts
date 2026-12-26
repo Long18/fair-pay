@@ -95,6 +95,16 @@ export function buildReminderMessage(row: DebtReminderRow, tAdmin: AdminT): stri
   });
 }
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/** One creditor: open that debt. Several: the home balances list them all. */
+export function getReminderLink(row: Pick<DebtReminderRow, "has_auth_account" | "debt_breakdown">): string {
+  if (!row.has_auth_account) return "/register";
+  const creditors = new Set(row.debt_breakdown.map((item) => item.counterparty_key));
+  const [only] = creditors;
+  return creditors.size === 1 && only && UUID.test(only) ? `/debts/${only}` : "/dashboard";
+}
+
 export async function getAccessToken(): Promise<string> {
   const { data, error } = await supabaseClient.auth.getSession();
   if (error || !data.session?.access_token) {
@@ -233,7 +243,7 @@ export async function createReminderNotifications(
         user_id: row.user_id,
         title: tAdmin("devtool.messageTitle"),
         message: buildReminderMessage(row, tAdmin),
-        link: row.has_auth_account ? "/dashboard" : "/register",
+        link: getReminderLink(row),
         recipient_emails: recipientResolver?.(row),
         email_context: {
           ...buildReminderContextMeta(row),

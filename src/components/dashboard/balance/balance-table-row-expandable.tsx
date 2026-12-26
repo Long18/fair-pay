@@ -123,6 +123,8 @@ export function BalanceTableRowExpandable({
               properties: {
                 counterparty_id: balance.counterparty_id ?? undefined,
                 i_owe_them: balance.i_owe_them,
+                is_expanded: !isExpanded,
+                open_count: balance.transaction_count,
                 is_fully_settled: isFullySettled,
               },
             });
@@ -141,6 +143,8 @@ export function BalanceTableRowExpandable({
               properties: {
                 counterparty_id: balance.counterparty_id ?? undefined,
                 i_owe_them: balance.i_owe_them,
+                is_expanded: !isExpanded,
+                open_count: balance.transaction_count,
                 is_fully_settled: isFullySettled,
               },
             });
@@ -270,7 +274,7 @@ export function BalanceTableRowExpandableMobile({
   isExpanded,
   onToggleExpand,
 }: Omit<BalanceTableRowExpandableProps, "rowVariants">) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const go = useGo();
   const { tap } = useHaptics();
   const { expenses, isLoading } = useContributingExpenses(
@@ -319,6 +323,8 @@ export function BalanceTableRowExpandableMobile({
               properties: {
                 counterparty_id: balance.counterparty_id ?? undefined,
                 i_owe_them: balance.i_owe_them,
+                is_expanded: !isExpanded,
+                open_count: balance.transaction_count,
                 is_fully_settled: isFullySettled,
               },
             });
@@ -337,6 +343,8 @@ export function BalanceTableRowExpandableMobile({
               properties: {
                 counterparty_id: balance.counterparty_id ?? undefined,
                 i_owe_them: balance.i_owe_them,
+                is_expanded: !isExpanded,
+                open_count: balance.transaction_count,
                 is_fully_settled: isFullySettled,
               },
             });
@@ -400,16 +408,10 @@ export function BalanceTableRowExpandableMobile({
                     <>
                       <span aria-hidden="true"> · </span>
                       <span className="tabular-nums">
-                        {balance.transaction_count} {t("dashboard.expenses", "expenses")}
-                      </span>
-                    </>
-                  ) : null}
-                  {balance.last_transaction_date ? (
-                    <>
-                      <span aria-hidden="true"> · </span>
-                      <span>
-                        {t("dashboard.last", "Last")}:{" "}
-                        {formatShortDate(balance.last_transaction_date, i18n.language)}
+                        {t("dashboard.unpaidCount", {
+                          defaultValue: "{{count}} unpaid",
+                          count: balance.transaction_count,
+                        })}
                       </span>
                     </>
                   ) : null}

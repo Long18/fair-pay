@@ -5,6 +5,8 @@ import type { AllowedTrackingEventName } from "./allowed-events";
 export type JourneyEventName = AllowedTrackingEventName;
 
 export interface TrackEventInput {
+  /** Set when queued. The server stores each id once. */
+  event_id?: string;
   event_name: JourneyEventName;
   event_category: string;
   page_path: string;

@@ -4,6 +4,7 @@ import { gooeyToast as toast } from 'goey-toast';
 import { useTranslation } from 'react-i18next';
 import { dispatchSettlementEvent, trackSettlementCompleted } from '@/lib/settlement-events';
 import { useUndoManager } from '@/contexts/undo-manager';
+import { trackEvent } from '@/lib/analytics/track';
 
 /** Admin settles for others: closes the given shares and tells the people involved once. */
 export function useSettleSplits() {
@@ -47,6 +48,12 @@ export function useSettleSplits() {
               p_settlement_id: data.settlement_id,
             });
             if (undoError) throw new Error(undoError.message);
+            trackEvent({
+              eventName: 'settlement_undone',
+              flowName: 'settlement',
+              stepName: 'undone',
+              properties: { split_count: splitIds.length, settlement_type: 'batch_splits' },
+            });
             dispatchSettlementEvent();
             onSettledRef.current?.();
           },
@@ -55,6 +62,13 @@ export function useSettleSplits() {
         return { success: true, data };
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Unknown error';
+        trackEvent({
+          eventName: 'payment_record_failed',
+          flowName: 'settlement',
+          stepName: 'failed',
+          resultStatus: 'failed',
+          properties: { settlement_type: 'batch_splits', reason: message.slice(0, 120) },
+        });
         toast.error(t('debts.settleError', 'Failed to settle expenses: {{message}}', { message }));
         return { success: false };
       } finally {

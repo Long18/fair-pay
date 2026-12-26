@@ -134,6 +134,9 @@
     "accountDeactivated": "Tài khoản này đã bị vô hiệu hóa. Liên hệ quản trị viên nếu bạn cần truy cập lại."
   },
   "dashboard": {
+    "unpaidWithUser": "{{count}} khoản chưa trả",
+    "unpaidCount": "{{count}} khoản",
+    "viewAllUnpaid": "Xem cả {{count}} khoản chưa trả",
     "title": "Trang chủ",
     "welcome": "Chào mừng đến với FairPay",
     "welcomeBack": "Chào mừng trở lại",
@@ -202,7 +205,7 @@
     "newGroup": "Nhóm mới",
     "whoOwesWhom": "Ai nợ ai",
     "youOweUser": "Bạn nợ",
-    "userOwesYou": "nợ bạn",
+    "userOwesYou": "Nợ bạn",
     "by": "bởi",
     "tapToSettleUp": "Nhấn để thanh toán",
     "viewMore": "Xem thêm {{count}} nữa",
@@ -1538,6 +1541,8 @@
     "use": "Dùng"
   },
   "notifications": {
+    "systemActor": "FairPay",
+    "justNow": "Vừa xong",
     "title": "Thông báo",
     "markAllRead": "Đánh dấu tất cả đã đọc",
     "noNotifications": "Không có thông báo",
@@ -1754,6 +1759,8 @@
     "viewDebt": "Xem công nợ"
   },
   "debts": {
+    "expenseTotal": "tổng {{amount}}",
+    "partlyPaid": "đã trả {{amount}}",
     "minimizeTransfers": "Tối giản chuyển khoản",
     "minimizeTransfersTitle": "Tối giản chuyển khoản",
     "minimizeTransfersDescription": "Thanh toán nợ nhiều người với ít giao dịch hơn. Tổng số tiền không đổi.",
@@ -1773,7 +1780,7 @@
     "deleteError": "Chưa xoá được khoản chi",
     "deleteSuccess": "Đã xoá {{count}} khoản chi",
     "filterAll": "Tất cả",
-    "filterOpen": "Mở",
+    "filterOpen": "Chưa trả",
     "filterSettled": "Đã trả",
     "heroTheyOwe": "{{name}} nợ bạn",
     "heroYouOwe": "Bạn nợ {{name}}",

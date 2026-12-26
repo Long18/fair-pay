@@ -1,14 +1,32 @@
-import { memo, useEffect } from "react";
+import { memo, useEffect, useRef } from "react";
 import { useGetIdentity } from "@refinedev/core";
-import { useLocation } from "react-router";
+import { useLocation, useNavigationType } from "react-router";
 import { useConsent } from "@/hooks/use-consent";
 import type { Profile } from "@/modules/profile/types";
 import { journeyTracking } from "./manager";
+import { getPageSource } from "./page-source";
+import { startPageTime } from "./page-time";
 
 export const JourneyTrackingBridge = memo(() => {
   const location = useLocation();
+  const navigationType = useNavigationType();
+  const isBackRef = useRef(false);
   const { data: identity } = useGetIdentity<Profile>();
   const { isExperienceAllowed } = useConsent();
+  const pageTimeRef = useRef<ReturnType<typeof startPageTime> | null>(null);
+
+  useEffect(() => {
+    isBackRef.current = navigationType === "POP";
+  }, [navigationType, location.key]);
+
+  useEffect(() => {
+    const pageTime = startPageTime();
+    pageTimeRef.current = pageTime;
+    return () => {
+      pageTime.stop();
+      pageTimeRef.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     if (isExperienceAllowed) journeyTracking.init();
@@ -22,7 +40,13 @@ export const JourneyTrackingBridge = memo(() => {
   }, [identity?.id, isExperienceAllowed]);
 
   useEffect(() => {
-    journeyTracking.pageView(`${location.pathname}${location.search}`, document.title);
+    // POP is the back and forward buttons, and also the very first page
+    const source = getPageSource();
+    pageTimeRef.current?.setPath(location.pathname);
+    journeyTracking.pageView(`${location.pathname}${location.search}`, {
+      source,
+      is_back: source !== "direct" && isBackRef.current,
+    });
   }, [location.pathname, location.search, isExperienceAllowed]);
 
   return null;

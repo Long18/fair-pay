@@ -537,6 +537,7 @@ export const GroupShow = () => {
               balances.length > 1 && expenses.length > 0
                 ? () => {
                     tap();
+                    track({ eventName: "modal_opened", groupId: id, properties: { modal: "group_table" } });
                     setTableOpen(true);
                     setTableOpened(true);
                   }

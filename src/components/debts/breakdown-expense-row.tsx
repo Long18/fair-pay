@@ -1,8 +1,9 @@
-import { useMemo } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Checkbox } from "@/components/ui/checkbox";
 import { formatCurrency } from "@/lib/locale-utils";
+import { trackEvent } from "@/lib/analytics/track";
+import { formatCompactAmount, formatExpenseDay } from "@/lib/debt-row-format";
 import { cn } from "@/lib/utils";
 
 export interface BreakdownExpenseRowProps {
@@ -15,6 +16,8 @@ export interface BreakdownExpenseRowProps {
   groupName?: string | null;
   category?: string | null;
   myShare: number;
+  /** Already paid part of a partly paid share. */
+  settledAmount?: number;
   direction: "i_owe" | "they_owe";
   paidByName: string;
   status: "paid" | "unpaid" | "partial";
@@ -37,13 +40,16 @@ export function BreakdownExpenseRow({
   id,
   splitId,
   description,
+  amount,
   currency,
   expenseDate,
   groupName,
   category,
   myShare,
+  settledAmount = 0,
   direction,
   paidByName,
+  status,
   isSettled,
   settledAt,
   isSelected,
@@ -51,35 +57,22 @@ export function BreakdownExpenseRow({
   onSelectChange,
 }: BreakdownExpenseRowProps) {
   const { t, i18n } = useTranslation();
+  const { pathname } = useLocation();
 
   const expenseUrl = `/expenses/show/${id}`;
   const signedAmount = direction === "i_owe" ? -myShare : myShare;
 
-  const dateFormatter = useMemo(
-    () =>
-      new Intl.DateTimeFormat(i18n.language, {
-        month: "short",
-        day: "numeric",
-      }),
-    [i18n.language]
-  );
-
-  const formatDate = (value: string) => {
-    try {
-      return dateFormatter.format(new Date(value));
-    } catch {
-      return value;
-    }
-  };
-
   const contextParts = [
-    formatDate(expenseDate),
+    formatExpenseDay(expenseDate, i18n.language),
+    t("debts.expenseTotal", "total {{amount}}", {
+      amount: formatCompactAmount(amount, currency),
+    }),
     t("debts.paidByContext", "{{name}} paid", { name: paidByName }),
   ];
 
   if (isSettled && settledAt) {
     contextParts.push(
-      t("debts.settledOn", "Settled {{date}}", { date: formatDate(settledAt) })
+      t("debts.settledOn", "Settled {{date}}", { date: formatExpenseDay(settledAt, i18n.language) })
     );
   } else if (groupName) {
     contextParts.push(groupName);
@@ -90,6 +83,16 @@ export function BreakdownExpenseRow({
   const rowBody = (
     <Link
       to={expenseUrl}
+      onClick={() =>
+        trackEvent({
+          eventName: "debt_expense_clicked",
+          expenseId: id,
+          flowName: "debt-view",
+          stepName: "expense",
+          properties: { source: "breakdown", direction, is_settled: isSettled },
+        })
+      }
+      state={{ from: pathname }}
       className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-start gap-3"
     >
       <div className="min-w-0">
@@ -118,6 +121,13 @@ export function BreakdownExpenseRow({
         >
           {formatSignedCurrency(signedAmount, currency)}
         </p>
+        {status === "partial" ? (
+          <p className="text-[11px] tabular-nums text-muted-foreground">
+            {t("debts.partlyPaid", "{{amount}} paid", {
+              amount: formatCompactAmount(settledAmount, currency),
+            })}
+          </p>
+        ) : null}
       </div>
     </Link>
   );

@@ -33,6 +33,7 @@ import {
 import { useHaptics } from "@/hooks/use-haptics";
 import { useContributingExpenses } from "@/hooks/use-contributing-expenses";
 import { onButtonKeyDown } from "@/lib/a11y-keyboard";
+import { trackEvent } from "@/lib/analytics/track";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { formatCurrency } from "@/lib/locale-utils";
@@ -167,6 +168,13 @@ function HistoryArchivePreview({
             className="grid w-full gap-2 px-3 py-2.5 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:grid-cols-[minmax(0,1fr)_auto]"
             onClick={() => {
               tap();
+              trackEvent({
+                eventName: "debt_expense_clicked",
+                expenseId: expense.expense_id,
+                flowName: "debt-view",
+                stepName: "expense",
+                properties: { source: "history" },
+              });
               go({ to: `/expenses/show/${expense.expense_id}` });
             }}
           >

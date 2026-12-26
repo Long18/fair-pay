@@ -49,7 +49,7 @@ export function BalanceTotalsStrip({
     {
       key: "net",
       label: t("dashboard.netBalance", "Net balance"),
-      value: `${totals.net >= 0 ? "+" : ""}${formatCurrency(totals.net, totals.currency)}`,
+      value: `${totals.net > 0 ? "+" : totals.net < 0 ? "-" : ""}${formatCurrency(totals.net, totals.currency)}`,
       icon: ScaleIcon,
       tone:
         totals.net > 0
@@ -64,6 +64,12 @@ export function BalanceTotalsStrip({
   const expandRows = useMemo((): readonly DashboardMetricExpandRow[] | undefined => {
     if (!summaryContext) return undefined;
     const rows: DashboardMetricExpandRow[] = [
+      {
+        key: "net",
+        label: t("dashboard.netBalance", "Net balance"),
+        value: `${totals.net > 0 ? "+" : totals.net < 0 ? "-" : ""}${formatCurrency(totals.net, totals.currency)}`,
+        tone: totals.net > 0 ? "text-semantic-positive" : totals.net < 0 ? "text-semantic-negative" : undefined,
+      },
       {
         key: "people",
         label: t("dashboard.balancesExpand.people", "People in balances"),

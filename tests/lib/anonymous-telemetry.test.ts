@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetConsentCacheForTests, writeConsentState } from "@/lib/analytics/consent-gate";
 
 vi.mock("@/utility/supabaseClient", () => ({
@@ -17,13 +17,18 @@ describe("anonymous telemetry", () => {
     sessionStorage.clear();
     resetConsentCacheForTests();
     writeConsentState({ preferences: true, experience: false, marketing: false });
+    vi.stubEnv("VITE_SUPABASE_URL", "https://example.supabase.co");
     global.fetch = vi.fn().mockResolvedValue({ ok: true });
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it("sends pseudonymous page_view when experience consent is off", async () => {
     const { anonymousTelemetry } = await import("@/lib/analytics/anonymous-telemetry");
     anonymousTelemetry.init();
-    anonymousTelemetry.pageView("/dashboard", "Dashboard");
+    anonymousTelemetry.pageView("/dashboard");
 
     await new Promise((resolve) => setTimeout(resolve, 2100));
 

@@ -50,10 +50,6 @@ function formatSignedCurrency(amount: number, currency: string) {
   return `${sign}${formatCurrency(Math.abs(amount), currency)}`;
 }
 
-function getFirstName(name: string) {
-  return name.trim().split(/\s+/)[0] || name;
-}
-
 function getInitials(name: string) {
   return name
     .split(" ")
@@ -88,10 +84,9 @@ export function DebtBreakdownHeader({
   const go = useGo();
   const { tap } = useHaptics();
   const { data: identity } = useGetIdentity<Profile>();
-  const firstName = getFirstName(counterpartyName);
   const relationshipLabel = iOweThem
-    ? t("debts.heroYouOwe", "You owe {{name}}", { name: firstName })
-    : t("debts.heroTheyOwe", "{{name}} owes you", { name: firstName });
+    ? t("debts.heroYouOwe", "You owe {{name}}", { name: counterpartyName })
+    : t("debts.heroTheyOwe", "{{name}} owes you", { name: counterpartyName });
 
   const payeeId = paymentPayeeId ?? counterpartyId;
   const payeeName = paymentPayeeName ?? counterpartyName;

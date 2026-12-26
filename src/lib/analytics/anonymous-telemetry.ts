@@ -7,15 +7,14 @@
 import { isExperienceConsentGiven } from "@/lib/analytics/consent-gate";
 import { currentBuildInfo } from "@/lib/build-info";
 import { isAllowedTrackingEventName } from "@/lib/journey-tracking/allowed-events";
-import { sendTrackingEventsWithSplitRetry } from "@/lib/journey-tracking/flush";
+import { getDisplayMode, IdleClock } from "@/lib/journey-tracking/activity";
+import { TrackingDelivery } from "@/lib/journey-tracking/delivery";
 import type { TrackEventInput, TrackingRequestPayload, TrackingSessionPayload } from "@/lib/journey-tracking/types";
 import { sanitizeTrackingPath, sanitizeTrackingReferrer } from "@/lib/journey-tracking/url";
 import { pseudonymousSubjectKey } from "@/lib/analytics/pseudonym";
 import { supabaseClient } from "@/utility/supabaseClient";
 
 const SESSION_STORAGE_KEY = "fairpay.anon.telemetry.session";
-const MAX_QUEUE = 40;
-const FLUSH_BATCH = 15;
 const FLUSH_DELAY_MS = 2000;
 const PAGE_DEDUP_MS = 750;
 
@@ -31,6 +30,7 @@ const BLOCKED_PROPERTY_KEYS = new Set([
   "content",
   "description",
   "token",
+  "amount",
 ]);
 
 function sessionId(): string {
@@ -48,31 +48,56 @@ function deviceType(userAgent?: string | null): string | null {
 
 class AnonymousTelemetryManager {
   private active = false;
-  private queue: TrackEventInput[] = [];
   private session: TrackingSessionPayload | null = null;
-  private flushTimer: number | null = null;
-  private isFlushing = false;
   private accessToken: string | null = null;
   private currentUserId: string | null = null;
   private subjectKey: string | null = null;
   private lastPageView: { path: string; at: number } | null = null;
+  private currentPath: string | null = null;
+  private idleClock = new IdleClock();
+  private unsubscribeAuth: (() => void) | null = null;
+  private delivery = new TrackingDelivery({
+    delayMs: FLUSH_DELAY_MS,
+    buildPayload: (events) => this.buildPayload(events),
+    prepare: () => this.refreshAccessToken(),
+  });
 
   init() {
     if (this.active || typeof window === "undefined" || isExperienceConsentGiven()) return;
 
-    const startedAt = new Date().toISOString();
+    this.startSession();
+    this.active = true;
+
+    supabaseClient.auth.getSession().then(({ data }) => {
+      this.accessToken = data.session?.access_token ?? null;
+      if (data.session?.user?.id) void this.identify(data.session.user.id);
+    }).catch(() => {});
+
+    const { data: authListener } = supabaseClient.auth.onAuthStateChange((_event, session) => {
+      this.accessToken = session?.access_token ?? null;
+      if (session?.user?.id) void this.identify(session.user.id);
+      else this.clearUser();
+    });
+    this.unsubscribeAuth = () => authListener.subscription.unsubscribe();
+
+    document.addEventListener("visibilitychange", this.handleVisibility);
+    window.addEventListener("pagehide", this.handlePageHide);
+
+    this.idleClock.touch();
+    this.trackSessionStart("opened");
+  }
+
+  private startSession() {
     const landingPath = sanitizeTrackingPath(window.location.href, window.location.origin);
-    const landingReferrer = sanitizeTrackingReferrer(document.referrer);
-    const entryLink = landingPath;
     const id = sessionId();
 
     this.session = {
       id,
       anonymous_id: id,
-      started_at: startedAt,
+      started_at: new Date().toISOString(),
       landing_path: landingPath,
-      landing_referrer: landingReferrer,
-      entry_link: entryLink,
+      landing_referrer: sanitizeTrackingReferrer(document.referrer),
+      entry_link: landingPath,
       locale: navigator.language ?? null,
       device_type: deviceType(navigator.userAgent),
     };
@@ -82,38 +107,37 @@ class AnonymousTelemetryManager {
     } catch {
       // sessionStorage may be unavailable
     }
+  }
 
-    this.active = true;
-
-    supabaseClient.auth.getSession().then(({ data }) => {
-      this.accessToken = data.session?.access_token ?? null;
-      if (data.session?.user?.id) void this.identify(data.session.user.id);
-    }).catch(() => {});
-
-    supabaseClient.auth.onAuthStateChange((_event, session) => {
-      this.accessToken = session?.access_token ?? null;
-      if (session?.user?.id) void this.identify(session.user.id);
-      else this.clearUser();
-    });
-
-    document.addEventListener("visibilitychange", this.handleVisibility);
-    window.addEventListener("pagehide", this.handlePageHide);
-
+  private trackSessionStart(reason: "opened" | "resumed") {
     this.trackEvent({
       event_name: "session_started",
       event_category: "session",
-      page_path: landingPath,
+      page_path: window.location.href,
       flow_name: "session",
       step_name: "start",
-      properties: { privacy_tier: "pseudonymous" },
+      properties: { start_reason: reason, display_mode: getDisplayMode() },
     });
   }
 
+  /** The app stayed open and the person came back later: that is a new visit. */
+  private resumeIfIdle() {
+    if (!this.idleClock.touch()) return;
+    this.delivery.flushOnLeave();
+    this.startSession();
+    this.trackSessionStart("resumed");
+    this.lastPageView = null;
+    this.pageView(window.location.href);
+  }
+
   stop() {
-    if (!this.active && this.queue.length === 0) return;
-    void this.flush({ preferBeacon: true });
+    if (!this.active) return;
+    this.delivery.flushOnLeave();
+    this.delivery.clear();
+    this.unsubscribeAuth?.();
+    this.unsubscribeAuth = null;
     this.active = false;
-    this.queue = [];
+    this.currentPath = null;
     this.session = null;
     this.currentUserId = null;
     this.subjectKey = null;
@@ -122,10 +146,6 @@ class AnonymousTelemetryManager {
     if (typeof window !== "undefined") {
       document.removeEventListener("visibilitychange", this.handleVisibility);
       window.removeEventListener("pagehide", this.handlePageHide);
-      if (this.flushTimer !== null) {
-        window.clearTimeout(this.flushTimer);
-        this.flushTimer = null;
-      }
       try {
         window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
       } catch {
@@ -138,16 +158,20 @@ class AnonymousTelemetryManager {
     if (!this.active || isExperienceConsentGiven()) return;
     this.currentUserId = userId;
     this.subjectKey = await pseudonymousSubjectKey(userId);
-    void this.flush({ preferBeacon: false });
+    void this.delivery.flush();
   }
 
   clearUser() {
+    // Still signed in here: what is queued belongs to the user who is leaving.
+    const hadUser = this.currentUserId !== null;
+    if (hadUser) this.delivery.flushOnLeave();
     this.currentUserId = null;
     this.subjectKey = null;
     this.accessToken = null;
+    if (hadUser && this.active) this.startSession();
   }
 
-  pageView(path: string, title?: string) {
+  pageView(path: string, properties?: Record<string, unknown>) {
     if (!this.active || isExperienceConsentGiven()) return;
 
     const normalizedPath = sanitizeTrackingPath(path, window.location.origin);
@@ -164,12 +188,10 @@ class AnonymousTelemetryManager {
       event_name: "page_view",
       event_category: "navigation",
       page_path: normalizedPath,
-      properties: {
-        page_title: title,
-        privacy_tier: "pseudonymous",
-      },
+      properties,
     });
     this.lastPageView = { path: normalizedPath, at: now };
+    this.currentPath = normalizedPath;
   }
 
   trackEvent(input: TrackEventInput) {
@@ -184,11 +206,14 @@ class AnonymousTelemetryManager {
 
     if (!this.active) this.init();
     if (!this.active || !this.session) return;
+    // Leaving a page is not coming back to it
+    if (input.event_name !== "page_engaged") this.resumeIfIdle();
 
     const pagePath = sanitizeTrackingPath(input.page_path, window.location.origin);
     const event: TrackEventInput = {
       ...input,
       page_path: pagePath,
+      referrer_path: input.referrer_path ?? this.currentPath,
       properties: this.sanitizeProperties({
         privacy_tier: "pseudonymous",
         ...(input.properties ?? {}),
@@ -201,18 +226,7 @@ class AnonymousTelemetryManager {
       occurred_at: input.occurred_at ?? new Date().toISOString(),
     };
 
-    this.queue.push(event);
-    if (this.queue.length > MAX_QUEUE) this.queue = this.queue.slice(-MAX_QUEUE);
-
-    if (this.queue.length >= FLUSH_BATCH) {
-      void this.flush({ preferBeacon: false });
-      return;
-    }
-
-    if (this.flushTimer !== null) window.clearTimeout(this.flushTimer);
-    this.flushTimer = window.setTimeout(() => {
-      void this.flush({ preferBeacon: false });
-    }, FLUSH_DELAY_MS);
+    this.delivery.enqueue(event);
   }
 
   private sanitizeProperties(input?: Record<string, unknown>): Record<string, unknown> | undefined {
@@ -226,76 +240,29 @@ class AnonymousTelemetryManager {
     return Object.keys(out).length > 0 ? out : undefined;
   }
 
-  async flush(options: { preferBeacon: boolean }) {
-    if (this.isFlushing || !this.session || this.queue.length === 0 || isExperienceConsentGiven()) {
-      return;
-    }
-
-    if (this.flushTimer !== null) {
-      window.clearTimeout(this.flushTimer);
-      this.flushTimer = null;
-    }
-
-    this.isFlushing = true;
-    const events = this.queue.splice(0, FLUSH_BATCH);
-    const payload: TrackingRequestPayload = {
+  private buildPayload(events: TrackEventInput[]): TrackingRequestPayload | null {
+    if (!this.session) return null;
+    return {
       session: this.session,
       events,
       access_token: this.accessToken,
       attribution: { first_touch: null, last_touch: null },
     };
-
-    try {
-      if (options.preferBeacon && this.tryBeacon(payload)) return;
-
-      const { dropped } = await sendTrackingEventsWithSplitRetry(events, (batch) =>
-        this.sendFetch({ ...payload, events: batch }),
-      );
-      if (dropped.length > 0 && import.meta.env.DEV) {
-        console.warn("[AnonymousTelemetry] Dropped events", dropped.map((e) => e.event_name));
-      }
-    } catch (error) {
-      if (import.meta.env.DEV) console.warn("[AnonymousTelemetry] Flush failed", error);
-    } finally {
-      this.isFlushing = false;
-    }
   }
 
-  private tryBeacon(payload: TrackingRequestPayload): boolean {
-    if (typeof navigator === "undefined" || typeof navigator.sendBeacon !== "function") return false;
-    const endpoint = this.endpoint();
-    const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
-    return navigator.sendBeacon(endpoint, blob);
-  }
-
-  private async sendFetch(payload: TrackingRequestPayload) {
-    const headers: Record<string, string> = { "Content-Type": "application/json" };
-    if (import.meta.env.VITE_SUPABASE_ANON_KEY) {
-      headers.apikey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-    }
-    if (this.accessToken) headers.Authorization = `Bearer ${this.accessToken}`;
-
-    const response = await fetch(this.endpoint(), {
-      method: "POST",
-      headers,
-      body: JSON.stringify(payload),
-      keepalive: true,
-    });
-    if (!response.ok) throw new Error(`Anonymous telemetry flush failed: ${response.status}`);
-  }
-
-  private endpoint() {
-    const base = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.replace(/\/$/, "");
-    if (!base) throw new Error("Missing VITE_SUPABASE_URL");
-    return `${base}/functions/v1/track-client-event`;
+  /** getSession renews an expired sign-in, so a visit after a long break keeps its owner. */
+  private async refreshAccessToken() {
+    const { data } = await supabaseClient.auth.getSession().catch(() => ({ data: { session: null } }));
+    if (data.session) this.accessToken = data.session.access_token;
   }
 
   private handleVisibility = () => {
-    if (document.visibilityState === "hidden") void this.flush({ preferBeacon: true });
+    if (document.visibilityState === "hidden") this.delivery.flushOnLeave();
+    else this.resumeIfIdle();
   };
 
   private handlePageHide = () => {
-    void this.flush({ preferBeacon: true });
+    this.delivery.flushOnLeave();
   };
 }
 

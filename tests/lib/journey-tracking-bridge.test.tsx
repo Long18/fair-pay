@@ -48,33 +48,27 @@ describe("JourneyTrackingBridge", () => {
 
   it("initializes tracking, identifies the user, and emits page views on route changes", async () => {
     writeConsentState({ preferences: true, experience: true, marketing: true });
-    document.title = "Dashboard";
 
     const router = renderBridge("/dashboard?tab=groups");
 
     expect(trackingSpy.init.mock.calls.length).toBeGreaterThanOrEqual(1);
     expect(trackingSpy.identify).toHaveBeenCalledWith("user-123");
-    expect(trackingSpy.pageView).toHaveBeenCalledWith("/dashboard?tab=groups", "Dashboard");
-
-    document.title = "Create Group";
+    expect(trackingSpy.pageView).toHaveBeenCalledWith("/dashboard?tab=groups", expect.any(Object));
     await act(async () => {
       await router.navigate("/groups/create?utm_source=invite");
     });
 
     expect(trackingSpy.pageView).toHaveBeenLastCalledWith(
-      "/groups/create?utm_source=invite",
-      "Create Group",
-    );
+      "/groups/create?utm_source=invite", expect.any(Object));
   });
 
   it("stays silent until experience consent is granted", () => {
-    document.title = "Dashboard";
     renderBridge("/dashboard");
 
     expect(trackingSpy.stop).toHaveBeenCalledTimes(1);
     expect(trackingSpy.init).not.toHaveBeenCalled();
     expect(trackingSpy.identify).not.toHaveBeenCalled();
-    expect(trackingSpy.pageView).toHaveBeenCalledWith("/dashboard", "Dashboard");
+    expect(trackingSpy.pageView).toHaveBeenCalledWith("/dashboard", expect.any(Object));
 
     act(() => {
       writeConsentState({ preferences: true, experience: true, marketing: false });
@@ -82,7 +76,7 @@ describe("JourneyTrackingBridge", () => {
 
     expect(trackingSpy.init.mock.calls.length).toBeGreaterThanOrEqual(1);
     expect(trackingSpy.identify).toHaveBeenCalledWith("user-123");
-    expect(trackingSpy.pageView).toHaveBeenCalledWith("/dashboard", "Dashboard");
+    expect(trackingSpy.pageView).toHaveBeenCalledWith("/dashboard", expect.any(Object));
     expect(trackingSpy.stop).toHaveBeenCalledTimes(1);
   });
 

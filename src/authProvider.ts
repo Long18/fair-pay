@@ -81,11 +81,7 @@ const authProvider: AuthProvider = {
 
                 if (isAnalyticsConsentGiven()) {
                     AuthTracker.login('email');
-                    analyticsManager.setUser(data.user.id, {
-                        email: data.user.email,
-                        name: profile?.full_name || data.user.email?.split("@")[0] || 'User',
-                        createdAt: data.user.created_at,
-                    });
+                    analyticsManager.setUser(data.user.id);
                 }
                 return {
                     success: true,
@@ -172,11 +168,7 @@ const authProvider: AuthProvider = {
 
                     if (isAnalyticsConsentGiven()) {
                         AuthTracker.register('email');
-                        analyticsManager.setUser(data.user.id, {
-                            email: data.user.email,
-                            name: profile?.full_name || data.user.email?.split("@")[0] || 'User',
-                            createdAt: data.user.created_at,
-                        });
+                        analyticsManager.setUser(data.user.id);
                     }
                 }
                 return {
@@ -384,10 +376,7 @@ const authProvider: AuthProvider = {
 
             journeyTracking.identify(authData.user.id);
             if (isAnalyticsConsentGiven()) {
-                analyticsManager.setUser(authData.user.id, {
-                    email: authData.user.email,
-                    name: fallbackName,
-                });
+                analyticsManager.setUser(authData.user.id);
             }
 
             return {
@@ -400,10 +389,7 @@ const authProvider: AuthProvider = {
 
         journeyTracking.identify(profile.id);
         if (isAnalyticsConsentGiven()) {
-            analyticsManager.setUser(profile.id, {
-                email: profile.email,
-                name: profile.full_name,
-            });
+            analyticsManager.setUser(profile.id);
         }
 
         // Return full profile data

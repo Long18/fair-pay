@@ -34,11 +34,14 @@ import { useDebtPaymentPayee } from "@/hooks/payment/use-debt-payment-payee";
 import { useDeleteSplits } from "@/hooks/use-delete-splits";
 import { useContributingExpenses } from "@/hooks/use-contributing-expenses";
 import { useHaptics } from "@/hooks/use-haptics";
+import { useTrackOnce } from "@/hooks/use-track-once";
 import { useDebtReminder } from "@/hooks/balance/use-debt-reminder";
 import { useReportDebtPaid } from "@/hooks/balance/use-report-debt-paid";
 import { useSettleSplits } from "@/hooks/balance/use-settle-splits";
 import { formatCurrency } from "@/lib/locale-utils";
+import { trackEvent } from "@/lib/analytics/track";
 import { journeyTracking } from "@/lib/journey-tracking";
+import { getPageSource } from "@/lib/journey-tracking/page-source";
 import { isAdmin } from "@/lib/rbac";
 import { Profile } from "@/modules/profile/types";
 import { useTranslation } from "react-i18next";
@@ -74,12 +77,11 @@ export const PersonDebtBreakdown = () => {
       page_path: window.location.pathname,
       flow_name: "debt-settle",
       step_name: "detail",
-      properties: { counterparty_user_id: userId },
+      properties: { counterparty_user_id: userId, source: getPageSource() },
     });
   }, [userId]);
 
   const { data: identity } = useGetIdentity<Profile>();
-  const myName = identity?.full_name || t("debts.you", "You");
 
   const { query: counterpartyQuery } = useOne<Profile>({
     resource: "profiles",
@@ -92,6 +94,7 @@ export const PersonDebtBreakdown = () => {
   const {
     expenses,
     isLoading: isLoadingExpenses,
+    error: expensesError,
     refetch,
   } = useContributingExpenses(userId!);
 
@@ -355,6 +358,45 @@ export const PersonDebtBreakdown = () => {
 
   const hasSelection = selectedSplitIds.size > 0;
   const isLoading = isLoadingProfile || isLoadingExpenses || isLoadingSummary;
+
+  useTrackOnce({
+    subject: identity?.id && userId,
+    ready: !isLoading,
+    build: (loadMs) => {
+      if (expensesError || !counterparty?.data || !summary) {
+        return {
+          eventName: "data_load_failed",
+          flowName: "debt-view",
+          stepName: "detail",
+          properties: { resource: "debt_detail", load_ms: loadMs },
+        };
+      }
+      return {
+        eventName: "debt_detail_viewed",
+        counterpartyUserId: userId,
+        flowName: "debt-view",
+        stepName: "detail",
+        properties: {
+          direction: summary.net_amount === 0 ? "even" : summary.i_owe_them ? "i_owe" : "they_owe",
+          source: getPageSource(),
+          open_count: tabCounts.unsettled,
+          settled_count: tabCounts.settled,
+          load_ms: loadMs,
+        },
+      };
+    },
+  });
+
+  const handleTabChange = useCallback((tab: DebtFilterTab) => {
+    trackEvent({
+      eventName: "debt_filter_changed",
+      flowName: "debt-view",
+      stepName: "detail",
+      properties: { filter: tab },
+    });
+    setActiveTab(tab);
+  }, []);
+
   const shareVersionSource = useMemo(() => {
     const candidates = expenses.reduce<string[]>((acc, expense) => {
       if (expense.settled_at) acc.push(expense.settled_at);
@@ -431,7 +473,7 @@ export const PersonDebtBreakdown = () => {
         <div className="flex justify-center border-b border-border/60 px-3 py-2.5 sm:px-4">
           <DebtFilterTabs
             activeTab={activeTab}
-            onTabChange={setActiveTab}
+            onTabChange={handleTabChange}
             counts={tabCounts}
           />
         </div>
@@ -482,11 +524,12 @@ export const PersonDebtBreakdown = () => {
                       groupName={expense.group_name}
                       category={expense.category}
                       myShare={expense.my_share}
+                      settledAmount={expense.settled_amount}
                       direction={expense.direction}
                       paidByName={
                         expense.direction === "i_owe"
                           ? counterparty.data.full_name
-                          : myName
+                          : t("debts.you", "You")
                       }
                       status={expense.status}
                       isSettled={expense.is_settled}
@@ -508,11 +551,12 @@ export const PersonDebtBreakdown = () => {
                       groupName={expense.group_name}
                       category={expense.category}
                       myShare={expense.my_share}
+                      settledAmount={expense.settled_amount}
                       direction={expense.direction}
                       paidByName={
                         expense.direction === "i_owe"
                           ? counterparty.data.full_name
-                          : myName
+                          : t("debts.you", "You")
                       }
                       status={expense.status}
                       isSettled={expense.is_settled}

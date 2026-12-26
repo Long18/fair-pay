@@ -6,6 +6,7 @@ import {
   ChevronDownIcon,
 } from "@/components/ui/icons";
 import { formatCurrency } from "@/lib/locale-utils";
+import { trackEvent } from "@/lib/analytics/track";
 import { cn } from "@/lib/utils";
 
 interface ParticipantInfo {
@@ -40,10 +41,6 @@ function getInitials(name: string) {
     .slice(0, 2);
 }
 
-function getFirstName(name: string) {
-  return name.trim().split(/\s+/)[0] || name;
-}
-
 function ParticipantChipRow({
   participants,
   maxVisible = 3,
@@ -67,7 +64,7 @@ function ParticipantChipRow({
               {getInitials(participant.name)}
             </AvatarFallback>
           </Avatar>
-          <span>{getFirstName(participant.name)}</span>
+          <span>{participant.name}</span>
           <CheckCircle2Icon className="h-3 w-3 text-status-success" />
         </div>
       ))}
@@ -139,7 +136,15 @@ export function DebtMonthGroup({
         <div className="space-y-2 px-3 pb-3 sm:px-4">
           <button
             type="button"
-            onClick={() => setSettledExpanded((value) => !value)}
+            onClick={() => {
+              trackEvent({
+                eventName: "debt_settled_group_toggled",
+                flowName: "debt-view",
+                stepName: "detail",
+                properties: { is_expanded: !settledExpanded, settled_count: settledCount },
+              });
+              setSettledExpanded(!settledExpanded);
+            }}
             className="mt-2 w-full rounded-lg border border-border/60 bg-muted/25 px-3 py-2.5 text-left transition-colors hover:bg-muted/40 sm:px-4"
             aria-expanded={settledExpanded}
           >

@@ -4,13 +4,13 @@ import type {
     PaymentEvent,
     GroupEvent,
     FriendEvent,
-    DashboardEvent,
     SettingsEvent,
     ReportEvent,
     ErrorEvent,
     FeatureEvent,
 } from './types';
 import { analyticsManager } from './instance';
+import { trackEvent } from './track';
 
 export class AuthTracker {
     static login(method: 'email' | 'oauth' = 'email', provider?: 'google'): void {
@@ -128,35 +128,6 @@ export class PaymentTracker {
     }
 }
 
-export class DashboardTracker {
-    static featureUsed(feature: string): void {
-        const event: DashboardEvent = {
-            category: 'Dashboard',
-            action: 'feature_used',
-            feature,
-        };
-        analyticsManager.trackEvent(event);
-    }
-
-    static balanceChecked(data: { hasDebts: boolean; debtCount: number }): void {
-        const event: DashboardEvent = {
-            category: 'Dashboard',
-            action: 'balance_checked',
-            ...data,
-        };
-        analyticsManager.trackEvent(event);
-    }
-
-    static viewToggled(feature: string): void {
-        const event: DashboardEvent = {
-            category: 'Dashboard',
-            action: 'view_toggled',
-            feature,
-        };
-        analyticsManager.trackEvent(event);
-    }
-}
-
 export class ErrorTracker {
     static boundaryCaught(data: {
         errorName: string;
@@ -171,6 +142,8 @@ export class ErrorTracker {
             componentStack: data.componentStack?.substring(0, 100),
         };
         analyticsManager.trackEvent(event);
+        // The message stays out of the journey: it can quote what the person typed
+        trackEvent({ eventName: 'error_boundary_caught', errorCode: data.errorName });
     }
 
     static apiError(data: {

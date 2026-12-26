@@ -1,3 +1,4 @@
+import { trackEvent } from "@/lib/analytics/track";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabaseClient } from "@/utility/supabaseClient";
 import { gooeyToast as toast } from "goey-toast";
@@ -111,6 +112,13 @@ export const useSettleAllGroupDebts = () => {
         ),
         undoFn: async () => {
           await restoreSplits(data._before);
+          trackEvent({
+            eventName: "settlement_undone",
+            groupId: data.group_id,
+            flowName: "settlement",
+            stepName: "undone",
+            properties: { split_count: data.splits_settled, settlement_type: "group_settle_all" },
+          });
           dispatchSettlementEvent();
           queryClient.invalidateQueries({ queryKey: ["expenses"] });
           queryClient.invalidateQueries({ queryKey: ["balance"] });

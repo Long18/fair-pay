@@ -63,41 +63,31 @@ function useHoverCapable() {
 
 function pickNotchWings(items: readonly DashboardMetricItem[]) {
   const left = items.find((item) => item.key === "owe") ?? items[0];
-  const owed = items.find((item) => item.key === "owed");
-  const net =
-    items.find((item) => item.anchor) ??
-    items.find((item) => item.key === "net") ??
-    items[items.length - 1];
-  const netNeutral = net?.tone.includes("muted-foreground");
-  const right = netNeutral && owed ? owed : net;
+  const right = items.find((item) => item.key === "owed") ?? items[items.length - 1];
   return { left, right };
 }
 
 function NotchWing({
   item,
   isLoading,
-  showLabel,
   side,
 }: {
   item: DashboardMetricItem;
   isLoading?: boolean;
-  showLabel: boolean;
   side: "left" | "right";
 }) {
   return (
     <div
       className={cn(
-        "flex min-w-0 max-w-[5.5rem] items-center gap-1 py-2 sm:max-w-[6.25rem] sm:gap-1.5",
+        "flex min-w-0 items-center gap-1.5 py-1.5",
         side === "left" ? "pl-2.5 pr-1 sm:pl-3" : "pl-1 pr-2.5 sm:pr-3",
       )}
     >
       <item.icon className={cn("size-3.5 shrink-0", item.tone)} aria-hidden />
       <div className="min-w-0 flex-1">
-        {showLabel ? (
-          <p className="truncate text-[9px] font-medium text-muted-foreground dark:text-zinc-400 sm:text-[10px]">
-            {item.label}
-          </p>
-        ) : null}
+        <p className="truncate text-[9px] font-medium text-muted-foreground dark:text-zinc-400 sm:text-[10px]">
+          {item.label}
+        </p>
         <p
           className={cn(
             "truncate text-[11px] font-semibold tabular-nums sm:text-xs",
@@ -243,7 +233,6 @@ export function DashboardMetricsIsland({
       : 1;
 
   const { left: leftWing, right: rightWing } = pickNotchWings(items);
-  const showWingLabels = showPeek || isExpanded;
 
   if (isNotch) {
     return (
@@ -276,7 +265,7 @@ export function DashboardMetricsIsland({
                 ? undefined
                 : {
                     scale: restScale,
-                    maxWidth: isExpanded ? "28rem" : "14rem",
+                    maxWidth: isExpanded ? "28rem" : "22rem",
                     borderTopLeftRadius: notchRadius.tl,
                     borderTopRightRadius: notchRadius.tr,
                     borderBottomLeftRadius: notchRadius.bl,
@@ -288,7 +277,7 @@ export function DashboardMetricsIsland({
               ...(frameTransition as object),
             }}
             className={cn(
-              "w-auto max-w-[min(100%,14rem)] overflow-hidden rounded-[22px] outline-none",
+              "w-auto max-w-[min(100%,22rem)] overflow-hidden rounded-[22px] outline-none",
               "border border-border/50 bg-card text-foreground shadow-lg",
               "dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100",
               canExpand && "cursor-pointer",
@@ -304,7 +293,6 @@ export function DashboardMetricsIsland({
               <NotchWing
                 item={leftWing}
                 isLoading={isLoading}
-                showLabel={showWingLabels}
                 side="left"
               />
               <div
@@ -316,7 +304,6 @@ export function DashboardMetricsIsland({
               <NotchWing
                 item={rightWing}
                 isLoading={isLoading}
-                showLabel={showWingLabels}
                 side="right"
               />
             </div>

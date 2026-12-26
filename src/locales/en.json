@@ -134,6 +134,9 @@
     "accountDeactivated": "This account has been deactivated. Contact your administrator if you need access again."
   },
   "dashboard": {
+    "unpaidWithUser": "{{count}} unpaid",
+    "unpaidCount": "{{count}} unpaid",
+    "viewAllUnpaid": "View all {{count}} unpaid expenses",
     "title": "Dashboard",
     "welcome": "Welcome to FairPay",
     "welcomeBack": "Welcome back",
@@ -202,7 +205,7 @@
     "newGroup": "New Group",
     "whoOwesWhom": "Who Owes Whom",
     "youOweUser": "You owe",
-    "userOwesYou": "owes you",
+    "userOwesYou": "Owes you",
     "by": "by",
     "tapToSettleUp": "Tap to settle up",
     "viewMore": "View {{count}} more",
@@ -1540,6 +1543,8 @@
     "use": "Use"
   },
   "notifications": {
+    "systemActor": "FairPay",
+    "justNow": "Just now",
     "title": "Notifications",
     "markAllRead": "Mark All as Read",
     "noNotifications": "No notifications",
@@ -1756,6 +1761,8 @@
     "viewDebt": "View debt"
   },
   "debts": {
+    "expenseTotal": "total {{amount}}",
+    "partlyPaid": "{{amount}} paid",
     "minimizeTransfers": "Minimize transfers",
     "minimizeTransfersTitle": "Minimize transfers",
     "minimizeTransfersDescription": "Settle multi-party balances with fewer payments. Totals stay the same.",
@@ -1775,7 +1782,7 @@
     "deleteError": "Failed to delete expenses",
     "deleteSuccess": "{{count}} expense(s) deleted",
     "filterAll": "All",
-    "filterOpen": "Open",
+    "filterOpen": "Unpaid",
     "filterSettled": "Settled",
     "heroTheyOwe": "{{name}} owes you",
     "heroYouOwe": "You owe {{name}}",

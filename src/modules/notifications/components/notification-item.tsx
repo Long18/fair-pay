@@ -4,12 +4,14 @@ import { useHaptics } from "@/hooks/use-haptics";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { getInitials } from "@/components/user-display";
 import { Notification } from "../types";
-import { formatDistanceToNow } from "date-fns";
+import { useTranslation } from "react-i18next";
+import { formatNotificationTime } from "../utils/notification-time";
 import { getNotificationMeta } from "./notification-theme";
 import {
   navigateToNotificationTarget,
   resolveNotificationTarget,
 } from "../utils/notification-navigation";
+import { trackNotificationClick } from "../utils/track-notification-click";
 
 interface NotificationItemProps {
   notification: Notification;
@@ -26,16 +28,17 @@ export const NotificationItem = ({
   const { tap } = useHaptics();
   const meta = getNotificationMeta(notification.type);
   const Icon = meta.icon;
-  const timeAgo = formatDistanceToNow(new Date(notification.created_at), {
-    addSuffix: true,
-  });
+  const { t, i18n } = useTranslation();
+  const timeAgo = formatNotificationTime(notification.created_at, i18n.language);
+  const actorName = notification.actor_name || t("notifications.systemActor", "FairPay");
 
   const handleClick = () => {
     tap();
+    const target = resolveNotificationTarget(notification);
+    trackNotificationClick(notification, "panel", target);
     if (!notification.is_read) {
       onMarkAsRead(notification.id);
     }
-    const target = resolveNotificationTarget(notification);
     if (target) {
       navigateToNotificationTarget(go, target);
       onClose?.();
@@ -62,11 +65,11 @@ export const NotificationItem = ({
             {notification.actor_avatar ? (
               <AvatarImage
                 src={notification.actor_avatar}
-                alt={notification.actor_name || "User"}
+                alt={actorName}
               />
             ) : null}
             <AvatarFallback className="text-xs font-medium bg-muted">
-              {getInitials(notification.actor_name)}
+              {getInitials(actorName)}
             </AvatarFallback>
           </Avatar>
           {/* Small type icon badge at bottom-right of avatar */}
@@ -85,7 +88,7 @@ export const NotificationItem = ({
         {/* Content */}
         <div className="flex-1 min-w-0">
           <p className="text-sm text-foreground line-clamp-2 leading-snug">
-            <span className="font-semibold">{notification.actor_name || "Someone"}</span>
+            <span className="font-semibold">{actorName}</span>
             {" "}
             <span className="text-muted-foreground">{notification.message}</span>
           </p>

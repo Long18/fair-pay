@@ -13,9 +13,9 @@ import { PageContainer } from "@/components/ui/page-container";
 import { PageContent } from "@/components/ui/page-content";
 import { useAggregatedDebts } from "@/hooks/balance/use-aggregated-debts";
 import { useEnhancedActivity } from "@/hooks/use-enhanced-activity";
+import { useTrackOnce } from "@/hooks/use-track-once";
 import { usePersistedState } from "@/hooks/settings/use-persisted-state";
 import { useTranslation } from "react-i18next";
-import { DashboardTracker } from "@/lib/analytics/index";
 import { journeyTracking } from "@/lib/journey-tracking";
 import { CACHE_CONFIG } from "@/lib/cache-config";
 import { WalletIcon, ActivityIcon, HistoryIcon } from "@/components/ui/icons";
@@ -142,14 +142,31 @@ export const Dashboard = () => {
     return () => cancelAnimationFrame(id);
   }, [loading, activeTab, debtsLoading, activitiesLoading]);
 
-  useEffect(() => {
-    if (!debtsLoading && identity?.id && debts.length > 0) {
-      DashboardTracker.balanceChecked({
-        hasDebts: true,
-        debtCount: debts.length,
-      });
-    }
-  }, [debtsLoading, identity?.id, debts.length]);
+  // The hook reports "not loading" for a moment before the first request starts
+  const [debtsRequested, setDebtsRequested] = useState(false);
+  if (!debtsRequested && identity?.id && debtsLoading) setDebtsRequested(true);
+
+  useTrackOnce({
+    subject: identity?.id,
+    ready: debtsRequested && !debtsLoading && activeTab === "balances",
+    build: (loadMs) => {
+      if (debtsError) {
+        return {
+          eventName: "data_load_failed",
+          flowName: "debt-view",
+          stepName: "balance",
+          properties: { resource: "balances", load_ms: loadMs },
+        };
+      }
+      const oweCount = debts.filter((debt) => debt.i_owe_them).length;
+      return {
+        eventName: "balance_viewed",
+        flowName: "debt-view",
+        stepName: "balance",
+        properties: { owe_count: oweCount, owed_count: debts.length - oweCount, load_ms: loadMs },
+      };
+    },
+  });
 
   const isGuest = !identityLoading && !identity;
 
@@ -247,12 +264,6 @@ export const Dashboard = () => {
                       <TabsTrigger
                         key={tab.key}
                         value={tab.key}
-                        data-track-id={`nav:dashboard-tab:${tab.key}`}
-                        data-track-event="nav_click"
-                        data-track-type="tab"
-                        data-track-category="navigation"
-                        data-track-flow="dashboard"
-                        data-track-step={tab.key}
                         aria-label={tab.label}
                         className="min-h-9 gap-1 rounded-md px-1.5 text-[10px] focus-visible:ring-offset-0 sm:min-h-10 sm:gap-1.5 sm:px-2 sm:text-xs"
                       >

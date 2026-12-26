@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useGo } from "@refinedev/core";
 import { navigateToNotificationTarget } from "../utils/notification-navigation";
+import { trackNotificationClick } from "../utils/track-notification-click";
 import { cn } from "@/lib/utils";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import {
@@ -93,6 +94,7 @@ export function NotificationInAppPreviewHost() {
   }, [prependPreview]);
 
   const handleActivate = (preview: StackItem) => {
+    trackNotificationClick(preview.notification, "popup", preview.viewLink);
     if (preview.viewLink) {
       navigateToNotificationTarget(go, preview.viewLink);
     } else {

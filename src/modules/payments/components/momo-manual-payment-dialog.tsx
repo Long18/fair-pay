@@ -70,7 +70,7 @@ export function MomoManualPaymentDialog({
         page_path: typeof window !== 'undefined' ? window.location.pathname : '/',
         flow_name: 'payment',
         step_name: 'momo_manual_opened',
-        properties: { payee_id: payeeId, amount },
+        properties: { payee_id: payeeId },
       });
     }
     onOpenChange(next);

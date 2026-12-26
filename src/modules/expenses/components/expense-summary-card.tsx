@@ -392,7 +392,7 @@ export const ExpenseSummaryCard = memo(({
               </div>
             </div>
             <span className={cn("text-lg font-semibold tabular-nums", statusColors?.text)}>
-              {userPosition.netPosition >= 0 ? "+" : ""}
+              {userPosition.netPosition > 0 ? "+" : userPosition.netPosition < 0 ? "-" : ""}
               {formatCurrency(userPosition.netPosition, expense.currency)}
             </span>
           </div>

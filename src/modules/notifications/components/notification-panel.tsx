@@ -16,6 +16,8 @@ import {
 } from "@/components/ui/drawer";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useIsMobile } from "@/hooks/ui/use-mobile";
+import { trackEvent } from "@/lib/analytics/track";
+import { useTranslation } from "react-i18next";
 import { useNotifications } from "../hooks/use-notifications";
 import { NotificationItem } from "./notification-item";
 import { IndicatorBadge } from "@/components/ui/indicator-badge";
@@ -25,6 +27,7 @@ import { NOTIFICATION_PANEL_OPEN_EVENT } from "../utils/notification-panel-open"
 const BELL_LOOP_REPEAT_DELAY_S = 2.5;
 
 export const NotificationPanel = () => {
+  const { t } = useTranslation();
   const {
     notifications,
     unreadCount,
@@ -41,8 +44,16 @@ export const NotificationPanel = () => {
   const [countIncreased, setCountIncreased] = useState(false);
 
   const handleOpenChange = useCallback((next: boolean) => {
+    if (next) {
+      trackEvent({
+        eventName: "notification_panel_opened",
+        flowName: "notification",
+        stepName: "panel",
+        properties: { unread_count: unreadCount },
+      });
+    }
     setOpen(next);
-  }, []);
+  }, [unreadCount]);
 
   const bellAttentionLoop = unreadCount > 0 && !open && !reducedMotion;
 
@@ -85,7 +96,7 @@ export const NotificationPanel = () => {
       ripple={false}
       className="relative size-9 overflow-visible rounded-full hover:bg-accent"
       data-onboarding-target="notification-panel"
-      aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ""}`}
+      aria-label={`${t("notifications.title", "Notifications")}${unreadCount > 0 ? ` (${unreadCount})` : ""}`}
     >
       <motion.span
         className="inline-flex"
@@ -119,7 +130,7 @@ export const NotificationPanel = () => {
 
   const header = (
     <div className="flex items-center justify-between px-5 py-4 border-b border-border/40 flex-shrink-0">
-      <h3 className="text-lg font-bold text-foreground">Notifications</h3>
+      <h3 className="text-lg font-bold text-foreground">{t("notifications.title", "Notifications")}</h3>
       {unreadCount > 0 && (
         <Button
           variant="ghost"
@@ -131,7 +142,7 @@ export const NotificationPanel = () => {
             markAllAsRead();
           }}
         >
-          Mark all as read
+          {t("notifications.markAllRead", "Mark all as read")}
         </Button>
       )}
     </div>
@@ -155,10 +166,10 @@ export const NotificationPanel = () => {
         <BellIcon className="h-7 w-7 text-muted-foreground" />
       </div>
       <p className="text-sm font-medium text-foreground mb-1">
-        No notifications yet
+        {t("notifications.noNotifications", "No notifications yet")}
       </p>
       <p className="text-xs text-muted-foreground text-center">
-        You&apos;re all caught up!
+        {t("notifications.empty", "You're all caught up!")}
       </p>
     </div>
   ) : (
@@ -180,7 +191,7 @@ export const NotificationPanel = () => {
       <Drawer open={open} onOpenChange={handleOpenChange}>
         <DrawerTrigger asChild>{bellButton}</DrawerTrigger>
         <DrawerContent className="max-h-[85vh] flex flex-col">
-          <DrawerTitle className="sr-only">Notifications</DrawerTitle>
+          <DrawerTitle className="sr-only">{t("notifications.title", "Notifications")}</DrawerTitle>
           {header}
           <ScrollArea className="flex-1 h-0 min-h-0">
             {notificationList}

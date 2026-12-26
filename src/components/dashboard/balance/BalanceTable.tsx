@@ -26,6 +26,7 @@ import { useHaptics } from "@/hooks/use-haptics";
 import { useStaggerAnimation } from "@/hooks/ui/use-stagger-animation";
 import { DURATION_S, EASING } from "@/lib/motion";
 import { matchesSearchFields } from "@/lib/search-utils";
+import { trackEvent } from "@/lib/analytics/track";
 import { cn } from "@/lib/utils";
 import {
   BalanceTableRowExpandable,
@@ -159,6 +160,12 @@ export function BalanceTable({
   };
 
   const handleFilterChange = (value: BalanceFilter) => {
+    trackEvent({
+      eventName: "balance_filter_changed",
+      flowName: "debt-view",
+      stepName: "balance",
+      properties: { filter: value },
+    });
     setActiveFilter(value);
     setCurrentPage(1);
     setExpandedRows(new Set());
