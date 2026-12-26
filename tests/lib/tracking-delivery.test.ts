@@ -67,6 +67,24 @@ describe("TrackingDelivery", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("waits a minute when told it sends too much, then delivers everything", async () => {
+    fetchMock.mockResolvedValue({ ok: false, status: 429 });
+    delivery.enqueue(event("nav_click", "0"));
+    await vi.advanceTimersByTimeAsync(1000);
+    // New events during the wait must not knock on the door again
+    for (let i = 1; i < 45; i += 1) delivery.enqueue(event("nav_click", String(i)));
+    await vi.advanceTimersByTimeAsync(58_000);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    // Refused more often than a broken connection may fail
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    fetchMock.mockClear();
+    fetchMock.mockResolvedValue({ ok: true, status: 200 });
+    await vi.advanceTimersByTimeAsync(61_000);
+    const keys = fetchMock.mock.calls.flatMap(sentEvents).map((sent) => sent.target_key);
+    expect(keys).toEqual(Array.from({ length: 45 }, (_, i) => String(i)));
+  });
+
   it("stops after four failed attempts", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     fetchMock.mockRejectedValue(new TypeError("network"));

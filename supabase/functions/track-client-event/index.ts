@@ -2,6 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { ALLOWED_TRACKING_EVENT_SET } from '../_shared/allowed-tracking-events.ts'
 import { getCorsHeaders } from '../_shared/cors.ts'
 import { insertRowsWithFallback } from './insert-with-fallback.ts'
+import { isSendingTooFast, RETRY_AFTER_SECONDS } from './rate-limit.ts'
 
 const ALLOWED_EVENT_NAMES = ALLOWED_TRACKING_EVENT_SET
 
@@ -425,6 +426,14 @@ Deno.serve(async (req: Request) => {
       })
     }
 
+    const allowedEvents = events.filter((event) => ALLOWED_EVENT_NAMES.has(event.event_name))
+    if (allowedEvents.length === 0) {
+      return new Response(JSON.stringify({ success: true, accepted: 0 }), {
+        headers: getCorsHeaders(),
+        status: 200,
+      })
+    }
+
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     const serviceClient = createClient(supabaseUrl, serviceKey, {
@@ -493,8 +502,25 @@ Deno.serve(async (req: Request) => {
     const landingReferrer = sanitizeReferrer(session.landing_referrer)
     const attribution = extractAttribution(entryLink)
     const startedAt = parseOccurredAt(session.started_at)
-    const ipAddress = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('cf-connecting-ip')
+    // The sender can write x-forwarded-for, but not cf-connecting-ip
+    const ipAddress = req.headers.get('cf-connecting-ip') || req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+    const ipHash = await sha256(ipAddress)
     const userAgent = req.headers.get('user-agent')
+
+    const isTooFast = await isSendingTooFast({ userId, ipHash }, (column, value, since) =>
+      serviceClient
+        .from('user_tracking_events')
+        .select('id, user_tracking_sessions!inner(id)', { count: 'exact', head: true })
+        .eq(`user_tracking_sessions.${column}`, value)
+        .gte('user_tracking_sessions.last_seen_at', since)
+        .gte('created_at', since),
+    )
+    if (isTooFast) {
+      return new Response(JSON.stringify({ error: 'Too many events' }), {
+        status: 429,
+        headers: { ...getCorsHeaders(), 'Retry-After': String(RETRY_AFTER_SECONDS) },
+      })
+    }
 
     const sessionRow = {
       id: sessionId,
@@ -513,7 +539,7 @@ Deno.serve(async (req: Request) => {
       entry_link: entryLink,
       device_type: normalizeString(session.device_type),
       locale: normalizeString(session.locale),
-      ip_hash: await sha256(ipAddress),
+      ip_hash: ipHash,
       user_agent_hash: await sha256(userAgent),
     }
 
@@ -544,12 +570,7 @@ Deno.serve(async (req: Request) => {
       console.error('Failed to upsert user attribution', attributionError)
     }
 
-    const sanitizedEvents = events.reduce<ReturnType<typeof buildSanitizedEvent>[]>((acc, event) => {
-      if (ALLOWED_EVENT_NAMES.has(event.event_name)) {
-        acc.push(buildSanitizedEvent(event))
-      }
-      return acc
-    }, [])
+    const sanitizedEvents = allowedEvents.map(buildSanitizedEvent)
 
     function buildSanitizedEvent(event: (typeof events)[number]) {
       return {
@@ -569,13 +590,6 @@ Deno.serve(async (req: Request) => {
         properties: { ...sanitizeProperties(event.properties), actor_role: actorRole },
         occurred_at: parseOccurredAt(event.occurred_at),
       }
-    }
-
-    if (sanitizedEvents.length === 0) {
-      return new Response(JSON.stringify({ success: true, accepted: 0 }), {
-        headers: getCorsHeaders(),
-        status: 200,
-      })
     }
 
     const storeEvents = (rows: typeof sanitizedEvents) =>

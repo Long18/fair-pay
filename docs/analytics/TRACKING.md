@@ -132,7 +132,8 @@ Every event automatically includes these via `AnalyticsManager.enrichEvent()` an
 
 - **No preflight.** The body is plain text with the sign-in inside. A request that needs a CORS preflight is dropped when the page closes, which used to lose the last events of every visit, payments included. Do not add headers to this request.
 - **Once each.** Every event has an `event_id`. The server ignores an id it already stored, so a retry never counts twice.
-- **Retries.** Network errors, 429 and 5xx are tried four times in total. Other 4xx answers are dropped.
+- **Retries.** Network errors and 5xx are tried four times in total. After a 429 the queue waits a minute and keeps its events. Other 4xx answers are dropped.
+- **Limit.** `track-client-event` answers 429 above 600 events a minute for one account, or 3000 for everybody signed out behind one address (`rate-limit.ts`). The busiest minute ever stored for one person was 39. If the count fails, events are let in.
 - **Views.** The same `*_view`, `*_viewed` or `*_opened` event on the same page within one second counts once, because a page can mount twice after Back.
 - **Visits.** 30 minutes without activity ends a visit. Coming back to an open tab sends `session_started` with `start_reason: resumed` and a new session id, so returns can be counted.
 - `trackEvent` never throws.
@@ -520,15 +521,15 @@ track({
 });
 ```
 
-> **Allowlist:** These names are **not** in `ALLOWED_TRACKING_EVENT_NAMES` yet. Add them to [`allowed-events.ts`](../../src/lib/journey-tracking/allowed-events.ts) + edge mirror and ship a DB constraint migration before production traffic (see [Adding a New Event](#adding-a-new-event)).
+> **Allowlist:** These names are **not** in `ALLOWED_TRACKING_EVENT_NAMES` yet. Add them to the list before production traffic (see [Adding a New Event](#adding-a-new-event)).
 
 ---
 
 ## Adding a New Event
 
 1. Pick an event name following `<area>_<object>_<action>` convention.
-2. **Add it to the canonical allowlist** in [`src/lib/journey-tracking/allowed-events.ts`](../../src/lib/journey-tracking/allowed-events.ts) and mirror the same name in [`supabase/functions/_shared/allowed-tracking-events.ts`](../../supabase/functions/_shared/allowed-tracking-events.ts). The edge `track-client-event` function and Postgres `user_tracking_events_name_check` constraint both reject names outside this list — events not on the allowlist are silently dropped in production.
-3. Add a migration when expanding the DB check constraint (see `supabase/migrations/20260722150000_expand_tracking_event_allowlist.sql`).
+2. **Add it to the one list** in [`supabase/functions/_shared/allowed-tracking-events.ts`](../../supabase/functions/_shared/allowed-tracking-events.ts). The app reads the same file. Then deploy `track-client-event` before the app: it drops names it does not know.
+3. The database only checks the shape of a name (`^[a-z][a-z0-9_]{1,63}$`), so it needs no change.
 4. Call `track()` in the component:
 
 ```typescript

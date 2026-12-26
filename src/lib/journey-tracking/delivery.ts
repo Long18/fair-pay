@@ -4,6 +4,8 @@ import type { TrackEventInput, TrackingRequestPayload } from "./types";
 const BATCH_SIZE = 20;
 const MAX_QUEUE_SIZE = 100;
 const MAX_ATTEMPTS = 4;
+/** The server counts events per minute. After "too many" the queue waits this long. */
+const PAUSE_MS = 60_000;
 /** The same view reported twice this close together is one view (a page can mount twice on back). */
 const DUPLICATE_WINDOW_MS = 1000;
 const VIEW_EVENT = /_(view|viewed|opened)$/;
@@ -38,6 +40,7 @@ export class TrackingDelivery {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private isSending = false;
   private failedAttempts = 0;
+  private pausedUntil = 0;
   private lastSeen = new Map<string, number>();
 
   constructor(private readonly options: TrackingDeliveryOptions) {}
@@ -59,6 +62,10 @@ export class TrackingDelivery {
 
   async flush(): Promise<void> {
     if (this.isSending || this.queue.length === 0) return;
+    if (Date.now() < this.pausedUntil) {
+      this.schedule(this.pausedUntil - Date.now());
+      return;
+    }
     this.isSending = true;
     this.cancelTimer();
 
@@ -78,6 +85,14 @@ export class TrackingDelivery {
     if (delivered) {
       this.failedAttempts = 0;
       if (this.queue.length > 0) this.schedule(0);
+      return;
+    }
+
+    if (Date.now() < this.pausedUntil) {
+      // Not a failure: the events are fine, they only have to wait
+      this.queue.unshift(...batch);
+      this.trim();
+      this.schedule(this.pausedUntil - Date.now());
       return;
     }
 
@@ -129,6 +144,7 @@ export class TrackingDelivery {
     if (!url) return true;
     const response = await this.post(url, JSON.stringify(payload));
     if (response.ok) return true;
+    if (response.status === 429) this.pausedUntil = Date.now() + PAUSE_MS;
     return response.status < 500 && response.status !== 429;
   }
 

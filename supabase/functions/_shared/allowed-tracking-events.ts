@@ -1,18 +1,21 @@
 /**
- * Canonical allowlist for track-client-event (keep in sync with
- * src/lib/journey-tracking/allowed-events.ts and DB constraint).
+ * The one list of tracking event names, used by the app and by track-client-event.
+ * Keep this file free of imports: both the browser build and Deno read it.
  */
 export const ALLOWED_TRACKING_EVENT_NAMES = [
+  // Session & navigation
   "page_view",
   "session_started",
   "nav_click",
   "nav_back_clicked",
   "cta_click",
+  // Form funnel
   "form_step_view",
   "form_submit",
   "form_success",
   "form_error",
   "form_validation_error",
+  // Auth
   "auth_login",
   "auth_register",
   "auth_login_started",
@@ -22,6 +25,7 @@ export const ALLOWED_TRACKING_EVENT_NAMES = [
   "auth_signup_started",
   "auth_signup_success",
   "auth_signup_failed",
+  // Core entities
   "expense_created",
   "payment_created",
   "group_created",
@@ -29,7 +33,9 @@ export const ALLOWED_TRACKING_EVENT_NAMES = [
   "invite_accepted",
   "settlement_completed",
   "profile_viewed_from_shared_link",
+  // Email attribution
   "email_cta_landed",
+  // Share
   "share_link_generated",
   "share_button_clicked",
   "share_copy_link_clicked",
@@ -37,6 +43,7 @@ export const ALLOWED_TRACKING_EVENT_NAMES = [
   "share_completed",
   "share_failed",
   "share_method_selected",
+  // Expense flow
   "expense_detail_opened",
   "expense_create_button_clicked",
   "expense_form_started",
@@ -69,6 +76,7 @@ export const ALLOWED_TRACKING_EVENT_NAMES = [
   "expense_settle_failed",
   "expense_filter_applied",
   "expense_search_submitted",
+  // Debt & payment flow
   "debt_detail_opened",
   "debt_settle_button_clicked",
   "debt_settle_submitted",
@@ -79,6 +87,7 @@ export const ALLOWED_TRACKING_EVENT_NAMES = [
   "payment_qr_opened",
   "payment_momo_manual_opened",
   "payment_momo_manual_claimed",
+  // Group flow
   "group_detail_opened",
   "group_create_button_clicked",
   "group_form_started",
@@ -96,11 +105,13 @@ export const ALLOWED_TRACKING_EVENT_NAMES = [
   "group_leave_success",
   "group_leave_failed",
   "group_share_clicked",
+  // Friend flow
   "friend_detail_opened",
   "friend_remove_clicked",
   "friend_remove_success",
   "friend_remove_failed",
   "friend_share_clicked",
+  // Profile & settings
   "profile_opened",
   "profile_avatar_clicked",
   "profile_edit_clicked",
@@ -116,8 +127,10 @@ export const ALLOWED_TRACKING_EVENT_NAMES = [
   "settings_payment_save_submitted",
   "settings_payment_save_success",
   "settings_payment_save_failed",
+  // Reports
   "report_generated",
   "report_exported",
+  // Dashboard
   "dashboard_tab_changed",
   "dashboard_balance_card_clicked",
   "dashboard_activity_item_clicked",
@@ -129,17 +142,21 @@ export const ALLOWED_TRACKING_EVENT_NAMES = [
   "dashboard_pond_session_end",
   "dashboard_pond_interaction",
   "activity_filter_changed",
+  // Onboarding
   "onboarding_checklist_viewed",
   "onboarding_step_completed",
   "onboarding_checklist_skipped",
   "onboarding_checklist_dismissed",
+  // Referral
   "referral_link_copied",
   "referral_signup_attributed",
+  // AI chat
   "ai_chat_opened",
   "ai_chat_message_sent",
   "ai_chat_tool_preview_shown",
   "ai_chat_preview_confirmed",
   "ai_chat_preview_dismissed",
+  // UI interactions
   "modal_opened",
   "modal_closed",
   "sheet_opened",
@@ -148,6 +165,7 @@ export const ALLOWED_TRACKING_EVENT_NAMES = [
   "sort_applied",
   "search_used",
   "tab_changed",
+  // Debt viewing flow: see docs/analytics/TRACKING.md
   "page_engaged",
   "balance_viewed",
   "balance_filter_changed",
@@ -160,6 +178,7 @@ export const ALLOWED_TRACKING_EVENT_NAMES = [
   "notification_panel_opened",
   "notification_clicked",
   "data_load_failed",
+  // Errors
   "error_boundary_caught",
   "api_error",
 ] as const;
