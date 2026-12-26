@@ -2,10 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 import packageJson from "../../../../package.json";
 import {
   resolveWebLlmAppConfig,
-  WEB_LLM_PACKAGE_VERSION,
   WEBLLM_APP_CONFIG,
   WEBLLM_LEGACY_APP_CONFIG,
 } from "../webllm-app-config";
+import { WEB_LLM_PACKAGE_VERSION } from "../webllm-version";
 
 describe("web-llm package pin", () => {
   it("matches package.json dependency", () => {

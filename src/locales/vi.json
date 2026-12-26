@@ -2422,6 +2422,45 @@
       "ctaLogin": "Đăng nhập",
       "calculatorLead": "Chưa cần tài khoản?",
       "calculatorLink": "Thử máy tính chia tiền"
+    },
+    "table": {
+      "title": "Bàn ăn hôm nay",
+      "people": "Những người quanh bàn",
+      "posterAlt": "Hội bạn quanh một bàn ăn",
+      "about": "FairPay tính sẵn ai cần trả ai, bao nhiêu, để cả hội huề nhau.",
+      "intro": "Ai còn thiếu thì bàn nghiêng về phía đó. Kéo xu sang người trả dư cho bàn đứng thẳng lại.",
+      "open": "Mở bàn 3D để chơi",
+      "solve": "Để FairPay chia",
+      "replay": "Chơi lại",
+      "owes": "thiếu {{amount}}",
+      "gets": "dư {{amount}}",
+      "even": "huề",
+      "bill": "{{name}} trả, chia {{count}}",
+      "paid": "{{from}} trả {{to}} {{amount}}.",
+      "holding": "{{name}} đang cầm {{amount}}. Đưa cho ai trả dư?",
+      "waiting": "{{name}} đã trả dư, đang chờ nhận lại {{amount}}. Kéo xu từ người còn thiếu sang đây.",
+      "doneHelped": "Huề cả bàn sau {{moves}} lượt. FairPay cũng tính sẵn ai trả ai, bao nhiêu, cho hội của bạn.",
+      "doneBest": "Huề cả bàn sau {{moves}} lượt, không thể ít hơn. Khéo quá!",
+      "doneMore": "Huề cả bàn sau {{moves}} lượt. Có cách chỉ cần {{best}} lượt, thử lại nhé?",
+      "ducklings": "Đàn vịt của bạn có {{count}} chú vịt con. Mai có bàn mới, giải xong là đàn thêm một chú.",
+      "ducklingsFull": "Đàn vịt của bạn đã đủ {{count}} chú vịt con. Mai lại có bàn mới.",
+      "copy": "Chép kết quả rủ bạn bè",
+      "copied": "Đã chép",
+      "share": "Bàn ăn FairPay {{date}}: huề cả bàn sau {{moves}} lượt, ít nhất là {{best}}. Bạn làm được mấy lượt? {{url}}",
+      "items": {
+        "coffee": "Cà phê sáng",
+        "lunch": "Cơm trưa",
+        "bubbleTea": "Trà sữa",
+        "hotpot": "Lẩu tối",
+        "ride": "Xe về nhà",
+        "movie": "Vé xem phim",
+        "karaoke": "Karaoke",
+        "iceCream": "Kem",
+        "ricePaper": "Bánh tráng",
+        "gift": "Quà sinh nhật",
+        "badminton": "Sân cầu lông",
+        "fruit": "Trái cây"
+      }
     }
   },
   "experiments": {
@@ -2475,6 +2514,7 @@
     }
   },
   "aiChat": {
+    "loadFailed": "Không mở được trợ lý. Hãy tải lại trang rồi thử lại.",
     "title": "Trợ lý FairPay",
     "subtitle": "Hỗ trợ số dư, nhóm và chi tiêu — chạy trên máy bạn",
     "openAssistant": "Mở Trợ lý FairPay",

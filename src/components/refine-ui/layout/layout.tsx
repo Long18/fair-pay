@@ -4,15 +4,17 @@ import { NavBar } from "@/components/refine-ui/layout/navbar";
 import { Footer } from "@/components/refine-ui/layout/footer";
 import { ThemeProvider } from "@/components/refine-ui/theme/theme-provider";
 import ExternalAgentSubmissionInbox from "@/components/agent/ExternalAgentSubmissionInbox";
-import { AiChatProvider } from "@/modules/ai-chat/AiChatContext";
-import { AiChatDialog } from "@/modules/ai-chat/components/AiChatDialog";
+import { AiChatProvider, useAiChatContext } from "@/modules/ai-chat/AiChatContext";
 import { ChatFAB } from "@/modules/ai-chat/components/ChatFAB";
 import { ClientBottomNav } from "@/components/refine-ui/layout/client-bottom-nav";
 import {
   NotificationInAppPreviewHost,
   NotificationPreviewBurstSubscription,
 } from "@/modules/notifications";
-import type { PropsWithChildren } from "react";
+import { lazy, Suspense, useState, type PropsWithChildren } from "react";
+import { useTranslation } from "react-i18next";
+import { gooeyToast as toast } from "goey-toast";
+import { ErrorBoundary } from "@/components/error-boundary";
 import {
   FirstPaintBrandCurtain,
   MotionPageShell,
@@ -20,6 +22,26 @@ import {
   MotionRouteLoadingProvider,
 } from "@/lib/motion";
 import { RightFabLaneProvider } from "@/components/ui/floating-stack";
+
+const AiChatDialog = lazy(() =>
+  import("@/modules/ai-chat/components/AiChatDialog").then((m) => ({ default: m.AiChatDialog })),
+);
+
+/** Loads the assistant on first open, then keeps it mounted so closing still animates. */
+function AiChatDialogOnDemand() {
+  const { t } = useTranslation();
+  const { isChatOpen } = useAiChatContext();
+  const [wasOpened, setWasOpened] = useState(false);
+  if (isChatOpen && !wasOpened) setWasOpened(true);
+  if (!wasOpened) return null;
+  return (
+    <ErrorBoundary context="AI chat" fallback={<></>} onError={() => toast.error(t("aiChat.loadFailed"))}>
+      <Suspense fallback={null}>
+        <AiChatDialog />
+      </Suspense>
+    </ErrorBoundary>
+  );
+}
 
 export function Layout({ children }: PropsWithChildren) {
   return (
@@ -46,7 +68,7 @@ export function Layout({ children }: PropsWithChildren) {
           <Footer />
           <ClientBottomNav />
           <ChatFAB />
-          <AiChatDialog />
+          <AiChatDialogOnDemand />
           <NotificationPreviewBurstSubscription />
           <NotificationInAppPreviewHost />
         </div>

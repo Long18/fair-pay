@@ -2423,6 +2423,46 @@
       "ctaLogin": "Sign in",
       "calculatorLead": "No account yet?",
       "calculatorLink": "Try the expense calculator"
+    },
+    "table": {
+      "title": "Today's table",
+      "people": "People around the table",
+      "posterAlt": "Friends around a dinner table",
+      "about": "FairPay works out who pays whom, and how much, until everyone is even.",
+      "intro": "The table leans toward whoever still owes. Drag their coins to someone who paid too much until it stands level.",
+      "open": "Open the 3D table",
+      "solve": "Let FairPay split it",
+      "replay": "Play again",
+      "owes": "owes {{amount}}",
+      "gets": "gets {{amount}}",
+      "even": "even",
+      "bill": "{{name}} paid, split by {{count}}",
+      "paid": "{{from}} paid {{to}} {{amount}}.",
+      "holding": "{{name}} is holding {{amount}}. Who paid too much?",
+      "waiting": "{{name}} paid too much and is waiting for {{amount}}. Drag coins here from someone who owes.",
+      "doneHelped": "Everyone is even after {{moves}} payments. FairPay works this out for your group too.",
+      "doneBest": "Everyone is even after {{moves}} payments. It cannot be done in fewer!",
+      "doneMore": "Everyone is even after {{moves}} payments. It can be done in {{best}}. Try again?",
+      "ducklingsFull": "Your brood of {{count}} ducklings is complete. A new table comes tomorrow.",
+      "copy": "Copy result for friends",
+      "copied": "Copied",
+      "share": "FairPay table {{date}}: everyone even after {{moves}} payments, the fewest is {{best}}. How many do you need? {{url}}",
+      "items": {
+        "coffee": "Morning coffee",
+        "lunch": "Lunch",
+        "bubbleTea": "Bubble tea",
+        "hotpot": "Hotpot",
+        "ride": "Ride home",
+        "movie": "Movie tickets",
+        "karaoke": "Karaoke",
+        "iceCream": "Ice cream",
+        "ricePaper": "Rice paper snack",
+        "gift": "Birthday gift",
+        "badminton": "Badminton court",
+        "fruit": "Fruit"
+      },
+      "ducklings_one": "You have {{count}} duckling. A new table comes tomorrow. Solve it for one more.",
+      "ducklings_other": "You have {{count}} ducklings. A new table comes tomorrow. Solve it for one more."
     }
   },
   "experiments": {
@@ -2476,6 +2516,7 @@
     }
   },
   "aiChat": {
+    "loadFailed": "The assistant could not open. Reload the page and try again.",
     "title": "FairPay Assistant",
     "subtitle": "On-device help for balances, groups, and expenses",
     "openAssistant": "Open FairPay Assistant",

@@ -1,5 +1,3 @@
-import jsPDF from "jspdf";
-import html2canvas from "html2canvas";
 import { formatNumber } from "@/lib/locale-utils";
 import { format } from "date-fns";
 
@@ -21,6 +19,10 @@ export interface PDFExportOptions {
 export async function exportToPDF(options: PDFExportOptions): Promise<void> {
   const { title, dateRange, chartElements = [], tables = [], summary = [] } = options;
 
+  const [{ default: jsPDF }, { default: html2canvas }] = await Promise.all([
+    import("jspdf"),
+    import("html2canvas"),
+  ]);
   const pdf = new jsPDF("p", "mm", "a4");
   const pageWidth = pdf.internal.pageSize.getWidth();
   const pageHeight = pdf.internal.pageSize.getHeight();

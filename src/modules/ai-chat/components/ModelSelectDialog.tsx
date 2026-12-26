@@ -37,7 +37,7 @@ import {
   isWeakExpenseChatModel,
 } from "@/lib/local-llm/types";
 import { FAMILY_ICONS } from "@/assets/webllm-icons";
-import { WEB_LLM_PACKAGE_VERSION } from "@/lib/local-llm/webllm-app-config";
+import { WEB_LLM_PACKAGE_VERSION } from "@/lib/local-llm/webllm-version";
 import { cn } from "@/lib/utils";
 import { isCloudOrchestratorComingSoon } from "../orchestrator/cloud-orchestrator-client";
 

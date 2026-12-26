@@ -1,4 +1,3 @@
-import { hasModelInCache } from "@mlc-ai/web-llm";
 import type { AssistantChatCompletion, AssistantChatFn } from "@/modules/ai-chat/orchestrator";
 import {
   DEFAULT_WEB_LLM_MODEL,
@@ -13,7 +12,6 @@ import {
   type LocalLlmWorkerResponse,
   type WebLlmModelId,
 } from "./types";
-import { WEBLLM_APP_CONFIG, WEBLLM_LEGACY_APP_CONFIG } from "./webllm-app-config";
 import { createChunkBatcher, createLoadingStatusThrottle } from "./ui-throttle";
 
 type PendingRequest = {
@@ -336,6 +334,11 @@ export async function deleteSelectedModelCache(model = getSelectedModel()): Prom
  */
 export async function checkModelCached(model: string): Promise<boolean> {
   try {
+    // The library is about 2 MB compressed, so it only loads once someone uses the assistant.
+    const [{ hasModelInCache }, { WEBLLM_APP_CONFIG, WEBLLM_LEGACY_APP_CONFIG }] = await Promise.all([
+      import("@mlc-ai/web-llm"),
+      import("./webllm-app-config"),
+    ]);
     if (await hasModelInCache(model, WEBLLM_APP_CONFIG)) return true;
     return await hasModelInCache(model, WEBLLM_LEGACY_APP_CONFIG);
   } catch {

@@ -1,0 +1,23 @@
+/* The scene melts into the page instead of ending at the canvas edge. */
+.home-table-fade {
+  -webkit-mask-image: linear-gradient(#000 84%, transparent);
+  mask-image: linear-gradient(#000 84%, transparent);
+}
+@media (min-width: 640px) {
+  .home-table-fade {
+    -webkit-mask-image: linear-gradient(#000 88%, transparent), linear-gradient(90deg, transparent, #000 9%, #000 93%, transparent);
+    mask-image: linear-gradient(#000 88%, transparent), linear-gradient(90deg, transparent, #000 9%, #000 93%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+  }
+}
+/* Shows the first move until someone touches the table. */
+.home-table-hint {
+  animation: home-table-hint 2.8s ease-in-out infinite;
+}
+@keyframes home-table-hint {
+  0% { opacity: 0; transform: translate(var(--x0), var(--y0)) scale(1.5); }
+  14% { opacity: 1; transform: translate(var(--x0), var(--y0)) scale(1); }
+  62% { opacity: 1; transform: translate(var(--x1), var(--y1)) scale(1); }
+  78%, 100% { opacity: 0; transform: translate(var(--x1), var(--y1)) scale(1.6); }
+}

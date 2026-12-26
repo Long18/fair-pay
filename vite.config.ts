@@ -6,12 +6,43 @@ import { VitePWA } from 'vite-plugin-pwa';
 import viteCompression from 'vite-plugin-compression';
 
 const NON_PRECACHE_URLS = new Set(['version.json', 'manifest.webmanifest']);
-const NON_PRECACHE_PATTERNS = [/^assets\/web-llm\.worker-.*\.js(?:\.map)?$/];
+const NON_PRECACHE_PATTERNS = [
+  /^assets\/web-llm\.worker-.*\.js(?:\.map)?$/,
+  // Big pieces few visits need. They download when their feature opens, not behind everyone's first visit.
+  /^assets\/(?:web-llm|tesseract|jspdf|MeadowSim|AdminDevTool|email-template-editor|use-rendered-email)[-.].*\.js$/,
+];
 
 const shouldPrecache = (url: string) => (
   !NON_PRECACHE_URLS.has(url) &&
   !NON_PRECACHE_PATTERNS.some((pattern) => pattern.test(url))
 );
+
+/** Libraries every page needs. Anything else is split along the page that uses it. */
+const VENDOR_CHUNKS: Record<string, string> = {
+  react: 'vendor-react',
+  'react-dom': 'vendor-react',
+  scheduler: 'vendor-react',
+  'react-router': 'vendor-react',
+  '@refinedev/core': 'vendor-refine',
+  '@refinedev/react-router': 'vendor-refine',
+  '@refinedev/supabase': 'vendor-refine',
+  '@tanstack/react-query': 'vendor-refine',
+  '@tanstack/query-core': 'vendor-refine',
+  '@supabase/supabase-js': 'vendor-supabase',
+  '@supabase/auth-js': 'vendor-supabase',
+  '@supabase/realtime-js': 'vendor-supabase',
+  '@supabase/postgrest-js': 'vendor-supabase',
+  '@supabase/storage-js': 'vendor-supabase',
+  '@supabase/functions-js': 'vendor-supabase',
+  'framer-motion': 'vendor-motion',
+  'motion-dom': 'vendor-motion',
+  'motion-utils': 'vendor-motion',
+  'date-fns': 'vendor-date',
+  i18next: 'vendor-i18n',
+  'react-i18next': 'vendor-i18n',
+  // Loaded on demand only; named so the offline cache can leave it out.
+  '@mlc-ai/web-llm': 'web-llm',
+};
 
 type PwaManifestEntry = string | { url: string };
 type PwaApiPlugin = {
@@ -40,7 +71,7 @@ const pwaPlugins = VitePWA({
         ],
     },
     workbox: {
-        globPatterns: ['**/*.{js,css,ico,png,svg,woff2}'],
+        globPatterns: ['**/*.{js,css,ico,svg,woff2}'],
         globIgnores: [
             '**/version.json',
             '**/manifest.webmanifest',
@@ -237,38 +268,10 @@ export default defineConfig({
                 chunkFileNames: 'assets/[name]-[hash].js',
                 assetFileNames: 'assets/[name]-[hash].[ext]',
                 manualChunks(id: string) {
-                    if (id.includes('node_modules')) {
-                        // pnpm peer-suffixed paths (e.g. `@react-three+fiber@x_react-dom@y`) would match the
-                        // react-dom check below and drag three.js into the eager vendor chunk.
-                        if (/[\\/]node_modules[\\/](three|@react-three[\\/][^\\/]+|postprocessing|n8ao|maath)[\\/]/.test(id)) {
-                            return undefined;
-                        }
-                        if (id.includes('react-dom') || id.includes('react-router') || id.match(/\/react\//) ) {
-                            return 'vendor-react';
-                        }
-                        if (id.includes('@refinedev/core') || id.includes('@refinedev/react-router') || id.includes('@refinedev/supabase')) {
-                            return 'vendor-refine';
-                        }
-                        if (id.includes('@supabase/supabase-js') || id.includes('@supabase/auth-js')) {
-                            return 'vendor-supabase';
-                        }
-                        if (id.includes('@radix-ui/')) {
-                            return 'vendor-ui';
-                        }
-                        if (id.includes('react-hook-form') || id.includes('@hookform/resolvers') || id.includes('/zod/')) {
-                            return 'vendor-form';
-                        }
-                        if (id.includes('@tanstack/react-table')) {
-                            return 'vendor-table';
-                        }
-                        if (id.includes('date-fns') || id.includes('dayjs')) {
-                            return 'vendor-date';
-                        }
-                        if (id.includes('i18next') || id.includes('react-i18next')) {
-                            return 'vendor-i18n';
-                        }
-                    }
-                    return undefined;
+                    // Match the package itself, not the path: pnpm folder names list peers too
+                    // (`recharts@3_react-dom@19`), which used to pull most libraries into vendor-react.
+                    const name = id.split(/[\\/]node_modules[\\/]/).slice(1).pop()?.match(/^(@[^\\/]+[\\/])?[^\\/]+/)?.[0].replace('\\', '/');
+                    return name ? VENDOR_CHUNKS[name] : undefined;
                 },
             },
 

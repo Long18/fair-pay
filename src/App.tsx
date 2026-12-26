@@ -55,10 +55,11 @@ import { UpdatePassword } from "./pages/update-password";
 
 // Dashboard (most common entry point)
 import { Dashboard } from "./pages/dashboard";
-import { BalancesPage } from "./pages/balances";
-import { PersonDebtBreakdown } from "./pages/person-debt-breakdown";
 
 // Lazy load non-critical components for better code splitting
+
+const BalancesPage = lazy(() => import("./pages/balances").then(m => ({ default: m.BalancesPage })));
+const PersonDebtBreakdown = lazy(() => import("./pages/person-debt-breakdown").then(m => ({ default: m.PersonDebtBreakdown })));
 
 // Profile module
 const ProfileShowUnified = lazy(() => import("./modules/profile").then(m => ({ default: m.ProfileShowUnified })));
@@ -432,9 +433,11 @@ function App() {
                   >
                     {/* Person debt breakdown view */}
                     <Route path="/debts/:userId" element={
-                      <ErrorBoundary context="Person Debt Breakdown">
-                        <PersonDebtBreakdown />
-                      </ErrorBoundary>
+                      <Suspense fallback={<PageSkeleton />}>
+                        <ErrorBoundary context="Person Debt Breakdown">
+                          <PersonDebtBreakdown />
+                        </ErrorBoundary>
+                      </Suspense>
                     } />
 
                     {/* Payment detail view */}
