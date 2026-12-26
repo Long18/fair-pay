@@ -45,6 +45,10 @@ export function ReceiptScanButton({ onScanned, className }: ReceiptScanButtonPro
       } else {
         toast.info(t("expenses.receiptScan.noTotal", "Could not read the total. The photo is attached, enter the amount yourself."));
       }
+    } catch {
+      toast.error(t("expenses.receiptScan.failed", "The scan did not finish. Try again, or enter the amount yourself."), {
+        action: { label: t("expenses.receiptScan.retry", "Try again"), onClick: () => void handleFile(file) },
+      });
     } finally {
       setIsScanning(false);
       if (inputRef.current) inputRef.current.value = "";

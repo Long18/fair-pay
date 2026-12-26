@@ -755,6 +755,8 @@
       "reading": "Đang đọc hoá đơn…",
       "done": "Đã điền từ hoá đơn. Kiểm tra lại trước khi lưu.",
       "noTotal": "Chưa đọc được tổng tiền. Ảnh đã được đính kèm, bạn nhập số tiền giúp nhé.",
+      "failed": "Chưa quét xong hoá đơn. Bạn thử lại, hoặc tự nhập số tiền nhé.",
+      "retry": "Thử lại",
       "badFile": "Chọn ảnh dưới 5 MB."
     },
     "history": {

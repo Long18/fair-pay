@@ -1,95 +1,92 @@
-const MAX_OCR_MS = 45_000;
+import type { ReceiptOcrWorkerRequest, ReceiptOcrWorkerResponse } from "./receipt-ocr.worker";
+
+/** The worker reports progress while it downloads and reads. Silence this long means it is stuck. */
+const STALL_MS = 15_000;
+const MAX_ATTEMPTS = 2;
 
 type OcrPending = {
   resolve: (text: string) => void;
   reject: (error: Error) => void;
+  restartTimer: () => void;
 };
 
 let worker: Worker | null = null;
 let requestId = 0;
 const pending = new Map<number, OcrPending>();
 
+/** Drop the worker, and with it anything stuck inside, so the next scan starts clean. */
+function resetWorker(error: Error): void {
+  worker?.terminate();
+  worker = null;
+  const waiting = [...pending.values()];
+  pending.clear();
+  waiting.forEach(({ reject }) => reject(error));
+}
+
 function ensureReceiptOcrWorker(): Worker {
   if (worker) return worker;
 
-  worker = new Worker(new URL("./receipt-ocr.worker.ts", import.meta.url), { type: "module" });
+  const created = new Worker(new URL("./receipt-ocr.worker.ts", import.meta.url), { type: "module" });
+  worker = created;
 
-  worker.addEventListener("message", (event) => {
-    const message = event.data as { id: number; type: string; text?: string; message?: string };
-    const slot = pending.get(message.id);
-    if (!slot) return;
-
-    if (message.type === "text") {
-      slot.resolve(message.text ?? "");
+  created.addEventListener("message", (event: MessageEvent<ReceiptOcrWorkerResponse>) => {
+    const message = event.data;
+    if (message.type === "progress") {
+      pending.forEach(({ restartTimer }) => restartTimer());
       return;
     }
-    slot.reject(new Error(message.message ?? "OCR failed"));
+    if (message.type === "error") {
+      resetWorker(new Error(message.message));
+      return;
+    }
+    const slot = pending.get(message.id);
+    pending.delete(message.id);
+    slot?.resolve(message.text);
   });
 
-  worker.addEventListener("error", () => {
-    pending.forEach(({ reject }) => reject(new Error("Receipt OCR worker failed")));
-    pending.clear();
+  created.addEventListener("error", () => {
+    if (worker === created) resetWorker(new Error("Receipt OCR worker failed"));
   });
 
-  return worker;
+  return created;
 }
 
-function postRecognize(file: File): Promise<string> {
+async function postRecognize(file: File): Promise<string> {
+  const buffer = await file.arrayBuffer();
   const id = ++requestId;
   const activeWorker = ensureReceiptOcrWorker();
+  let timer: number | undefined;
 
-  return new Promise<string>((resolve, reject) => {
-    const timer = window.setTimeout(() => {
-      pending.delete(id);
-      reject(new Error("OCR_TIMEOUT"));
-    }, MAX_OCR_MS);
-
-    pending.set(id, {
-      resolve: (text) => {
-        clearTimeout(timer);
-        pending.delete(id);
-        resolve(text);
-      },
-      reject: (err) => {
-        clearTimeout(timer);
-        pending.delete(id);
-        reject(err);
-      },
+  try {
+    return await new Promise<string>((resolve, reject) => {
+      const restartTimer = () => {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => resetWorker(new Error("OCR_STALLED")), STALL_MS);
+      };
+      pending.set(id, { resolve, reject, restartTimer });
+      restartTimer();
+      activeWorker.postMessage({
+        id,
+        type: "recognize",
+        buffer,
+        mime: file.type || "image/jpeg",
+      } satisfies ReceiptOcrWorkerRequest);
     });
-
-    void file
-      .arrayBuffer()
-      .then((buffer) => {
-        activeWorker.postMessage({
-          id,
-          type: "recognize",
-          buffer,
-          mime: file.type || "image/jpeg",
-        });
-      })
-      .catch((err) => {
-        clearTimeout(timer);
-        pending.delete(id);
-        reject(err instanceof Error ? err : new Error("Could not read image file"));
-      });
-  });
+  } finally {
+    window.clearTimeout(timer);
+  }
 }
 
 /**
  * Run receipt OCR in a dedicated worker (keeps the main thread responsive).
+ * Retries once with a fresh worker, then throws. Never waits forever.
  */
 export async function recognizeReceiptText(file: File): Promise<string> {
-  try {
-    return await postRecognize(file);
-  } catch {
-    return "";
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await postRecognize(file);
+    } catch (error) {
+      if (attempt >= MAX_ATTEMPTS) throw error;
+    }
   }
-}
-
-export function disposeReceiptOcrWorker(): void {
-  if (!worker) return;
-  worker.postMessage({ id: 0, type: "dispose" });
-  worker.terminate();
-  worker = null;
-  pending.clear();
 }

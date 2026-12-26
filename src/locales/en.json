@@ -755,6 +755,8 @@
       "reading": "Reading the receipt…",
       "done": "Filled in from the receipt. Check it before saving.",
       "noTotal": "Could not read the total. The photo is attached, enter the amount yourself.",
+      "failed": "The scan did not finish. Try again, or enter the amount yourself.",
+      "retry": "Try again",
       "badFile": "Choose a photo under 5 MB."
     },
     "history": {
