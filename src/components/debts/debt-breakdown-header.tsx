@@ -32,6 +32,9 @@ interface DebtBreakdownHeaderProps {
   /** One tap: the viewer says everything they owe is paid. */
   onMarkPaid?: () => void;
   isMarkingPaid?: boolean;
+  /** Admins only: close every open item with this person at once. */
+  onSettleAll?: () => void;
+  isSettlingAll?: boolean;
   /** Creditor sends one gentle reminder. */
   onRemind?: () => void;
   isReminding?: boolean;
@@ -72,6 +75,8 @@ export function DebtBreakdownHeader({
   onPaymentComplete,
   onMarkPaid,
   isMarkingPaid = false,
+  onSettleAll,
+  isSettlingAll = false,
   onRemind,
   isReminding = false,
   shareVersionSource,
@@ -99,6 +104,7 @@ export function DebtBreakdownHeader({
     !isPaymentMethodsLoading &&
     hasOnlineMethods;
   const canMarkPaid = iOweThem && netAmount > 0 && !!onMarkPaid;
+  const canSettleAll = !iOweThem && totalTheyOwe > 0 && !!onSettleAll;
   const canRemind = !iOweThem && netAmount > 0 && !!onRemind;
 
   const debtPaymentSplit = useMemo((): ExpenseSplit & {
@@ -223,8 +229,27 @@ export function DebtBreakdownHeader({
               </Button>
             )}
 
+            {canSettleAll && (
+              <Button
+                className={cn(primaryActionClass, canRemind && "basis-full")}
+                onClick={() => {
+                  tap();
+                  onSettleAll?.();
+                }}
+                disabled={isSettlingAll}
+              >
+                <CheckCircle2Icon className="h-4 w-4 shrink-0" />
+                <span className="truncate">
+                  {isSettlingAll
+                    ? t("debts.settling", "Settling…")
+                    : t("debts.settleUp", "Settle up")}
+                </span>
+              </Button>
+            )}
+
             {canRemind && (
               <Button
+                variant={canSettleAll ? "outline" : "default"}
                 className={primaryActionClass}
                 onClick={() => {
                   tap();

@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label";
 import { Profile } from "../types";
 import { supabaseClient } from "@/utility/supabaseClient";
 import { useEffect, useState, useCallback, useRef } from "react";
+import { isAdmin } from "@/lib/rbac";
+import { AdminSettleAllDialog } from "@/components/debts/admin-settle-all-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BalanceTable } from "@/components/dashboard/balance/BalanceTable";
@@ -138,7 +140,13 @@ export const ProfileShowUnified = () => {
 
   const isOwnProfile = identity?.id === id;
   const profileId = id || identity?.id;
+  const [isUserAdmin, setIsUserAdmin] = useState(false);
+  const [settleDialogOpen, setSettleDialogOpen] = useState(false);
   const trackingQuery = searchParams.toString();
+
+  useEffect(() => {
+    if (identity?.id) void isAdmin().then(setIsUserAdmin);
+  }, [identity?.id]);
 
   useEffect(() => {
     if (!profileId) return;
@@ -753,7 +761,12 @@ export const ProfileShowUnified = () => {
           isOwnProfile={isOwnProfile}
           onEditClick={() => { tap(); track('profile_edit_clicked'); setEditMode(true); }}
           onShareClick={handleShareProfile}
-          onSettleClick={() => { tap(); go({ to: `/debts/${profileId}` }); }}
+          onSettleClick={() => {
+            tap();
+            if (isUserAdmin) setSettleDialogOpen(true);
+            else go({ to: `/debts/${profileId}` });
+          }}
+          settleLabel={isUserAdmin ? t("profile.settle", "Settle") : undefined}
           showSettle={netBalance !== 0 && !isOwnProfile}
         />
       )}
@@ -830,6 +843,20 @@ export const ProfileShowUnified = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {isUserAdmin && identity?.id && profileId && !isOwnProfile && (
+        <AdminSettleAllDialog
+          open={settleDialogOpen}
+          onOpenChange={setSettleDialogOpen}
+          viewerId={identity.id}
+          personIds={[profileId]}
+          description={t("profile.settleAllDescription", {
+            name: profile.full_name,
+            defaultValue: "Mark everything between you and {{name}} as paid? They get one notification. You can undo for 10 seconds.",
+          })}
+          onSettled={() => void fetchDebts(showHistory)}
+        />
+      )}
 
       {/* Unsaved Changes Dialog */}
       <AlertDialog open={showUnsavedDialog} onOpenChange={setShowUnsavedDialog}>

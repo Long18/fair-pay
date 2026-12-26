@@ -4,8 +4,8 @@ import { gooeyToast as toast } from 'goey-toast';
 import { useTranslation } from 'react-i18next';
 import { dispatchSettlementEvent, trackSettlementCompleted } from '@/lib/settlement-events';
 import { useUndoManager } from '@/contexts/undo-manager';
-import { restoreSplits, snapshotSplits } from '@/lib/settlement-undo';
 
+/** Admin settles for others: closes the given shares and tells the people involved once. */
 export function useSettleSplits() {
   const { t } = useTranslation();
   const [isSettling, setIsSettling] = useState(false);
@@ -23,7 +23,6 @@ export function useSettleSplits() {
       setIsSettling(true);
 
       try {
-        const before = await snapshotSplits(splitIds);
         const { data, error } = await supabaseClient.rpc('settle_splits_batch', {
           p_split_ids: splitIds,
         });
@@ -36,7 +35,7 @@ export function useSettleSplits() {
         });
         onSettledRef.current?.();
 
-        // Register undo — revert settlement by unsettling the splits
+        // Undo also takes back the history lines and the notifications
         registerUndo({
           key: `settle:${splitIds.join(',')}`,
           actionType: 'update',
@@ -44,7 +43,10 @@ export function useSettleSplits() {
             count: splitIds.length,
           }),
           undoFn: async () => {
-            await restoreSplits(before);
+            const { error: undoError } = await supabaseClient.rpc('undo_admin_settle', {
+              p_settlement_id: data.settlement_id,
+            });
+            if (undoError) throw new Error(undoError.message);
             dispatchSettlementEvent();
             onSettledRef.current?.();
           },

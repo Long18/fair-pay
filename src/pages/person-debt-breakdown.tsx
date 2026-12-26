@@ -229,6 +229,11 @@ export const PersonDebtBreakdown = () => {
       .reduce((sum, expense) => sum + expense.my_share, 0);
   }, [expenses, selectedSplitIds]);
 
+  const selectionIsMine = useMemo(
+    () => expenses.every((expense) => !selectedSplitIds.has(expense.id) || expense.direction === "i_owe"),
+    [expenses, selectedSplitIds],
+  );
+
   const selectedNetEffect = useMemo(() => {
     return expenses
       .filter((expense) => selectedSplitIds.has(expense.id))
@@ -272,6 +277,25 @@ export const PersonDebtBreakdown = () => {
       setSelectedSplitIds(new Set());
     }
   }, [userId, reportPaid, creditorName, refetch, celebrate]);
+
+  /** Admins only: everything between the two of us is closed in one action. */
+  const handleSettleAll = useCallback(async () => {
+    if (selectableExpenses.length === 0) return;
+    journeyTracking.trackEvent({
+      event_name: "debt_settle_button_clicked",
+      event_category: "debt",
+      page_path: window.location.pathname,
+      flow_name: "debt-settle",
+      step_name: "settle-all",
+      properties: { counterparty_user_id: userId, selected_count: selectableExpenses.length },
+    });
+    const amount = summary?.net_amount ?? 0;
+    const result = await settle(selectableExpenses.map((expense) => expense.id), refetch);
+    if (result.success) {
+      celebrate(amount);
+      setSelectedSplitIds(new Set());
+    }
+  }, [selectableExpenses, settle, refetch, celebrate, userId, summary?.net_amount]);
 
   const handleSettle = useCallback(async () => {
     journeyTracking.trackEvent({
@@ -394,6 +418,8 @@ export const PersonDebtBreakdown = () => {
           onPaymentComplete={refetch}
           onMarkPaid={handleMarkPaid}
           isMarkingPaid={isReporting}
+          onSettleAll={userIsAdmin ? handleSettleAll : undefined}
+          isSettlingAll={isSettling}
           onRemind={() => void remind(userId!, counterparty.data.full_name)}
           isReminding={isReminding}
           shareVersionSource={shareVersionSource}
@@ -558,7 +584,9 @@ export const PersonDebtBreakdown = () => {
                 <CheckCircle2Icon className="h-4 w-4" />
                 {isSettling || isReporting
                   ? t("debts.markingPaid", "Saving…")
-                  : t("debts.iPaid", "I paid")}
+                  : selectionIsMine
+                    ? t("debts.iPaid", "I paid")
+                    : t("debts.settle", "Settle")}
               </Button>
             </div>
           </FloatingBar>

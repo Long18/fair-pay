@@ -88,6 +88,8 @@ import {
 } from "@/components/ui/icons";
 
 import { dispatchSettlementEvent } from "@/lib/settlement-events";
+import { AdminSettleAllDialog } from "@/components/debts/admin-settle-all-dialog";
+import { isAdmin } from "@/lib/rbac";
 import { useTranslation } from "react-i18next";
 import { gooeyToast as toast } from "goey-toast";
 
@@ -171,6 +173,12 @@ export const BalancesPage = () => {
   const [settleAllDialogOpen, setSettleAllDialogOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isSettling, setIsSettling] = useState(false);
+  const [adminSettleOpen, setAdminSettleOpen] = useState(false);
+  const [userIsAdmin, setUserIsAdmin] = useState(false);
+
+  React.useEffect(() => {
+    if (identity?.id) void isAdmin().then(setUserIsAdmin);
+  }, [identity?.id]);
   const [activeTab, setActiveTab] = usePersistedState<MergedTab>(
     "balances-merged-tab",
     "charts"
@@ -943,6 +951,18 @@ export const BalancesPage = () => {
                               <p className="text-sm text-muted-foreground">
                                 {t("balances.owedToYouCount", "{{count}} people owe you", { count: owedToMe.length })}
                               </p>
+                              {userIsAdmin && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => setAdminSettleOpen(true)}
+                                  className="h-8 shrink-0 gap-1.5 text-xs"
+                                  aria-label={t("balances.settleAll", "Settle All")}
+                                >
+                                  <CheckCircle2Icon className="h-3.5 w-3.5" />
+                                  {t("balances.settleAll", "Settle All")}
+                                </Button>
+                              )}
                             </div>
                             <SimplifiedDebts debts={owedToMe} isLoading={isBalancesLoading} />
                           </>
@@ -1022,6 +1042,22 @@ export const BalancesPage = () => {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+        {userIsAdmin && identity?.id && (
+          <AdminSettleAllDialog
+            open={adminSettleOpen}
+            onOpenChange={setAdminSettleOpen}
+            viewerId={identity.id}
+            personIds={owedToMe.flatMap((debt) => debt.counterparty_id ?? [])}
+            description={t("balances.settleAllOwedDescription", {
+              count: owedToMe.length,
+              defaultValue: "Mark everything between you and the {{count}} people who owe you as paid? Each of them gets one notification. You can undo for 10 seconds.",
+            })}
+            onSettled={() => {
+              refetch();
+              refetchBalance();
+            }}
+          />
+        )}
         </StaggerChildren>
       </PageContent>
     </PageContainer>

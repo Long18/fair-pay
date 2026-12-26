@@ -18,6 +18,7 @@ interface ProfileMobileNavigationProps {
   onShareClick?: () => void;
   onSettleClick?: () => void;
   showSettle?: boolean;
+  settleLabel?: string;
   className?: string;
 }
 
@@ -27,6 +28,7 @@ export const ProfileMobileNavigation = ({
   onShareClick,
   onSettleClick,
   showSettle = false,
+  settleLabel,
   className,
 }: ProfileMobileNavigationProps) => {
   const { t } = useTranslation();
@@ -68,7 +70,7 @@ export const ProfileMobileNavigation = ({
                   className="rounded-lg"
                 >
                   <BanknoteIcon size={20} className="mr-2" />
-                  {t("profile.viewDebt", "View debt")}
+                  {settleLabel ?? t("profile.viewDebt", "View debt")}
                 </Button>
               )}
 
