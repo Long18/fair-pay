@@ -1,4 +1,5 @@
-import { escapeHtml } from './share-shared'
+import type { OgLang } from './og-format.js'
+import { escapeHtml } from './share-shared.js'
 
 const NO_CACHE = 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0'
 
@@ -20,16 +21,17 @@ export function htmlResponse(
   })
 }
 
-export function simplePage(title: string, body: string): Response {
+export function simplePage(title: string, body: string, lang: OgLang = 'vi'): Response {
   const safeTitle = escapeHtml(title)
   const safeBody = escapeHtml(body)
   return htmlResponse(`<!doctype html>
-<html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<html lang="${lang}"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>${safeTitle}</title><meta name="robots" content="noindex,nofollow,noarchive"/></head>
 <body><p>${safeBody}</p></body></html>`)
 }
 
 export interface ShareOgPageOpts {
+  lang: OgLang
   title: string
   description: string
   shareUrl: string
@@ -58,7 +60,7 @@ function buildOgHead(opts: ShareOgPageOpts, withRedirect: boolean): string {
     : ''
 
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<html lang="${opts.lang}"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>${t} | FairPay</title>
 <meta name="description" content="${d}"/>
 <meta name="robots" content="noindex,nofollow,noarchive"/>
@@ -66,10 +68,13 @@ function buildOgHead(opts: ShareOgPageOpts, withRedirect: boolean): string {
 ${refresh}
 <meta property="og:type" content="website"/>
 <meta property="og:site_name" content="FairPay"/>
+<meta property="og:locale" content="${opts.lang === 'vi' ? 'vi_VN' : 'en_US'}"/>
 <meta property="og:title" content="${t}"/>
 <meta property="og:description" content="${d}"/>
 <meta property="og:url" content="${s}"/>
 <meta property="og:image" content="${o}"/>
+<meta property="og:image:type" content="image/jpeg"/>
+<meta property="og:image:alt" content="${t}"/>
 <meta property="og:image:width" content="1200"/>
 <meta property="og:image:height" content="630"/>
 <meta name="twitter:card" content="summary_large_image"/>
@@ -104,9 +109,4 @@ export function getBaseUrl(req: Request): string {
   const appUrl = process.env.VITE_APP_URL
   if (appUrl) return appUrl.replace(/\/+$/, '')
   return new URL(req.url).origin
-}
-
-/** Default marketing banner used when entity has no avatar. */
-export function defaultOgImageUrl(base: string): string {
-  return `${base.replace(/\/+$/, '')}/banner.png`
 }

@@ -5,6 +5,7 @@ import {
   getUtmPropertiesFromUrl,
   stableUrlHash,
 } from "@/lib/utm";
+import { withShareLanguage } from "@/lib/share-language";
 import { appendShareRef } from "@/lib/share-ref";
 import {
   DEFAULT_UTM_PLATFORMS,
@@ -91,7 +92,7 @@ function buildTrackedShareUrl(
     medium: string;
   },
 ) {
-  return appendShareRef(getShareUrl(options), {
+  return appendShareRef(withShareLanguage(getShareUrl(options)), {
     source: options.source,
     medium: options.medium,
     campaign: options.campaign,

@@ -4,6 +4,7 @@ import { isBot } from '../bots'
 import { ogPage, redirectPage, shareLandingPage } from '../share-html'
 
 const baseOpts = {
+  lang: 'vi' as const,
   title: 'Lunch • 120,000 ₫',
   description: 'paid by Alex',
   shareUrl: 'https://long-pay.vercel.app/share/expenses/abc',

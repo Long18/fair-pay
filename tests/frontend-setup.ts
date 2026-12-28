@@ -52,8 +52,9 @@ afterEach(() => {
   cleanup();
 });
 
-// Mock window.matchMedia (required for many UI components)
-Object.defineProperty(window, 'matchMedia', {
+// Mock window.matchMedia (required for many UI components).
+// Server tests run in the node environment, which has no window.
+if (typeof window !== 'undefined') Object.defineProperty(window, 'matchMedia', {
   writable: true,
   value: vi.fn().mockImplementation(query => ({
     matches: false,

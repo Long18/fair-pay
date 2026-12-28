@@ -8,6 +8,7 @@ import { CopyIcon, ShareIcon } from "@/components/ui/icons";
 import { useMyReferralCode } from "../hooks/use-referral";
 import { useExperiment } from "@/modules/experiments";
 import { journeyTracking } from "@/lib/journey-tracking";
+import { withShareLanguage } from "@/lib/share-language";
 import { cn } from "@/lib/utils";
 
 export function ReferralCard({ className }: { className?: string }) {
@@ -17,7 +18,7 @@ export function ReferralCard({ className }: { className?: string }) {
   const variant = useExperiment("onboarding_invite_copy");
 
   const referralLink = code
-    ? `${window.location.origin}/share/invite?code=${code}`
+    ? withShareLanguage(`${window.location.origin}/share/invite?code=${code}`)
     : "";
 
   const handleCopy = async () => {

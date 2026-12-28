@@ -3,6 +3,10 @@
         "api/admin/**/*.ts": {
             "maxDuration": 30
         },
+        "api/og/*.tsx": {
+            "maxDuration": 20,
+            "includeFiles": "api/_lib/og-assets/**"
+        },
         "api/**/*.ts": {
             "maxDuration": 15
         }

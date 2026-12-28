@@ -58,6 +58,11 @@ const QUICK_LINKS = [
   { label: "Share Invite", path: "/share/invite?code=DEMO" },
   { label: "OG Expense", path: "/api/og/expense?id=" },
   { label: "OG Debt", path: "/api/og/debt?counterparty_id=" },
+  { label: "OG Group", path: "/api/og/group?id=" },
+  { label: "OG Friend", path: "/api/og/friend?id=" },
+  { label: "OG Profile", path: "/api/og/profile?id=" },
+  { label: "OG Invite", path: "/api/og/invite?code=DEMO" },
+  { label: "OG Home", path: "/api/og/home" },
 ];
 
 function IconAction({
