@@ -159,7 +159,7 @@ function buildNoGroupNudge(userName: string, appUrl: string): { subject: string;
 function buildWeeklySummary(userName: string, debts: DebtRow[], appUrl: string): { subject: string; text: string; html: string } {
   const subject = '[FairPay] Tóm tắt công nợ tuần này / Your weekly debt summary'
   const safeName = escapeHtml(userName)
-  const ctaHref = joinAppUrl(appUrl, '/balances')
+  const ctaHref = joinAppUrl(appUrl, '/')
   const totalOwed = debts.reduce((sum, d) => sum + d.amount, 0)
   const text = `Xin chào ${userName},\n\nTóm tắt công nợ của bạn tuần này:\nTổng cần trả: ${totalOwed.toLocaleString('vi-VN')} VND\n\nXem chi tiết: ${ctaHref}\n\nFairPay Team`
   const debtRows = debts.slice(0, 5).map(d =>

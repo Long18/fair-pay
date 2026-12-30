@@ -51,11 +51,11 @@ export function resolveNotificationTarget(
       return stored;
     case "payment_pending_confirmation":
       // Opens the slip to confirm, whatever page the link leads to
-      if (!normalizedStored) return "/balances";
+      if (!normalizedStored) return "/";
       return relatedId && normalizedStored.startsWith("/debts/") ? `${normalizedStored}?claim=${relatedId}` : normalizedStored;
     case "payment_recorded":
     case "settlement_reminder":
-      return normalizedStored ?? "/balances";
+      return normalizedStored ?? "/";
     case "recurring_due_reminder":
       return "/recurring-expenses";
     default:
@@ -70,6 +70,9 @@ function normalizeLegacyLink(
   actorId: string | null,
 ): string | null {
   const pathOnly = link.split("#")[0].split("?")[0];
+
+  // That page shows spending now. What is owed is on the person's page and on Home.
+  if (pathOnly === "/balances") return actorId && type !== "settlement_reminder" ? `/debts/${actorId}` : "/";
 
   if (type === "friend_request" && (pathOnly === "/friends" || pathOnly === "/connections")) {
     return `${FRIENDS_HUB}&section=requests`;

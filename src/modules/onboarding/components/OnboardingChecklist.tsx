@@ -51,7 +51,7 @@ function useChecklistSteps(userId: string | undefined) {
       key: "settle",
       labelKey: "onboarding.steps.settle",
       descKey: "onboarding.steps.settleDesc",
-      href: "/balances",
+      href: "/",
     },
   ] as const;
 }

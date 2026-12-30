@@ -32,7 +32,7 @@ function dismiss(): void {
  * DebtReminderBanner
  *
  * Shows a dismissible alert when the current user has unsettled expense splits
- * older than 7 days. Provides CTAs to navigate to /balances or trigger reminders.
+ * older than 7 days. Provides CTAs to open Home or trigger reminders.
  * Dismissed state persists in localStorage with a 24-hour TTL.
  */
 export function DebtReminderBanner() {
@@ -133,7 +133,7 @@ export function DebtReminderBanner() {
               variant="outline"
               size="sm"
               className="h-7 border-amber-300 bg-white text-amber-800 hover:bg-amber-50 text-xs"
-              onClick={() => go({ to: "/balances" })}
+              onClick={() => go({ to: "/" })}
             >
               {t("notifications.debtAging.viewDebts")}
             </Button>

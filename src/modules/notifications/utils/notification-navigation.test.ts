@@ -44,4 +44,13 @@ describe("resolveNotificationTarget", () => {
       }),
     ).toBe("/groups/show/g1#group-join-requests");
   });
+
+  it("sends old links to the balances page to the debt, or Home", () => {
+    const old = { type: "payment_recorded" as const, link: "/balances", related_id: null };
+    expect(resolveNotificationTarget({ ...old, actor_id: "payer" })).toBe("/debts/payer");
+    expect(resolveNotificationTarget({ ...old, actor_id: null })).toBe("/");
+    // An admin can send a reminder for someone else's debt
+    expect(resolveNotificationTarget({ ...old, type: "settlement_reminder", actor_id: "admin" })).toBe("/");
+    expect(resolveNotificationTarget({ type: "settlement_reminder", link: null, related_id: null, actor_id: null })).toBe("/");
+  });
 });

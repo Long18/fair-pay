@@ -73,7 +73,7 @@ function buildAgingReminderEmail(
   appUrl: string
 ): { subject: string; text: string; html: string } {
   const subject = '[FairPay] Bạn có khoản nợ quá 7 ngày / You have debts older than 7 days'
-  const ctaHref = joinAppUrl(appUrl, '/balances')
+  const ctaHref = joinAppUrl(appUrl, '/')
   const safeName = escapeHtml(userName)
 
   const debtLines = debts.map(
