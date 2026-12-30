@@ -63,7 +63,7 @@ const CATEGORY: Record<string, { icon: OgIcon; ink: OgInk }> = {
   Education: { icon: 'education', ink: 'indigo' },
 }
 
-function categoryLook(category: string | null | undefined) {
+export function categoryLook(category: string | null | undefined) {
   return CATEGORY[category ?? ''] ?? { icon: 'other' as const, ink: 'teal' as const }
 }
 

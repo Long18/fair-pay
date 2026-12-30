@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useGo } from "@refinedev/core";
 import { useTranslation } from "react-i18next";
 import { format } from "date-fns";
@@ -60,6 +60,8 @@ interface BalanceTableProps {
   showExpenseBreakdown?: boolean;
   isLoading?: boolean;
   className?: string;
+  /** Shown when the number cluster at the top is opened. */
+  summaryAction?: ReactNode;
 }
 
 function getBalanceRowId(balance: Balance) {
@@ -89,6 +91,7 @@ export function BalanceTable({
   showExpenseBreakdown = false,
   isLoading = false,
   className,
+  summaryAction,
 }: BalanceTableProps) {
   const go = useGo();
   const { t } = useTranslation();
@@ -262,6 +265,7 @@ export function BalanceTable({
         totals={balanceTotals}
         summaryContext={balanceSummaryContext}
         isLoading={isLoading}
+        summaryAction={summaryAction}
       />
 
       <div className={BALANCE_TABLE_GLASS_PANEL_BODY}>

@@ -11,6 +11,9 @@ import { HistoryLedgerList } from "@/components/dashboard/activity/history-ledge
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageContent } from "@/components/ui/page-content";
+import { AdminSettleAllDialog } from "@/components/debts/admin-settle-all-dialog";
+import { Button } from "@/components/ui/button";
+import { useIsAdmin } from "@/modules/admin/hooks/use-is-admin";
 import { useAggregatedDebts } from "@/hooks/balance/use-aggregated-debts";
 import { useEnhancedActivity } from "@/hooks/use-enhanced-activity";
 import { useTrackOnce } from "@/hooks/use-track-once";
@@ -18,7 +21,7 @@ import { usePersistedState } from "@/hooks/settings/use-persisted-state";
 import { useTranslation } from "react-i18next";
 import { journeyTracking } from "@/lib/journey-tracking";
 import { CACHE_CONFIG } from "@/lib/cache-config";
-import { WalletIcon, ActivityIcon, HistoryIcon } from "@/components/ui/icons";
+import { WalletIcon, ActivityIcon, HistoryIcon, CheckCircle2Icon } from "@/components/ui/icons";
 import {
   BALANCE_TABLE_GLASS_PANEL,
   BALANCE_TABLE_GLASS_PANEL_WITH_NOTCH,
@@ -170,6 +173,11 @@ export const Dashboard = () => {
 
   const isGuest = !identityLoading && !identity;
 
+  // Admins can close everything with the people who owe them, from the number cluster
+  const { isAdmin } = useIsAdmin();
+  const [settleOwingOpen, setSettleOwingOpen] = useState(false);
+  const owingIds = [...new Set(debts.filter((debt) => !debt.i_owe_them && debt.counterparty_id).map((debt) => debt.counterparty_id!))];
+
   // Process debts for balance table (active only)
   const balances = useMemo(() => {
     return debts.map(d => ({
@@ -311,6 +319,16 @@ export const Dashboard = () => {
                           showHistory={false}
                           showExpenseBreakdown={true}
                           isLoading={!!identity?.id && debtsLoading}
+                          summaryAction={isAdmin && owingIds.length > 0 ? (
+                            <Button
+                              variant="outline"
+                              className="min-h-11 w-full gap-1.5 text-xs sm:min-h-9"
+                              onClick={() => { tap(); setSettleOwingOpen(true); }}
+                            >
+                              <CheckCircle2Icon className="size-3.5" />
+                              {t("balances.settleWithOwing", { count: owingIds.length, defaultValue: "Settle with the {{count}} people who owe you" })}
+                            </Button>
+                          ) : null}
                         />
                       </section>
                       </ScrollRevealStack>
@@ -403,6 +421,17 @@ export const Dashboard = () => {
             </StorySection>
           </PageContent>
         </PageContainer>
+
+      {isAdmin && identity?.id ? (
+        <AdminSettleAllDialog
+          open={settleOwingOpen}
+          onOpenChange={setSettleOwingOpen}
+          viewerId={identity.id}
+          personIds={owingIds}
+          description={t("balances.settleAllOwedDescription", { count: owingIds.length })}
+          onSettled={() => void refetchDebts()}
+        />
+      ) : null}
 
       <FloatingActionButton disabled={isGuest} />
     </>

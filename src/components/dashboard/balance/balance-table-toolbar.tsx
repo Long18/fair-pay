@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
 import { Input } from "@/components/ui/input";
@@ -27,6 +28,7 @@ interface BalanceTableToolbarProps {
   totals: BalanceTotals;
   summaryContext?: BalanceTotalsSummaryContext;
   isLoading?: boolean;
+  summaryAction?: ReactNode;
 }
 
 const FILTER_SPRING = { type: "spring" as const, stiffness: 420, damping: 32 };
@@ -40,6 +42,7 @@ export function BalanceTableToolbar({
   totals,
   summaryContext,
   isLoading,
+  summaryAction,
 }: BalanceTableToolbarProps) {
   const { t } = useTranslation();
   const { tap } = useHaptics();
@@ -53,6 +56,7 @@ export function BalanceTableToolbar({
           totals={totals}
           summaryContext={summaryContext}
           isLoading={isLoading}
+          expandAction={summaryAction}
         />
       </DashboardNotchDock>
 

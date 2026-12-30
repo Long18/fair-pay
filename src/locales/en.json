@@ -1480,6 +1480,7 @@
     "exportError": "Failed to export expenses"
   },
   "balances": {
+    "settleWithOwing": "Settle with the {{count}} people who owe you",
     "title": "Balances",
     "youOwe": "You Owe",
     "owedToYou": "Owed to You",
@@ -1506,12 +1507,7 @@
     "toPeople": "to {{count}} people",
     "youDontOweAnyone": "You don't owe anyone",
     "youOweTotal": "You owe",
-    "loading": "Loading balances...",
-    "iPaidAll": "I paid all",
-    "payAllTitle": "Paid everyone?",
-    "payAllDescription": "Mark {{amount}} ₫ to {{count}} people as paid? Each of them gets one notification.",
-    "payAllSuccess": "Marked everything as paid. Everyone has been told.",
-    "payAllPartlyFailed": "{{count}} people could not be marked as paid. Try again."
+    "loading": "Loading balances..."
   },
   "budgets": {
     "title": "Monthly budgets",
@@ -3020,5 +3016,51 @@
       "Gift": "Gift",
       "Business": "Business"
     }
+  },
+  "spending": {
+    "title": "Spending",
+    "shareIn": "Your share in {{period}}",
+    "year": "{{year}}",
+    "allTime": "all time",
+    "counted": "Items: {{count}}, both paid and unpaid.",
+    "moreThan": "{{amount}} more than {{period}}, mostly {{category}}.",
+    "lessThan": "{{amount}} less than {{period}}, mostly {{category}}.",
+    "before": {
+      "this_month": "the same days last month",
+      "last_month": "the month before",
+      "this_year": "the same days last year",
+      "last_year": "the year before"
+    },
+    "otherCurrencies": "Not counted, in another currency: {{count}}.",
+    "shareByCategory": "Share of each category",
+    "smallCategories": "{{count}} small categories",
+    "whereItWent": "Where the money went",
+    "itemsAndShare": "Items: {{count}}, {{percent}}%",
+    "overBudget": "{{amount}} over budget",
+    "budgetLeft": "{{amount}} of budget left",
+    "by": {
+      "week": "By week",
+      "month": "By month",
+      "year": "By year"
+    },
+    "topInGroup": "Top spenders in {{group}}",
+    "loading": "Loading spending",
+    "loadError": "Could not load spending for {{period}}",
+    "loadErrorHint": "Check your connection and try again. Your expenses are safe.",
+    "empty": "No expenses in {{period}} yet",
+    "emptyHint": "Once you have a share in something, the sheet takes the colour of each category.",
+    "retry": "Try again",
+    "pickRange": "Pick a start date and an end date",
+    "myShare": "Your share",
+    "export": "Export",
+    "exportExpenses": "Expenses (CSV)",
+    "exportSummary": "Summary table (CSV)",
+    "exportPdf": "Report (PDF)",
+    "more": "More",
+    "balances": "Balance with each person",
+    "balancesHint": "On Home",
+    "budgets": "Budgets by category",
+    "budgetsHint": "Set a limit for each month",
+    "templates": "Categories and expense templates"
   }
 }

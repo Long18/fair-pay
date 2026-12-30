@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowDownIcon, ArrowUpIcon, ScaleIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
@@ -20,6 +20,7 @@ interface BalanceTotalsStripProps {
   summaryContext?: BalanceTotalsSummaryContext;
   /** When true, parent positions the island on the card top edge (no strip padding). */
   docked?: boolean;
+  expandAction?: ReactNode;
 }
 
 export function BalanceTotalsStrip({
@@ -28,6 +29,7 @@ export function BalanceTotalsStrip({
   className,
   summaryContext,
   docked = false,
+  expandAction,
 }: BalanceTotalsStripProps) {
   const { t } = useTranslation();
 
@@ -121,6 +123,7 @@ export function BalanceTotalsStrip({
         variant="notch"
         expandable
         expandRows={expandRows}
+        expandAction={expandAction}
         expandAriaLabel={t("dashboard.netBalanceSummary", "Balance summary")}
       />
     </div>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
@@ -27,6 +27,8 @@ interface DashboardMetricsIslandProps {
   expandable?: boolean;
   expandRows?: readonly DashboardMetricExpandRow[];
   expandAriaLabel?: string;
+  /** Shown under the expanded rows. */
+  expandAction?: ReactNode;
   "aria-busy"?: boolean;
 }
 
@@ -110,6 +112,7 @@ export function DashboardMetricsIsland({
   expandable = false,
   expandRows,
   expandAriaLabel,
+  expandAction,
   "aria-busy": ariaBusy,
 }: DashboardMetricsIslandProps) {
   const reducedMotion = useReducedMotion();
@@ -352,6 +355,12 @@ export function DashboardMetricsIsland({
                         </span>
                       </div>
                     ))}
+                    {expandAction ? (
+                      // The whole cluster toggles on click and on Enter; this part must not
+                      <div className="pt-1.5" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
+                        {expandAction}
+                      </div>
+                    ) : null}
                   </motion.div>
                 </motion.div>
               ) : null}

@@ -1478,6 +1478,7 @@
     "exportError": "Xuất chi tiêu thất bại"
   },
   "balances": {
+    "settleWithOwing": "Tất toán với {{count}} người đang nợ bạn",
     "title": "Số dư",
     "youOwe": "Bạn nợ",
     "owedToYou": "Nợ bạn",
@@ -1504,12 +1505,7 @@
     "toPeople": "với {{count}} người",
     "youDontOweAnyone": "Bạn không nợ ai",
     "youOweTotal": "Bạn nợ",
-    "loading": "Đang tải số dư...",
-    "iPaidAll": "Tôi đã trả hết",
-    "payAllTitle": "Bạn đã trả hết mọi người?",
-    "payAllDescription": "Ghi nhận đã trả {{amount}} ₫ cho {{count}} người? Mỗi người nhận một thông báo.",
-    "payAllSuccess": "Đã ghi nhận trả hết. Mọi người đã nhận được thông báo.",
-    "payAllPartlyFailed": "Chưa ghi nhận được cho {{count}} người. Hãy thử lại."
+    "loading": "Đang tải số dư..."
   },
   "budgets": {
     "title": "Ngân sách tháng",
@@ -3016,5 +3012,51 @@
       "Gift": "Quà tặng",
       "Business": "Kinh doanh"
     }
+  },
+  "spending": {
+    "title": "Chi tiêu",
+    "shareIn": "Phần chi của bạn trong {{period}}",
+    "year": "năm {{year}}",
+    "allTime": "tất cả thời gian",
+    "counted": "{{count}} khoản, tính cả đã trả và chưa trả.",
+    "moreThan": "Nhiều hơn {{period}} {{amount}}, chủ yếu ở {{category}}.",
+    "lessThan": "Ít hơn {{period}} {{amount}}, chủ yếu ở {{category}}.",
+    "before": {
+      "this_month": "cùng kỳ tháng trước",
+      "last_month": "tháng trước đó",
+      "this_year": "cùng kỳ năm trước",
+      "last_year": "năm trước đó"
+    },
+    "otherCurrencies": "Chưa tính {{count}} khoản bằng tiền tệ khác.",
+    "shareByCategory": "Tỷ lệ từng danh mục",
+    "smallCategories": "{{count}} danh mục nhỏ",
+    "whereItWent": "Tiền đi đâu",
+    "itemsAndShare": "{{count}} khoản, {{percent}}%",
+    "overBudget": "Vượt ngân sách {{amount}}",
+    "budgetLeft": "Ngân sách còn {{amount}}",
+    "by": {
+      "week": "Từng tuần",
+      "month": "Từng tháng",
+      "year": "Từng năm"
+    },
+    "topInGroup": "Ai chi nhiều trong {{group}}",
+    "loading": "Đang tải chi tiêu",
+    "loadError": "Chưa tải được chi tiêu {{period}}",
+    "loadErrorHint": "Kiểm tra mạng rồi thử lại. Các khoản chi của bạn vẫn còn nguyên.",
+    "empty": "Chưa có khoản chi nào trong {{period}}",
+    "emptyHint": "Khi có khoản chia cho bạn, tờ giấy sẽ có màu theo từng danh mục.",
+    "retry": "Thử lại",
+    "pickRange": "Chọn ngày bắt đầu và ngày kết thúc",
+    "myShare": "Phần chi của bạn",
+    "export": "Xuất file",
+    "exportExpenses": "Các khoản chi (CSV)",
+    "exportSummary": "Bảng tổng hợp (CSV)",
+    "exportPdf": "Báo cáo (PDF)",
+    "more": "Mục khác",
+    "balances": "Số dư với từng người",
+    "balancesHint": "Ở Trang chủ",
+    "budgets": "Ngân sách theo danh mục",
+    "budgetsHint": "Đặt mức cho từng tháng",
+    "templates": "Danh mục và mẫu khoản chi"
   }
 }
