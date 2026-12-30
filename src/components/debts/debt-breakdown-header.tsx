@@ -9,6 +9,9 @@ import {
   PlusIcon,
   ShareIcon,
 } from "@/components/ui/icons";
+import { canNudge } from "@/components/debts/claims/claim-rules";
+import { ClaimStatusLine } from "@/components/debts/claims/claim-status-line";
+import type { PaymentClaim } from "@/components/debts/claims/types";
 import { useHaptics } from "@/hooks/use-haptics";
 import { formatCurrency } from "@/lib/locale-utils";
 import { cn } from "@/lib/utils";
@@ -20,6 +23,13 @@ import { Profile } from "@/modules/profile/types";
 import { SharePlatformPicker } from "@/components/share/share-platform-picker";
 
 interface DebtBreakdownHeaderProps {
+  /** Payments the other side has not answered yet, or the last answer that left the debt open. */
+  claims?: PaymentClaim[];
+  onViewClaim?: (claim: PaymentClaim) => void;
+  onNudge?: (claim: PaymentClaim) => void;
+  onAnswerClaim?: (claim: PaymentClaim) => void;
+  /** Nothing left to report: every unpaid item is waiting. */
+  allWaiting?: boolean;
   counterpartyName: string;
   counterpartyAvatarUrl?: string | null;
   netAmount: number;
@@ -31,7 +41,6 @@ interface DebtBreakdownHeaderProps {
   onPaymentComplete?: () => void;
   /** One tap: the viewer says everything they owe is paid. */
   onMarkPaid?: () => void;
-  isMarkingPaid?: boolean;
   /** Admins only: close every open item with this person at once. */
   onSettleAll?: () => void;
   isSettlingAll?: boolean;
@@ -60,6 +69,11 @@ function getInitials(name: string) {
 }
 
 export function DebtBreakdownHeader({
+  claims = [],
+  onViewClaim,
+  onNudge,
+  onAnswerClaim,
+  allWaiting = false,
   counterpartyName,
   counterpartyAvatarUrl,
   netAmount,
@@ -70,7 +84,6 @@ export function DebtBreakdownHeader({
   counterpartyId,
   onPaymentComplete,
   onMarkPaid,
-  isMarkingPaid = false,
   onSettleAll,
   isSettlingAll = false,
   onRemind,
@@ -84,7 +97,10 @@ export function DebtBreakdownHeader({
   const go = useGo();
   const { tap } = useHaptics();
   const { data: identity } = useGetIdentity<Profile>();
-  const relationshipLabel = iOweThem
+  const isEven = netAmount === 0;
+  const relationshipLabel = isEven
+    ? t("claims.even")
+    : iOweThem
     ? t("debts.heroYouOwe", "You owe {{name}}", { name: counterpartyName })
     : t("debts.heroTheyOwe", "{{name}} owes you", { name: counterpartyName });
 
@@ -97,10 +113,14 @@ export function DebtBreakdownHeader({
     iOweThem &&
     totalIOwe > 0 &&
     !isPaymentMethodsLoading &&
+    !allWaiting &&
     hasOnlineMethods;
-  const canMarkPaid = iOweThem && netAmount > 0 && !!onMarkPaid;
+  const waiting = claims.filter((claim) => claim.status === "waiting");
+  const incomingClaim = waiting.find((claim) => claim.from_id === counterpartyId);
+  const outgoingClaim = waiting.find((claim) => claim.to_id === counterpartyId);
+  const canMarkPaid = iOweThem && netAmount > 0 && !!onMarkPaid && !allWaiting;
   const canSettleAll = !iOweThem && totalTheyOwe > 0 && !!onSettleAll;
-  const canRemind = !iOweThem && netAmount > 0 && !!onRemind;
+  const canRemind = !incomingClaim && !iOweThem && netAmount > 0 && !!onRemind;
 
   const debtPaymentSplit = useMemo((): ExpenseSplit & {
     profiles: { id: string; full_name: string };
@@ -159,14 +179,22 @@ export function DebtBreakdownHeader({
           <p
             className={cn(
               "mt-4 text-4xl font-bold tabular-nums tracking-tight sm:text-5xl",
-              iOweThem ? "text-semantic-negative" : "text-semantic-positive",
+              isEven ? "text-foreground" : iOweThem ? "text-semantic-negative" : "text-semantic-positive",
             )}
           >
-            {formatSignedCurrency(iOweThem ? -netAmount : netAmount, currency)}
+            {isEven ? formatCurrency(0, currency) : formatSignedCurrency(iOweThem ? -netAmount : netAmount, currency)}
           </p>
           <p className="mt-1.5 text-sm text-muted-foreground">
             {t("debts.netBalance", "Net balance")}
           </p>
+
+          {claims.length > 0 && (
+            <div className="mt-4 flex flex-col gap-1.5" aria-live="polite">
+              {claims.map((claim) => (
+                <ClaimStatusLine key={claim.id} claim={claim} mine={claim.to_id === counterpartyId} onView={() => onViewClaim?.(claim)} />
+              ))}
+            </div>
+          )}
 
           {(totalIOwe > 0 || totalTheyOwe > 0) && (
             <div className="mt-5 flex items-center gap-4 text-sm sm:gap-6">
@@ -213,19 +241,29 @@ export function DebtBreakdownHeader({
                   tap();
                   onMarkPaid?.();
                 }}
-                disabled={isMarkingPaid}
               >
                 <CheckCircle2Icon className="h-4 w-4 shrink-0" />
-                <span className="truncate">
-                  {isMarkingPaid
-                    ? t("debts.markingPaid", "Saving…")
-                    : t("debts.iPaid", "I paid")}
-                </span>
+                <span className="truncate">{t("debts.iPaid", "I paid")}</span>
+              </Button>
+            )}
+
+            {incomingClaim && (
+              <Button className={cn(primaryActionClass, "basis-full")} onClick={() => { tap(); onAnswerClaim?.(incomingClaim); }}>
+                <CheckCircle2Icon className="h-4 w-4 shrink-0" />
+                <span className="truncate">{t("claims.confirmReceived", { amount: formatCurrency(incomingClaim.amount, incomingClaim.currency) })}</span>
+              </Button>
+            )}
+
+            {allWaiting && outgoingClaim && (outgoingClaim.reminded_at || canNudge(outgoingClaim)) && (
+              <Button className={primaryActionClass} variant="outline" disabled={!canNudge(outgoingClaim)} onClick={() => { tap(); onNudge?.(outgoingClaim); }}>
+                <BellIcon className="h-4 w-4 shrink-0" />
+                <span className="truncate">{canNudge(outgoingClaim) ? t("claims.nudge") : t("claims.nudgedToday")}</span>
               </Button>
             )}
 
             {canSettleAll && (
               <Button
+                variant={incomingClaim ? "outline" : "default"}
                 className={cn(primaryActionClass, canRemind && "basis-full")}
                 onClick={() => {
                   tap();

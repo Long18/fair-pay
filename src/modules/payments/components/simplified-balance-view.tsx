@@ -1,3 +1,4 @@
+import { WaitingTag } from "@/components/debts/claims/waiting-tag";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -25,7 +26,6 @@ interface SimplifiedBalanceViewProps {
   /** Real pairwise debts, so "I paid" always points at someone you owe. */
   directDebts?: DebtEdge[];
   onMarkPaid?: (toUserId: string) => void;
-  isMarkingPaid?: boolean;
   currency?: string;
   isLoading?: boolean;
   /** Hide the 3-up summary row when the parent already shows net balance (e.g. group detail). */
@@ -38,13 +38,12 @@ export const SimplifiedBalanceView = ({
   simplifyDebts,
   directDebts,
   onMarkPaid,
-  isMarkingPaid = false,
   currency = "VND",
   isLoading,
   showSummaryCards = true,
 }: SimplifiedBalanceViewProps) => {
   const { t } = useTranslation();
-  const { success } = useHaptics();
+  const { tap } = useHaptics();
 
   const simplifiedBalances = useSimplifiedBalances({
     balances,
@@ -204,10 +203,10 @@ export const SimplifiedBalanceView = ({
                       </div>
                     </div>
                   </div>
+                  <WaitingTag personId={debt.to_user_id} />
                   {onMarkPaid && (
                     <Button
-                      onClick={() => { success(); onMarkPaid(debt.to_user_id); }}
-                      disabled={isMarkingPaid}
+                      onClick={() => { tap(); onMarkPaid(debt.to_user_id); }}
                       variant="default"
                       size="sm"
                       className="ml-auto"

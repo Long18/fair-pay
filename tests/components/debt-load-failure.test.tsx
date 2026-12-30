@@ -13,6 +13,9 @@ vi.mock("@refinedev/core", async (original) => ({
 vi.mock("@/hooks/balance/use-aggregated-debts", () => ({
   useAggregatedDebts: () => ({ data: [], isLoading: false, error: state.error, refetch: vi.fn() }),
 }));
+vi.mock("@/hooks/balance/use-payment-claims", () => ({
+  usePaymentClaims: () => ({ claims: [], waitingBySplit: {}, incoming: [], outgoing: [], claimsWith: () => [] }),
+}));
 vi.mock("@/hooks/use-contributing-expenses", () => ({
   useContributingExpenses: () => ({ expenses: [], isLoading: false, error: state.error, refetch: vi.fn() }),
 }));

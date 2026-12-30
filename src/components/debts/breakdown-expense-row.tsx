@@ -27,6 +27,8 @@ export interface BreakdownExpenseRowProps {
   /** False when the viewer may not mark this item as paid. */
   isSelectable?: boolean;
   onSelectChange: (splitId: string, checked: boolean) => void;
+  /** Part of this share the debtor says is paid and the creditor has not confirmed. */
+  waitingAmount?: number;
   onInlineSettle?: (splitId: string) => void;
   canSettle?: boolean;
 }
@@ -54,6 +56,7 @@ export function BreakdownExpenseRow({
   settledAt,
   isSelected,
   isSelectable = true,
+  waitingAmount = 0,
   onSelectChange,
 }: BreakdownExpenseRowProps) {
   const { t, i18n } = useTranslation();
@@ -121,6 +124,11 @@ export function BreakdownExpenseRow({
         >
           {formatSignedCurrency(signedAmount, currency)}
         </p>
+        {waitingAmount > 0 ? (
+          <p className="text-[11px] tabular-nums text-status-warning-foreground">
+            {waitingAmount < myShare - 1 ? t("claims.rowWaitingPart", { amount: formatCompactAmount(waitingAmount, currency) }) : t("claims.rowWaiting")}
+          </p>
+        ) : null}
         {status === "partial" ? (
           <p className="text-[11px] tabular-nums text-muted-foreground">
             {t("debts.partlyPaid", "{{amount}} paid", {

@@ -1,32 +1,28 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useGetIdentity, useGo } from "@refinedev/core";
 import { Navigate, useParams, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { QuickSettlementDialog } from "@/components/payments/quick-settlement-dialog";
+import { openReportPaid } from "@/components/debts/claims/claim-events";
+import { WaitingTag } from "@/components/debts/claims/waiting-tag";
 import { ResponsiveDialog } from "@/components/refine-ui/responsive-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { CheckCircle2Icon, Loader2Icon } from "@/components/ui/icons";
 import { getInitials } from "@/components/user-display";
 import { useAggregatedDebts, type AggregatedDebt } from "@/hooks/balance/use-aggregated-debts";
-import { useReportDebtPaid } from "@/hooks/balance/use-report-debt-paid";
-import { useHaptics } from "@/hooks/use-haptics";
 import { journeyTracking } from "@/lib/journey-tracking";
 import { formatCurrency } from "@/lib/locale-utils";
 import { markOnboardingStep } from "@/modules/onboarding/utils/mark-step";
 import type { Profile } from "@/modules/profile/types";
 
-/** Settle up: everyone you owe, each with a single "I paid" tap. */
+/** Settle up: everyone you owe, each with an "I paid" slip. */
 export const PaymentCreate = () => {
   const { groupId, friendshipId } = useParams<{ groupId?: string; friendshipId?: string }>();
   const [searchParams] = useSearchParams();
   const go = useGo();
   const { t } = useTranslation();
-  const { success } = useHaptics();
   const { data: identity } = useGetIdentity<Profile>();
   const { data: debts, isLoading } = useAggregatedDebts();
-  const { reportPaid, isReporting } = useReportDebtPaid();
-  const [partialDebt, setPartialDebt] = useState<AggregatedDebt | null>(null);
 
   useEffect(() => {
     journeyTracking.trackFormView("payment-create", "debt-list");
@@ -44,40 +40,13 @@ export const PaymentCreate = () => {
     else go({ to: "/" });
   };
 
-  const handlePaid = async (creditorId: string, creditorName: string) => {
-    const result = await reportPaid({ creditorId, creditorName });
-    if (!result.success) return;
-    success();
-    markOnboardingStep(identity?.id, "settle");
-  };
-
-  if (partialDebt?.counterparty_id) {
-    const creditorId = partialDebt.counterparty_id;
-    return (
-      <QuickSettlementDialog
-        open
-        onOpenChange={(open) => { if (!open) setPartialDebt(null); }}
-        recipientName={partialDebt.counterparty_name}
-        recipientId={creditorId}
-        amount={Number(partialDebt.remaining_amount ?? partialDebt.amount)}
-        currency={partialDebt.currency}
-        isLoading={isReporting}
-        onConfirm={async (data) => {
-          const result = await reportPaid({
-            creditorId,
-            creditorName: partialDebt.counterparty_name,
-            amount: data.amount,
-            method: data.paymentMethod,
-            note: data.notes,
-            paidOn: data.paymentDate,
-          });
-          if (!result.success) throw new Error("payment not recorded");
-          markOnboardingStep(identity?.id, "settle");
-          setPartialDebt(null);
-        }}
-      />
-    );
-  }
+  const reportPaid = (debt: AggregatedDebt) =>
+    openReportPaid({
+      creditorId: debt.counterparty_id!,
+      creditorName: debt.counterparty_name,
+      currency: debt.currency,
+      onSent: () => markOnboardingStep(identity?.id, "settle"),
+    });
 
   return (
     <ResponsiveDialog
@@ -105,7 +74,7 @@ export const PaymentCreate = () => {
                 <button
                   type="button"
                   className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left"
-                  onClick={() => setPartialDebt(debt)}
+                  onClick={() => reportPaid(debt)}
                 >
                   <Avatar className="size-9 shrink-0">
                     <AvatarImage src={debt.counterparty_avatar_url} alt="" />
@@ -116,12 +85,12 @@ export const PaymentCreate = () => {
                     <span className="block text-sm tabular-nums text-semantic-negative">
                       {formatCurrency(Number(debt.remaining_amount ?? debt.amount), debt.currency)}
                     </span>
+                    <WaitingTag personId={debt.counterparty_id} />
                   </span>
                 </button>
                 <Button
                   className="min-h-11 shrink-0"
-                  disabled={isReporting}
-                  onClick={() => void handlePaid(debt.counterparty_id!, debt.counterparty_name)}
+                  onClick={() => reportPaid(debt)}
                 >
                   {t("debts.iPaid", "I paid")}
                 </Button>

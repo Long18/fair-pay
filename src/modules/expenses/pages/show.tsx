@@ -61,7 +61,9 @@ import { getPageSource } from "@/lib/journey-tracking/page-source";
 import { useTrackOnce } from "@/hooks/use-track-once";
 import { FloatingActionStack, FloatingPill } from "@/components/ui/floating-stack";
 import { FAB_RIGHT_STACK } from "@/lib/floating-tokens";
-import { useReportDebtPaid } from "@/hooks/balance/use-report-debt-paid";
+import { openClaim, openReportPaid } from "@/components/debts/claims/claim-events";
+import { usePaymentClaims } from "@/hooks/balance/use-payment-claims";
+import { onSettlementEvent } from "@/lib/settlement-events";
 import { getSplitRemaining } from "@/modules/payments/hooks/use-balance-calculation";
 
 // Helper to transform split data from RPC response
@@ -94,7 +96,7 @@ export const ExpenseShow = () => {
   const { t } = useTranslation();
   const { tap, success } = useHaptics();
   const { track } = useTrackEvent();
-  const { reportPaid } = useReportDebtPaid();
+  const { outgoing } = usePaymentClaims();
   const { data: identity, isLoading: isLoadingIdentity } = useGetIdentity<Profile>();
   const [splits, setSplits] = useState<any[]>([]);
   const [isLoadingSplits, setIsLoadingSplits] = useState(true);
@@ -187,9 +189,9 @@ export const ExpenseShow = () => {
   }, [expenseQuery]);
 
   // Fetch splits via RPC
-  const fetchSplits = useCallback(async () => {
+  const fetchSplits = useCallback(async (quiet = false) => {
     if (!id) return;
-    setIsLoadingSplits(true);
+    if (!quiet) setIsLoadingSplits(true);
     try {
       const { data, error } = await supabaseClient.rpc("get_expense_splits_public", {
         p_expense_id: id,
@@ -208,6 +210,7 @@ export const ExpenseShow = () => {
   useEffect(() => {
     fetchSplits();
   }, [fetchSplits]);
+  useEffect(() => onSettlementEvent(() => void fetchSplits(true)), [fetchSplits]);
 
   const { query: attachmentsQuery } = useList<Attachment>({
     resource: "attachments",
@@ -303,19 +306,14 @@ export const ExpenseShow = () => {
     }
   };
 
-  /** One tap by the person who owes: their share is paid, the payer is told. */
-  const handleMarkMySharePaid = async (split: any) => {
-    setSettlingSplitId(split.id);
-    const result = await reportPaid(
-      { creditorId: expense.paid_by_user_id, creditorName: payerName, splitIds: [split.id] },
-      () => {
-        refetchExpense();
-        void fetchSplits();
-      },
-    );
-    if (result.success) success();
-    setSettlingSplitId(null);
+  /** The person who owes hands over a slip for their share; it is paid once the payer confirms. */
+  const handleMarkMySharePaid = (split: any) => {
+    const sent = findWaitingClaim(split.id);
+    if (sent) openClaim(sent.id);
+    else openReportPaid({ creditorId: expense.paid_by_user_id, creditorName: payerName, splitIds: [split.id], only: true, offset: false });
   };
+  const findWaitingClaim = (splitId: string) =>
+    outgoing.find((claim) => claim.status === "waiting" && claim.items.some((item) => item.split_id === splitId));
 
   // Handle settle individual split
   const handleSettleSplit = async (amount: number) => {
@@ -692,6 +690,7 @@ export const ExpenseShow = () => {
                         isLoan={isLoan}
                         onSettle={openSettleDialog}
                         onMarkPaid={handleMarkMySharePaid}
+                        isWaiting={!!findWaitingClaim(split.id)}
                         onPaymentComplete={() => {
                           refetchExpense();
                           fetchSplits();

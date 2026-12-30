@@ -133,10 +133,6 @@ vi.mock("@/modules/admin/hooks/use-admin-access", () => ({
   useAdminAccess: () => ({ isAdmin: false }),
 }));
 
-vi.mock("@/hooks/balance/use-report-debt-paid", () => ({
-  useReportDebtPaid: () => ({ reportPaid: vi.fn(), isReporting: false }),
-}));
-
 vi.mock("@/hooks/use-bulk-operations", () => ({
   useSettleAllGroupDebts: () => ({
     mutateAsync: vi.fn(),
@@ -155,10 +151,6 @@ vi.mock("@/hooks/analytics/use-category-breakdown", () => ({
 
 vi.mock("@/components/bulk-operations/SettleAllDialog", () => ({
   SettleAllDialog: () => <div />,
-}));
-
-vi.mock("@/components/payments/quick-settlement-dialog", () => ({
-  QuickSettlementDialog: () => <div />,
 }));
 
 vi.mock("@/components/groups/category-breakdown", () => ({

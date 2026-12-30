@@ -4,6 +4,7 @@ import { NavBar } from "@/components/refine-ui/layout/navbar";
 import { Footer } from "@/components/refine-ui/layout/footer";
 import { ThemeProvider } from "@/components/refine-ui/theme/theme-provider";
 import ExternalAgentSubmissionInbox from "@/components/agent/ExternalAgentSubmissionInbox";
+import { ClaimsHost } from "@/components/debts/claims/claims-host";
 import { AiChatProvider, useAiChatContext } from "@/modules/ai-chat/AiChatContext";
 import { ChatFAB } from "@/modules/ai-chat/components/ChatFAB";
 import { ClientBottomNav } from "@/components/refine-ui/layout/client-bottom-nav";
@@ -71,6 +72,7 @@ export function Layout({ children }: PropsWithChildren) {
           <AiChatDialogOnDemand />
           <NotificationPreviewBurstSubscription />
           <NotificationInAppPreviewHost />
+          <ClaimsHost />
         </div>
         </RightFabLaneProvider>
       </AiChatProvider>

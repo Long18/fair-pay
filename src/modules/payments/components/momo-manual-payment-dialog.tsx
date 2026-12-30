@@ -111,8 +111,8 @@ export function MomoManualPaymentDialog({
 
     toast.success(
       result.alreadyPending
-        ? t('debts.paidNothingDue', 'You have nothing left to pay here.')
-        : t('payments.momo.claimRecorded', 'Marked as paid. {{name}} has been told.', {
+        ? t('payments.momo.claimAlreadyPending', { name: payeeName || momoInfo?.accountName || t('payments.unknownFriend', 'Friend') })
+        : t('payments.momo.claimSuccess', {
             name: payeeName || momoInfo?.accountName || t('payments.unknownFriend', 'Friend'),
           }),
     );

@@ -1,3 +1,4 @@
+import { onSettlementEvent } from '@/lib/settlement-events';
 import { useState, useEffect, useRef } from 'react';
 import { supabaseClient } from '@/utility/supabaseClient';
 import { useGetIdentity } from '@refinedev/core';
@@ -214,6 +215,9 @@ export function useContributingExpenses(counterpartyId: string) {
       cancelled = true;
     };
   }, [identity?.id, counterpartyId, refreshKey]);
+
+  // A payment confirmed on another screen or phone
+  useEffect(() => onSettlementEvent(() => setRefreshKey((k) => k + 1)), []);
 
   return {
     expenses,

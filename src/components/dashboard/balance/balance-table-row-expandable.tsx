@@ -18,6 +18,7 @@ import { formatCurrency } from "@/lib/locale-utils";
 import { onButtonKeyDown } from "@/lib/a11y-keyboard";
 import { journeyTracking } from "@/lib/journey-tracking";
 import { cn } from "@/lib/utils";
+import { WaitingTag } from "@/components/debts/claims/waiting-tag";
 import { BalanceRecentTransactionsPreview } from "./balance-recent-transactions-preview";
 import { BalanceExpandPanel } from "./balance-expand-panel";
 import { BALANCE_EXPAND_SPRING } from "./balance-expand-motion";
@@ -193,6 +194,7 @@ export function BalanceTableRowExpandable({
                 <UserGroupStack userId={balance.counterparty_id} size="xs" />
               ) : null}
             </div>
+            <WaitingTag personId={balance.counterparty_id} />
             {balance.last_transaction_date ? (
               <span className="typography-metadata">
                 {t("dashboard.last", "Last")}:{" "}
@@ -401,6 +403,7 @@ export function BalanceTableRowExpandableMobile({
                 <PaymentStateBadge state="paid" size="sm" />
               ) : (
                 <>
+                  <WaitingTag personId={balance.counterparty_id} suffix />
                   <span className="text-foreground/80">
                     {balance.i_owe_them ? t("dashboard.youOwe") : t("dashboard.userOwesYou")}
                   </span>

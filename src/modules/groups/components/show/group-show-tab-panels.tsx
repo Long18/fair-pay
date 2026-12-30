@@ -50,7 +50,6 @@ type GroupShowTabPanelsProps = {
   onToggleSimplification: (enabled: boolean) => void;
   directDebts: DirectDebt[];
   onMarkPaid: (toUserId: string) => void;
-  isMarkingPaid: boolean;
   onRemoveMember: (memberId: string) => void;
   onToggleRole: (memberId: string, currentRole: string) => void;
   onAddMember: () => void;
@@ -166,7 +165,6 @@ export function GroupShowBalancesTab({
   onToggleSimplification,
   directDebts,
   onMarkPaid,
-  isMarkingPaid,
 }: Pick<
   GroupShowTabPanelsProps,
   | "groupId"
@@ -183,7 +181,6 @@ export function GroupShowBalancesTab({
   | "onToggleSimplification"
   | "directDebts"
   | "onMarkPaid"
-  | "isMarkingPaid"
 >) {
   const { t } = useTranslation();
   const go = useGo();
@@ -244,7 +241,6 @@ export function GroupShowBalancesTab({
                 simplifyDebts={useServerSimplification}
                 directDebts={directDebts}
                 onMarkPaid={onMarkPaid}
-                isMarkingPaid={isMarkingPaid}
                 currency="VND"
                 showSummaryCards={false}
               />

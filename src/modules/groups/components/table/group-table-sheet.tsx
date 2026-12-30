@@ -1,3 +1,4 @@
+import { WaitingTag } from "@/components/debts/claims/waiting-tag";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
@@ -21,9 +22,8 @@ export interface GroupTableProps {
   balances: UserBalance[];
   directDebts: DirectDebt[];
   identityId: string;
-  /** The same "I paid" the balances tab uses. Resolves to whether the debt was recorded. */
-  onMarkPaid: (toUserId: string) => Promise<boolean>;
-  isMarkingPaid: boolean;
+  /** The same "I paid" the balances tab uses: opens the slip to send to that person. */
+  onMarkPaid: (toUserId: string) => void;
 }
 
 type Drag = { seat: number; x: number; y: number; lifted: boolean };
@@ -31,11 +31,11 @@ type Drag = { seat: number; x: number; y: number; lifted: boolean };
 /**
  * The group's debts as a table that leans toward whoever still owes.
  *
- * Coins never decide anything. They follow `directDebts`: a payment is recorded first, the
+ * Coins never decide anything. They follow `directDebts`: a payment is confirmed first, the
  * refreshed debts come in, and only then do the coins move. Undo and other people's payments
  * take the same road back.
  */
-function GroupTable({ balances, directDebts, identityId, onMarkPaid, isMarkingPaid }: GroupTableProps) {
+function GroupTable({ balances, directDebts, identityId, onMarkPaid }: GroupTableProps) {
   const { t } = useTranslation();
   const calm = useReducedMotion();
   const { remind, isReminding } = useDebtReminder();
@@ -46,11 +46,9 @@ function GroupTable({ balances, directDebts, identityId, onMarkPaid, isMarkingPa
   const shown = useRef<number[]>([]);
   const flying = useRef(false);
   const drag = useRef<Drag | null>(null);
-  const putBack = useRef<ReturnType<typeof setTimeout>>(undefined);
   const stage = useRef<HTMLDivElement>(null);
   const [picked, setPicked] = useState<number | null>(null);
   const [holding, setHolding] = useState(false);
-  const [waiting, setWaiting] = useState(false);
   /** Counts finished flights, so debts that changed meanwhile get their turn. */
   const [landings, setLandings] = useState(0);
   const [failed, setFailed] = useState(false);
@@ -64,7 +62,6 @@ function GroupTable({ balances, directDebts, identityId, onMarkPaid, isMarkingPa
   const names = useMemo(() => new Map(balances.map((b) => [b.user_id, b.user_name])), [balances]);
   const nameOf = (id: string) => guests.find((g) => g.user_id === id)?.short ?? names.get(id) ?? "";
   const latest = useRef(directDebts);
-  useEffect(() => () => clearTimeout(putBack.current), []);
 
   /** Bring the coins in line with the debts: one pile flies when one debt changed, otherwise everything is laid out again. */
   const settleCoins = useCallback(
@@ -75,7 +72,6 @@ function GroupTable({ balances, directDebts, identityId, onMarkPaid, isMarkingPa
       const move = coinMove(shown.current, next);
       const unchanged = next.every((n, i) => n === shown.current[i]);
       if (unchanged) return;
-      clearTimeout(putBack.current);
       if (move && table.pile(move.from) > move.amount) {
         flying.current = true;
         table.aim([]);
@@ -112,15 +108,11 @@ function GroupTable({ balances, directDebts, identityId, onMarkPaid, isMarkingPa
     if (sceneRef.current) settleCoins(sceneRef.current);
   }, [directDebts, landings, sceneRef, settleCoins]);
 
-  const pay = async (toUserId: string) => {
-    if (waiting || isMarkingPaid) return;
+  /** The coins go back at once: they only cross the table when the other person confirms. */
+  const pay = (toUserId: string) => {
     setPicked(null);
-    setWaiting(true);
-    const recorded = await onMarkPaid(toUserId);
-    setWaiting(false);
-    // Recorded: the pile stays in the air until the refreshed debts send it across. Otherwise it goes back.
-    if (!recorded) sceneRef.current?.release();
-    else putBack.current = setTimeout(() => sceneRef.current?.release(), 4000);
+    sceneRef.current?.release();
+    onMarkPaid(toUserId);
   };
 
   // ---- pointer: only the viewer's own coins can be picked up ----
@@ -143,7 +135,7 @@ function GroupTable({ balances, directDebts, identityId, onMarkPaid, isMarkingPa
   const canPay = (seat: number) => mine.some((d) => d.to === guests[seat].user_id);
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (waiting || flying.current || e.button) return;
+    if (flying.current || e.button) return;
     const pill = (e.target as HTMLElement).closest<HTMLElement>("[data-seat]");
     const seat = pill ? Number(pill.dataset.seat) : seatNear(e.clientX, e.clientY, anyone);
     if (seat === null) {
@@ -158,7 +150,7 @@ function GroupTable({ balances, directDebts, identityId, onMarkPaid, isMarkingPa
     const table = sceneRef.current;
     if (!table) return;
     if (!d) {
-      const canGrab = mine.length > 0 && !waiting && seatNear(e.clientX, e.clientY, (i) => i === 0) !== null;
+      const canGrab = mine.length > 0 && seatNear(e.clientX, e.clientY, (i) => i === 0) !== null;
       e.currentTarget.style.cursor = canGrab ? "grab" : "";
       return;
     }
@@ -169,7 +161,6 @@ function GroupTable({ balances, directDebts, identityId, onMarkPaid, isMarkingPa
         drag.current = null;
         return;
       }
-      clearTimeout(putBack.current);
       d.lifted = true;
       setPicked(null);
       setHolding(true);
@@ -193,7 +184,7 @@ function GroupTable({ balances, directDebts, identityId, onMarkPaid, isMarkingPa
     sceneRef.current?.aim([]);
     const to = e.type === "pointerup" ? seatNear(e.clientX, e.clientY, canPay, 1.7) : null;
     if (to === null) sceneRef.current?.release();
-    else void pay(guests[to].user_id);
+    else pay(guests[to].user_id);
   };
 
   // ---- words ----
@@ -207,7 +198,6 @@ function GroupTable({ balances, directDebts, identityId, onMarkPaid, isMarkingPa
   const owedByPicked = toMe.find((d) => d.from === pickedId);
   const owedToPicked = mine.find((d) => d.to === pickedId);
   const line = () => {
-    if (waiting) return t("groups.table.recording");
     if (holding) return t("groups.table.holding", { names: mine.map((d) => nameOf(d.to)).join(", ") });
     if (picked) {
       const name = guests[picked].short;
@@ -293,9 +283,12 @@ function GroupTable({ balances, directDebts, identityId, onMarkPaid, isMarkingPa
         <ul className="space-y-2">
           {mine.map((debt) => (
             <li key={debt.to} className="flex items-center gap-3 rounded-lg border px-3 py-2.5 text-sm">
-              <span className="min-w-0 flex-1 truncate font-medium">{nameOf(debt.to)}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium">{nameOf(debt.to)}</span>
+                <WaitingTag personId={debt.to} />
+              </span>
               <span className={cn("font-semibold tabular-nums", getOweStatusColors("owe").text)}>{money(debt.amount)}</span>
-              <Button size="sm" className="min-h-9" disabled={waiting || isMarkingPaid} onClick={() => void pay(debt.to)}>
+              <Button size="sm" className="min-h-9" onClick={() => pay(debt.to)}>
                 {t("debts.iPaid", "I paid")}
               </Button>
             </li>

@@ -49,8 +49,11 @@ export function resolveNotificationTarget(
       // related_id is the comment id; expense id lives in `link`
       if (normalizedStored?.startsWith("/expenses/")) return normalizedStored;
       return stored;
-    case "payment_recorded":
     case "payment_pending_confirmation":
+      // Opens the slip to confirm, whatever page the link leads to
+      if (!normalizedStored) return "/balances";
+      return relatedId && normalizedStored.startsWith("/debts/") ? `${normalizedStored}?claim=${relatedId}` : normalizedStored;
+    case "payment_recorded":
     case "settlement_reminder":
       return normalizedStored ?? "/balances";
     case "recurring_due_reminder":

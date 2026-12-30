@@ -36,7 +36,8 @@ import { useContributingExpenses } from "@/hooks/use-contributing-expenses";
 import { useHaptics } from "@/hooks/use-haptics";
 import { useTrackOnce } from "@/hooks/use-track-once";
 import { useDebtReminder } from "@/hooks/balance/use-debt-reminder";
-import { useReportDebtPaid } from "@/hooks/balance/use-report-debt-paid";
+import { usePaymentClaims } from "@/hooks/balance/use-payment-claims";
+import { openClaim, openReportPaid } from "@/components/debts/claims/claim-events";
 import { useSettleSplits } from "@/hooks/balance/use-settle-splits";
 import { formatCurrency } from "@/lib/locale-utils";
 import { trackEvent } from "@/lib/analytics/track";
@@ -115,17 +116,19 @@ export const PersonDebtBreakdown = () => {
 
   const { settle, isSettling } = useSettleSplits();
   const { deleteSplits, isDeleting } = useDeleteSplits();
-  const { reportPaid, isReporting } = useReportDebtPaid();
   const { remind, isReminding } = useDebtReminder();
+  const { waitingBySplit, claimsWith, nudge } = usePaymentClaims();
+  const claims = claimsWith(userId!);
 
   const selectableExpenses = useMemo(() => {
     return expenses.filter(
       (expense) =>
         !expense.is_settled &&
+        !waitingBySplit[expense.id] &&
         expense.my_share > 0 &&
         (userIsAdmin || expense.direction === "i_owe")
     );
-  }, [expenses, userIsAdmin]);
+  }, [expenses, userIsAdmin, waitingBySplit]);
 
   const selectableIds = useMemo(
     () => new Set(selectableExpenses.map((expense) => expense.id)),
@@ -271,34 +274,43 @@ export const PersonDebtBreakdown = () => {
     [success],
   );
 
-  /** One tap: everything I owe this person is paid. */
-  const handleMarkPaid = useCallback(async () => {
-    if (!userId) return;
-    const result = await reportPaid({ creditorId: userId, creditorName }, refetch);
-    if (result.success) {
-      celebrate(result.amount);
-      setSelectedSplitIds(new Set());
-    }
-  }, [userId, reportPaid, creditorName, refetch, celebrate]);
+  /** Opens the slip: the debt only goes down once they confirm. */
+  const reportPaid = useCallback(
+    (splitIds?: string[]) => {
+      if (!userId) return;
+      openReportPaid({
+        creditorId: userId,
+        creditorName,
+        splitIds,
+        currency: summary?.currency,
+        offset: !splitIds,
+        onSent: () => setSelectedSplitIds(new Set()),
+      });
+    },
+    [userId, creditorName, summary?.currency],
+  );
+  const handleMarkPaid = useCallback(() => reportPaid(), [reportPaid]);
 
   /** Admins only: everything between the two of us is closed in one action. */
   const handleSettleAll = useCallback(async () => {
-    if (selectableExpenses.length === 0) return;
+    // Items waiting for a confirmation are closed too
+    const open = expenses.filter((expense) => !expense.is_settled && expense.my_share > 0);
+    if (open.length === 0) return;
     journeyTracking.trackEvent({
       event_name: "debt_settle_button_clicked",
       event_category: "debt",
       page_path: window.location.pathname,
       flow_name: "debt-settle",
       step_name: "settle-all",
-      properties: { counterparty_user_id: userId, selected_count: selectableExpenses.length },
+      properties: { counterparty_user_id: userId, selected_count: open.length },
     });
     const amount = summary?.net_amount ?? 0;
-    const result = await settle(selectableExpenses.map((expense) => expense.id), refetch);
+    const result = await settle(open.map((expense) => expense.id), refetch);
     if (result.success) {
       celebrate(amount);
       setSelectedSplitIds(new Set());
     }
-  }, [selectableExpenses, settle, refetch, celebrate, userId, summary?.net_amount]);
+  }, [expenses, settle, refetch, celebrate, userId, summary?.net_amount]);
 
   const handleSettle = useCallback(async () => {
     journeyTracking.trackEvent({
@@ -313,21 +325,18 @@ export const PersonDebtBreakdown = () => {
       },
     });
     if (!userId) return;
-    const selected = expenses.filter((expense) => selectedSplitIds.has(expense.id));
-    const mine = selected.filter((expense) => expense.direction === "i_owe").map((expense) => expense.id);
-    const theirs = selected.filter((expense) => expense.direction === "they_owe").map((expense) => expense.id);
-
-    const reported = mine.length > 0
-      ? await reportPaid({ creditorId: userId, creditorName, splitIds: mine }, refetch)
-      : null;
-    // Only admins can select the other side's items
-    const settled = theirs.length > 0 ? await settle(theirs, refetch) : null;
-
-    if ((reported?.success ?? true) && (settled?.success ?? true)) {
+    const selected = expenses.reduce<string[]>((ids, expense) => (selectedSplitIds.has(expense.id) ? [...ids, expense.id] : ids), []);
+    if (selectionIsMine) {
+      reportPaid(selected);
+      return;
+    }
+    // Only admins can select the other side's items: they settle without a confirmation
+    const settled = await settle(selected, refetch);
+    if (settled.success) {
       celebrate(selectedAmount);
       setSelectedSplitIds(new Set());
     }
-  }, [expenses, selectedSplitIds, selectedAmount, settle, reportPaid, creditorName, refetch, celebrate, userId]);
+  }, [expenses, selectedSplitIds, selectedAmount, settle, reportPaid, refetch, celebrate, userId, selectionIsMine]);
 
   const handleDelete = useCallback(async () => {
     const result = await deleteSplits(Array.from(selectedSplitIds));
@@ -465,7 +474,11 @@ export const PersonDebtBreakdown = () => {
           counterpartyId={userId!}
           onPaymentComplete={refetch}
           onMarkPaid={handleMarkPaid}
-          isMarkingPaid={isReporting}
+          claims={claims}
+          onViewClaim={(claim) => openClaim(claim.id)}
+          onNudge={nudge}
+          onAnswerClaim={(claim) => openClaim(claim.id)}
+          allWaiting={summary.i_owe_them && !expenses.some((e) => e.direction === "i_owe" && !e.is_settled && !waitingBySplit[e.id])}
           onSettleAll={userIsAdmin ? handleSettleAll : undefined}
           isSettlingAll={isSettling}
           onRemind={() => void remind(userId!, counterparty.data.full_name)}
@@ -568,6 +581,7 @@ export const PersonDebtBreakdown = () => {
                       isSettled={expense.is_settled}
                       isSelected={selectedSplitIds.has(expense.id)}
                       isSelectable={selectableIds.has(expense.id)}
+                      waitingAmount={waitingBySplit[expense.id]}
                       onSelectChange={handleSelectChange}
                     />
                   ))}
@@ -629,10 +643,10 @@ export const PersonDebtBreakdown = () => {
                 size="sm"
                 className="bg-primary text-primary-foreground hover:bg-primary/90"
                 onClick={handleSettle}
-                disabled={isSettling || isReporting}
+                disabled={isSettling}
               >
                 <CheckCircle2Icon className="h-4 w-4" />
-                {isSettling || isReporting
+                {isSettling
                   ? t("debts.markingPaid", "Saving…")
                   : selectionIsMine
                     ? t("debts.iPaid", "I paid")

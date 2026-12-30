@@ -14,11 +14,12 @@ describe('buildMomoManualClaimRpcArgs', () => {
         expenseId: id,
       }),
     ).toEqual({
-      p_payee_id: payeeId,
+      p_creditor_id: payeeId,
       p_amount: 50000,
-      p_expense_split_id: null,
-      p_expense_id: null,
+      p_split_ids: null,
+      p_offset: true,
       p_currency: 'VND',
+      p_method: 'momo',
     });
   });
 
@@ -33,11 +34,12 @@ describe('buildMomoManualClaimRpcArgs', () => {
         expenseId,
       }),
     ).toEqual({
-      p_payee_id: payeeId,
+      p_creditor_id: payeeId,
       p_amount: 120000,
-      p_expense_split_id: splitId,
-      p_expense_id: expenseId,
+      p_split_ids: [splitId],
+      p_offset: false,
       p_currency: 'VND',
+      p_method: 'momo',
     });
   });
 });

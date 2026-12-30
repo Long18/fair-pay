@@ -25,7 +25,8 @@ import { useSettleAllGroupDebts } from "@/hooks/use-bulk-operations";
 import { useCategoryBreakdown } from "@/hooks/analytics/use-category-breakdown";
 import { SettleAllDialog } from "@/components/bulk-operations/SettleAllDialog";
 import { useAdminAccess } from "@/modules/admin/hooks/use-admin-access";
-import { useReportDebtPaid } from "@/hooks/balance/use-report-debt-paid";
+import { openReportPaid } from "@/components/debts/claims/claim-events";
+import { onSettlementEvent } from "@/lib/settlement-events";
 import { cn } from "@/lib/utils";
 import { gooeyToast as toast } from "goey-toast";
 import {
@@ -146,7 +147,6 @@ export const GroupShow = () => {
   const deleteGroupMutation = useInstantDelete();
   const deleteMemberMutation = useInstantDelete();
   const updateMemberMutation = useInstantUpdate();
-  const { reportPaid, isReporting } = useReportDebtPaid();
   const updateGroupMutation = useInstantUpdate();
 
   const { query: expensesQuery } = useList({
@@ -161,6 +161,9 @@ export const GroupShow = () => {
       refetchOnWindowFocus: false,
     },
   });
+
+  const refetchExpenses = expensesQuery.refetch;
+  useEffect(() => onSettlementEvent(() => void refetchExpenses()), [refetchExpenses]);
 
   const { query: paymentsQuery } = useList({
     resource: "payments",
@@ -325,8 +328,8 @@ export const GroupShow = () => {
     );
   };
 
-  const handleMarkPaid = async (toUserId: string): Promise<boolean> => {
-    if (!id) return false;
+  const handleMarkPaid = (toUserId: string) => {
+    if (!id) return;
     const creditorName = membersList.find((member) => member.id === toUserId)?.full_name;
     const owesDirectly = directDebts.some((debt) => debt.from === identity?.id && debt.to === toUserId);
     if (!owesDirectly) {
@@ -338,13 +341,9 @@ export const GroupShow = () => {
           { name: creditorName || t("debts.theCreditor", "the person you owe") },
         ),
       );
-      return false;
+      return;
     }
-    const result = await reportPaid({ creditorId: toUserId, creditorName, groupId: id }, () => {
-      expensesQuery.refetch();
-    });
-    if (result.success) success();
-    return result.success && !result.nothingDue;
+    openReportPaid({ creditorId: toUserId, creditorName, groupId: id });
   };
 
   const handleSettleAll = async () => {
@@ -453,7 +452,6 @@ export const GroupShow = () => {
     onToggleSimplification: toggleSimplification,
     directDebts,
     onMarkPaid: handleMarkPaid,
-    isMarkingPaid: isReporting,
     onRemoveMember: handleRemoveMember,
     onToggleRole: handleToggleRole,
     onAddMember: () => setAddMemberModalOpen(true),
@@ -555,7 +553,6 @@ export const GroupShow = () => {
                   directDebts={directDebts}
                   identityId={identity?.id || ""}
                   onMarkPaid={handleMarkPaid}
-                  isMarkingPaid={isReporting}
                 />
               </Suspense>
             </ErrorBoundary>

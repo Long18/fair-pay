@@ -12,7 +12,6 @@ export type ReportMomoManualPaymentClaimArgs = {
 export type ReportMomoManualPaymentClaimResult = {
   success: boolean;
   alreadyPending?: boolean;
-  notificationSent?: boolean;
   error?: string;
 };
 
@@ -27,11 +26,13 @@ export function buildMomoManualClaimRpcArgs(args: ReportMomoManualPaymentClaimAr
   const isDebtPlaceholder = Boolean(splitId && expenseId && splitId === expenseId);
 
   return {
-    p_payee_id: args.payeeId,
+    p_creditor_id: args.payeeId,
     p_amount: args.amount,
-    p_expense_split_id: isDebtPlaceholder ? null : splitId,
-    p_expense_id: isDebtPlaceholder ? null : expenseId,
+    // One share, or everything still owed to this person with what they owe back taken off
+    p_split_ids: splitId && !isDebtPlaceholder ? [splitId] : null,
+    p_offset: !splitId || isDebtPlaceholder,
     p_currency: args.currency ?? 'VND',
+    p_method: 'momo',
   };
 }
 
@@ -43,7 +44,7 @@ export function useMomoManualPaymentClaim() {
       setIsReporting(true);
       try {
         const { data, error } = await supabaseClient.rpc(
-          'report_momo_manual_payment_claim',
+          'report_debt_claim',
           buildMomoManualClaimRpcArgs(args),
         );
 
@@ -53,8 +54,7 @@ export function useMomoManualPaymentClaim() {
 
         const payload = data as {
           success?: boolean;
-          already_pending?: boolean;
-          notification_sent?: boolean;
+          nothing_due?: boolean;
           error?: string;
         };
 
@@ -64,8 +64,7 @@ export function useMomoManualPaymentClaim() {
 
         return {
           success: true,
-          alreadyPending: payload.already_pending === true,
-          notificationSent: payload.notification_sent === true,
+          alreadyPending: payload.nothing_due === true,
         };
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Failed to report payment';

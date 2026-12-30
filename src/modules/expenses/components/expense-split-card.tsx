@@ -46,6 +46,8 @@ interface ExpenseSplitCardProps {
   onPaymentComplete: () => void;
   /** Shown on the viewer's own unpaid share: one tap marks it paid. */
   onMarkPaid?: (split: SplitWithProfile) => void;
+  /** Reported as paid, the payer has not confirmed yet. */
+  isWaiting?: boolean;
 }
 
 export const ExpenseSplitCard = ({
@@ -60,6 +62,7 @@ export const ExpenseSplitCard = ({
   onSettle,
   onPaymentComplete,
   onMarkPaid,
+  isWaiting = false,
 }: ExpenseSplitCardProps) => {
   const { t } = useTranslation();
   const { tap, success } = useHaptics();
@@ -256,7 +259,7 @@ export const ExpenseSplitCard = ({
                 disabled={isSettling}
               >
                 <CheckCircle2Icon className="h-4 w-4" />
-                {isSettling ? t('debts.markingPaid', 'Saving…') : t('debts.iPaid', 'I paid')}
+                {isWaiting ? t('claims.waitingShort') : t('debts.iPaid', 'I paid')}
               </Button>
             )}
 
@@ -333,7 +336,7 @@ export const ExpenseSplitCard = ({
                     disabled={isSettling}
                   >
                     <CheckCircle2Icon className="h-4 w-4 mr-2" />
-                    {isSettling ? t('debts.markingPaid', 'Saving…') : t('debts.iPaid', 'I paid')}
+                    {isWaiting ? t('claims.waitingShort') : t('debts.iPaid', 'I paid')}
                   </Button>
                 )}
                 {canSettle && (
