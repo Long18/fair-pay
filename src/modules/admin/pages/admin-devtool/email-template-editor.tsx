@@ -30,6 +30,8 @@ type TemplateContent = Record<string, string>;
 type Drafts = Record<TemplateId, TemplateContent>;
 
 const DRAFTS_STORAGE_KEY = "fairpay_admin_email_template_drafts";
+// The first version stored every field, so its reminder texts are the old template
+const DRAFTS_VERSION = 2;
 
 const TEMPLATES: Record<TemplateId, { file: string; defaults: TemplateContent; placeholders: string[] }> = {
   invite: {
@@ -46,6 +48,12 @@ const TEMPLATES: Record<TemplateId, { file: string; defaults: TemplateContent; p
 
 const isRichField = (key: string) => key.endsWith("Html");
 
+/** Only what was edited: a stored copy of the defaults would hide the next change to them. */
+function editedFields(template: TemplateId, content: TemplateContent): TemplateContent {
+  const { defaults } = TEMPLATES[template];
+  return Object.fromEntries(Object.entries(content).filter(([key, value]) => value !== defaults[key]));
+}
+
 /** Drops keys that no longer exist in the repo copy so old drafts cannot leak obsolete fields. */
 function mergeKnownFields(defaults: TemplateContent, stored: TemplateContent | undefined): TemplateContent {
   const merged = { ...defaults };
@@ -60,10 +68,10 @@ function readStoredDrafts(): Drafts {
   try {
     const raw = window.localStorage.getItem(DRAFTS_STORAGE_KEY);
     if (!raw) return defaults;
-    const stored = JSON.parse(raw) as Partial<Drafts>;
+    const stored = JSON.parse(raw) as Partial<Drafts> & { version?: number };
     return {
       invite: mergeKnownFields(defaults.invite, stored.invite),
-      "debt-reminder": mergeKnownFields(defaults["debt-reminder"], stored["debt-reminder"]),
+      "debt-reminder": mergeKnownFields(defaults["debt-reminder"], stored.version === DRAFTS_VERSION ? stored["debt-reminder"] : undefined),
     };
   } catch {
     return defaults;
@@ -120,7 +128,11 @@ export function AdminEmailTemplateEditor() {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(DRAFTS_STORAGE_KEY, JSON.stringify(drafts));
+      window.localStorage.setItem(DRAFTS_STORAGE_KEY, JSON.stringify({
+        version: DRAFTS_VERSION,
+        invite: editedFields("invite", drafts.invite),
+        "debt-reminder": editedFields("debt-reminder", drafts["debt-reminder"]),
+      }));
     } catch {
       // Storage full or disabled; the in-memory draft still drives the preview.
     }

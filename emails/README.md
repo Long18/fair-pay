@@ -45,7 +45,7 @@ Drafts are kept in the browser's localStorage until reset; nothing is written to
 `{{token}}` placeholders are filled at render time. Values are HTML-escaped inside `*Html` fields.
 
 - Invite: `{{inviterName}}`, `{{appUrl}}`, `{{year}}`
-- Debt reminder: `{{total}}`, `{{counterpartyCount}}`, `{{namesPreview}}`, `{{asOf}}`, `{{userName}}`, `{{senderName}}`, `{{groupName}}`, `{{n}}`, `{{year}}`
+- Debt reminder: `{{people}}`, `{{name}}`, `{{amount}}`, `{{items}}`, `{{total}}`, `{{counterpartyCount}}`, `{{namesPreview}}`, `{{asOf}}`, `{{userName}}`, `{{senderName}}`, `{{groupName}}`, `{{n}}`, `{{year}}`
 
 Copy is Vietnamese only. The debt reminder never shows the in-app `title`/`message`; per-person lines, sorting, overflow and CTA targets come from `reminder-view-model.ts`, not from the editable copy.
 
