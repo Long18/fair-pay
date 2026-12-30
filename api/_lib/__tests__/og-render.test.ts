@@ -2,7 +2,7 @@
 import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
 
-import { renderOgCard } from '../../og/[action]'
+import { renderOgCard, renderPair } from '../../og/[action]'
 import { homeCard } from '../og-card-model'
 import { toCardJpeg } from '../og-photos'
 
@@ -38,5 +38,14 @@ describe('renderOgCard', () => {
     const image = await renderOgCard(homeCard('vi'))
     expect(await sharp(image).metadata()).toMatchObject({ format: 'jpeg', width: 1200, height: 630 })
     expect(image.length).toBeLessThan(600 * 1024)
+  }, 20_000)
+})
+
+describe('renderPair', () => {
+  it('draws the torn sheet for an email and never more than two letters a side', async () => {
+    const image = await renderPair('MQ', 'ĐL')
+    expect(await sharp(image).metadata()).toMatchObject({ format: 'jpeg', width: 1240, height: 370 })
+    expect(image.length).toBeLessThan(300 * 1024)
+    expect((await renderPair('M Q ignored <b>', 'đl')).equals(image)).toBe(true)
   }, 20_000)
 })

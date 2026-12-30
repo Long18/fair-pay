@@ -9,8 +9,16 @@ export interface ReminderFixture {
 
 const COMPUTED_AT = "2026-10-30T04:00:00.000Z";
 
-function debt(key: string, name: string, amount: number, email: string | null = null, currency = "VND"): ReminderDebtBreakdownItem {
-  return { counterpartyKey: key, counterpartyName: name, counterpartyEmail: email, amount, currency };
+function debt(
+  key: string,
+  name: string,
+  amount: number,
+  email: string | null = null,
+  currency = "VND",
+  bought: Array<[description: string, amount: number]> = [],
+): ReminderDebtBreakdownItem {
+  const transactions = bought.map(([description, share], index) => ({ expenseId: `${key}-${index}`, description, amount: share, currency }));
+  return { counterpartyKey: key, counterpartyName: name, counterpartyEmail: email, amount, currency, transactions };
 }
 
 function group(id: string, name: string, counterparties: ReminderDebtBreakdownItem[]): ReminderGroupBreakdownItem {
@@ -23,9 +31,12 @@ function group(id: string, name: string, counterparties: ReminderDebtBreakdownIt
   };
 }
 
-const minh = debt("u-minh", "Minh Tuấn", 350000, "minhtuan@example.com");
-const lan = debt("u-lan", "Lan Anh", 250000, "lananh@example.com");
-const huy = debt("u-huy", "Quang Huy", 250000, "quanghuy@example.com");
+const MINH_ID = "00000000-0000-4000-8000-000000000001";
+const LAN_ID = "00000000-0000-4000-8000-000000000002";
+const HUY_ID = "00000000-0000-4000-8000-000000000003";
+const minh = debt(MINH_ID, "Minh Tuấn", 350000, "minhtuan@example.com", "VND", [["Lẩu tối thứ Sáu", 200000], ["Vé xem phim", 150000]]);
+const lan = debt(LAN_ID, "Lan Anh", 250000, "lananh@example.com", "VND", [["Sân cầu lông", 250000]]);
+const huy = debt(HUY_ID, "Quang Huy", 250000, "quanghuy@example.com", "VND", [["Tiền điện tháng 10", 250000]]);
 
 const sampleContext = {
   totalAmount: 850000,
@@ -168,6 +179,16 @@ export const reminderFixtures: ReminderFixture[] = [
     },
   },
   {
+    id: "F13",
+    label: "2 người, 1 khoản đang chờ xác nhận",
+    input: {
+      recipient: registered,
+      appUrl: DEFAULT_APP_URL,
+      context: { ...sampleContext, totalAmount: 600000, debtBreakdown: [minh, lan] },
+      waitingClaims: [{ counterpartyKey: MINH_ID, amount: 350000, currency: "VND", items: [{ expenseId: `${MINH_ID}-0`, amount: 200000 }, { expenseId: `${MINH_ID}-1`, amount: 150000 }] }],
+    },
+  },
+  {
     id: "F12",
     label: "Snapshot total lệch (warn)",
     input: { recipient: registered, appUrl: DEFAULT_APP_URL, context: { ...sampleContext, totalAmount: 900000 } },
@@ -175,6 +196,6 @@ export const reminderFixtures: ReminderFixture[] = [
 ];
 
 /** Fixtures that render a real email (F9 is skipped by the worker, F11 is a digest row). */
-const RENDERABLE_FIXTURE_IDS = new Set(["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F10"]);
+const RENDERABLE_FIXTURE_IDS = new Set(["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F10", "F13"]);
 
 export const renderableReminderFixtures = reminderFixtures.filter((fixture) => RENDERABLE_FIXTURE_IDS.has(fixture.id));

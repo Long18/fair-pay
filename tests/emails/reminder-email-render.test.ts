@@ -19,15 +19,16 @@ describe("reminder email snapshots", () => {
     async (_id, fixture) => {
       const vm = buildReminderViewModel(fixture.input);
       const email = await renderDebtReminderEmail(fixture.input);
-      const positions = (haystack: string) => vm.lines.map((line) => haystack.indexOf(`${line.name}`));
+      const lines = [...vm.blocks, ...vm.rows];
+      const positions = (haystack: string) => lines.map((line) => haystack.indexOf(`${line.name}: `));
 
-      for (const line of vm.lines) {
+      for (const line of lines) {
         expect(email.text).toContain(`${line.name}: ${line.amountLabel}`);
         expect(email.html).toContain(line.amountLabel);
       }
       const textPositions = positions(email.text);
       expect([...textPositions].sort((a, b) => a - b)).toEqual(textPositions);
-      expect(vm.lines.reduce((sum, line) => sum + line.amountMinor, 0) <= vm.totalAmountMinor).toBe(true);
+      expect(lines.reduce((sum, line) => sum + line.amountMinor, 0) <= vm.totalAmountMinor).toBe(true);
     },
   );
 });

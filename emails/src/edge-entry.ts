@@ -12,5 +12,6 @@ export type {
   ReminderDebtBreakdownItem,
   ReminderGroupBreakdownItem,
   ReminderViewModel,
+  ReminderWaitingClaim,
   RenderedEmail,
 } from "./types";

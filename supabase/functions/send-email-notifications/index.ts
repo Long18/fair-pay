@@ -10,9 +10,11 @@ import {
   shouldMarkSent,
   splitRecipientBatch,
   toReminderContextInput,
+  toWaitingClaims,
   type BatchOutcome,
   type QueueRow,
   type ReminderBatch,
+  type WaitingClaimRow,
 } from './routing.ts'
 // NOTE: send-email-notifications is invoked server-side (admin worker / cron)
 // and does not strictly need CORS. Use the shared helper anyway so origin
@@ -211,7 +213,8 @@ async function sendInviteEmails(
  * Called via cron every 5 minutes (set up via pg_cron + pg_net, see migration).
  * For each recipient with unsent notifications:
  *   1. Settlement reminders with an email_context snapshot are merged into one reminder email
- *      (newest snapshot wins) and skipped when multi-currency, empty, or already settled
+ *      (newest snapshot wins) and skipped when multi-currency, empty, already settled,
+ *      or all of it is reported as paid and waiting for the creditor
  *   2. Everything else (plus reminders without a snapshot) goes into one digest email
  *   3. Sends via SMTP (denomailer), with a short gap between emails
  *   4. Marks notifications with email_sent_at when sent or skipped; failed sends stay queued
@@ -378,6 +381,17 @@ serve(async (req) => {
       return pending
     }
 
+    // Payments the recipient already reported. Without them the reminder still goes out, just less exact.
+    const getWaitingClaims = async (userId: string) => {
+      const { data, error } = await supabase
+        .from('debt_claims')
+        .select('creditor_id, amount, currency, items')
+        .eq('debtor_id', userId)
+        .eq('status', 'waiting')
+      if (error) console.warn(`warn:waiting_claims_failed ${userId}: ${error.message}`)
+      return toWaitingClaims((data ?? []) as WaitingClaimRow[])
+    }
+
     const sendReminderBatch = async (batch: ReminderBatch): Promise<BatchOutcome> => {
       const { latest } = batch
       const vm = buildReminderViewModel({
@@ -385,6 +399,7 @@ serve(async (req) => {
         recipient: { name: latest.user_name, hasAccount: latest.has_auth_account !== false },
         appUrl,
         notificationCreatedAt: latest.created_at,
+        waitingClaims: await getWaitingClaims(latest.user_id),
       })
 
       for (const warning of vm.warnings) {

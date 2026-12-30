@@ -6,30 +6,25 @@ import { buildReminderEmailPreview } from "@/modules/admin/email/reminder-email"
 const F2 = reminderFixtures.find((fixture) => fixture.id === "F2")!.input;
 
 describe("admin reminder email helpers", () => {
-  it("renders the per-person layout with one CTA and no legacy blocks", async () => {
+  it("renders one block, then rows, each with its own link", async () => {
     const preview = await buildReminderEmailPreview(F2);
 
-    expect(preview.subject).toBe("FairPay: Còn 850.000\u00a0₫ chưa settle với 3 người");
-    expect(preview.html).toContain('data-email-shell="fairpay-transactional"');
-    expect(preview.html).toContain('data-email-block="counterparty-list"');
-    expect(preview.html).toContain("Minh Tuấn");
-    expect(preview.html).toContain("Chi phí sinh hoạt Q2");
-    expect(preview.html).toContain("Tổng cần settle");
-    expect(preview.html).toContain('class="cta-link"');
-    expect(preview.html).toContain("https://long-pay.vercel.app/balances?src=email_reminder");
-    expect(preview.html).toContain("@media only screen and (max-width: 640px)");
-
-    expect(preview.html).not.toContain("<img");
+    expect(preview.subject).toBe("Bạn còn khoản cần trả cho 3 người");
+    expect(preview.html).toContain('data-email-shell="fairpay-reminder"');
+    expect(preview.html.match(/data-email-block="person"/g)).toHaveLength(1);
+    expect(preview.html).toContain('data-email-block="person-rows"');
+    expect(preview.html).toContain("Tiền điện tháng 10");
+    expect(preview.html.match(/vercel\.app\/debts\/[0-9a-f-]{36}\?src=email_reminder/g)).toHaveLength(3);
+    expect(preview.html).not.toContain("/balances");
     expect(preview.html).not.toContain("/groups/");
-    expect(preview.html).not.toContain('data-email-block="notification-card"');
-    expect(preview.html).not.toContain(" / ");
-    expect(preview.html.match(/<a\s/g)).toHaveLength(1);
   });
 
-  it("shows the total exactly once in the visible body", async () => {
+  it("still says who and how much with images off", async () => {
     const preview = await buildReminderEmailPreview(F2);
-    const body = preview.html.slice(preview.html.indexOf('data-email-block="wordmark"'));
-    expect(body.split("850.000").length - 1).toBe(1);
+    expect(preview.html).toContain('alt="Tờ giấy rách đôi: khoản bạn còn nợ Minh Tuấn"');
+    // The picture address carries initials only
+    const pictures = preview.html.match(/src="[^"]*\/api\/og\/pair[^"]*"/g);
+    expect(pictures).toEqual(['src="https://long-pay.vercel.app/api/og/pair?a=A&amp;b=MT"']);
   });
 
   it("escapes user-controlled names", async () => {
@@ -46,20 +41,18 @@ describe("admin reminder email helpers", () => {
     expect(preview.html).toContain("&lt;img src=x&gt;");
   });
 
-  it("uses the guest trust line, register CTA and guest footer", async () => {
+  it("sends guests to sign up", async () => {
     const preview = await buildReminderEmailPreview(reminderFixtures.find((fixture) => fixture.id === "F3")!.input);
 
-    expect(preview.html).toContain("Long dùng FairPay để chia chi phí nhóm Chuyến Đà Nẵng 2026.");
-    expect(preview.html).toContain("Tạo tài khoản FairPay");
+    expect(preview.subject).toBe("3 người đã chia 4 khoản chi với bạn");
     expect(preview.html).toContain("https://long-pay.vercel.app/register?src=email_reminder");
-    expect(preview.html).not.toContain("/balances");
-    expect(preview.html).toContain("Bạn nhận email này vì Long đã thêm email của bạn vào một nhóm trên FairPay.");
-    expect(preview.text).toContain("Tạo tài khoản FairPay: https://long-pay.vercel.app/register?src=email_reminder");
+    expect(preview.html).not.toContain("/debts/");
+    expect(preview.text).toContain("Bạn chưa có tài khoản.");
   });
 
   it("renders the overflow line after the top 5", async () => {
     const preview = await buildReminderEmailPreview(reminderFixtures.find((fixture) => fixture.id === "F4")!.input);
-    expect(preview.html).toContain("và 2 người khác — xem đầy đủ trong FairPay");
+    expect(preview.html).toContain("và 2 người khác, xem đủ trong FairPay");
     expect(preview.html).not.toContain("Gia Huy");
   });
 });

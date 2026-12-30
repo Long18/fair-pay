@@ -35,7 +35,7 @@ describe("notification digest", () => {
 
     expect(html).toContain("Nhắc thanh toán");
     expect(html).toContain("An, bạn đang có 850.000 ₫ cần thanh toán trên FairPay.");
-    expect(html).toContain("https://long-pay.vercel.app/balances?src=email_digest_reminder");
+    expect(html).toContain("https://long-pay.vercel.app/?src=email_digest_reminder");
     expect(html).toContain("Xem số dư →");
     expect(html).not.toContain("Nhắc thanh toán công nợ");
     expect(html).not.toContain("debt-summary");
@@ -54,7 +54,7 @@ describe("notification digest", () => {
       expect(output).not.toMatch(/\b(View|Hello|Payment reminder|New expense|notifications?)\b/);
       expect(output).not.toMatch(/[a-zà-ỹ] \/ [A-Z]/);
     }
-    expect(text).toContain("[Nhắc thanh toán]\nAn, bạn đang có 850.000 ₫ cần thanh toán trên FairPay.\nXem số dư: https://long-pay.vercel.app/balances?src=email_digest_reminder");
+    expect(text).toContain("[Nhắc thanh toán]\nAn, bạn đang có 850.000 ₫ cần thanh toán trên FairPay.\nXem số dư: https://long-pay.vercel.app/?src=email_digest_reminder");
   });
 
   it("points guests to register for reminder rows", () => {

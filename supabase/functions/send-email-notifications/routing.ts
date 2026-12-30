@@ -3,6 +3,7 @@ import type {
   ReminderContextInput,
   ReminderDebtBreakdownItem,
   ReminderGroupBreakdownItem,
+  ReminderWaitingClaim,
 } from '../_shared/transactional-email.bundle.mjs'
 
 export const SETTLEMENT_REMINDER = 'settlement_reminder'
@@ -37,6 +38,8 @@ export interface DebtBreakdownItem {
   currency: string
   direction: 'user_owes_counterparty'
   transactions: DebtTransaction[]
+  /** All of them; the snapshot names only the first few */
+  transaction_count?: number
 }
 
 export interface GroupBreakdownItem {
@@ -100,6 +103,7 @@ function normalizeDebtBreakdownItems(value: unknown): DebtBreakdownItem[] {
         currency,
         direction: 'user_owes_counterparty' as const,
         transactions: normalizeDebtTransactions(debt.transactions, currency),
+        transaction_count: Number(debt.transaction_count) || undefined,
       })
     }
     return acc
@@ -158,6 +162,14 @@ function toReminderDebtItem(debt: DebtBreakdownItem): ReminderDebtBreakdownItem 
     counterpartyEmail: debt.counterparty_email,
     amount: debt.amount,
     currency: debt.currency,
+    transactionCount: debt.transaction_count,
+    transactions: debt.transactions.map((item) => ({
+      expenseId: item.expense_id,
+      description: item.description,
+      amount: item.amount,
+      currency: item.currency,
+      expenseDate: item.expense_date,
+    })),
   }
 }
 
@@ -181,6 +193,22 @@ export function toReminderContextInput(context: ReminderEmailContext): ReminderC
     primaryGroupName: context.primary_group_name,
     computedAt: context.computed_at,
   }
+}
+
+export interface WaitingClaimRow {
+  creditor_id: string
+  amount: number | string
+  currency: string
+  items: Array<{ expense_id: string; amount: number | string }> | null
+}
+
+export function toWaitingClaims(rows: WaitingClaimRow[]): ReminderWaitingClaim[] {
+  return rows.map((row) => ({
+    counterpartyKey: row.creditor_id,
+    amount: Number(row.amount) || 0,
+    currency: row.currency,
+    items: (row.items ?? []).map((item) => ({ expenseId: item.expense_id, amount: Number(item.amount) || 0 })),
+  }))
 }
 
 export interface ReminderBatch {

@@ -5,6 +5,7 @@ import {
   formatAsOf,
   formatMoneyMinor,
   formatReminderPlainText,
+  initialsOf,
   maskEmail,
   reminderFixtures,
 } from "@fairpay/emails";
@@ -25,83 +26,112 @@ describe("reminder view model", () => {
     expect(formatMoneyMinor(850000, "VND")).toBe("850.000\u00a0₫");
   });
 
-  it("builds one line per counterparty whose sum equals the total", () => {
+  it("gives each person their own block and link when there are two", () => {
+    const vm = fixture("F5");
+    expect(vm.blocks).toHaveLength(2);
+    expect(vm.rows).toEqual([]);
+    expect(vm.intro).toBe("Chào An, bạn còn 500.000\u00a0₫ cần trả. Mỗi người là một lần chuyển riêng.");
+  });
+
+  it("shows the biggest debt as a block and the others as rows from three people on", () => {
     const vm = fixture("F2");
     expect(vm.status).toBe("ok");
-    expect(vm.lines.map((line) => [line.name, line.amountLabel, line.groupHint])).toEqual([
-      ["Minh Tuấn", "350.000\u00a0₫", "Chuyến Đà Nẵng 2026"],
-      ["Lan Anh", "250.000\u00a0₫", "Chuyến Đà Nẵng 2026"],
-      ["Quang Huy", "250.000\u00a0₫", "Chi phí sinh hoạt Q2"],
+    expect([...vm.blocks, ...vm.rows].map((line) => [line.name, line.amountLabel, line.what])).toEqual([
+      ["Minh Tuấn", "350.000\u00a0₫", "Lẩu tối thứ Sáu, Vé xem phim"],
+      ["Lan Anh", "250.000\u00a0₫", "Sân cầu lông"],
+      ["Quang Huy", "250.000\u00a0₫", "Tiền điện tháng 10"],
     ]);
-    expect(vm.lines.reduce((sum, line) => sum + line.amountMinor, 0)).toBe(vm.totalAmountMinor);
-    expect(vm.totalLabel).toBe("850.000\u00a0₫");
-    expect(vm.subject).toBe("FairPay: Còn 850.000\u00a0₫ chưa settle với 3 người");
-    expect(vm.preheader).toBe("Minh Tuấn, Lan Anh và 1 người khác · Tính đến 11:00 30/10");
-    expect(vm.totalMeta).toBe("với 3 người · Tính đến 11:00 30/10");
-    expect(vm.greeting).toBe("Xin chào An,");
-    expect(vm.trustLine).toBeNull();
-    expect(vm.cta).toEqual({
-      href: "https://long-pay.vercel.app/balances?src=email_reminder",
-      label: "Xem số dư & thanh toán",
+    expect(vm.blocks).toHaveLength(1);
+    expect(vm.blocks[0]).toMatchObject({
+      href: `https://long-pay.vercel.app/debts/${vm.blocks[0].key}?src=email_reminder`,
+      ctaLabel: "Xem và trả Minh Tuấn",
+      pictureUrl: "https://long-pay.vercel.app/api/og/pair?a=A&b=MT",
     });
+    expect(vm.subject).toBe("Bạn còn khoản cần trả cho 3 người");
+    expect(vm.preheader).toBe("Minh Tuấn, Lan Anh và 1 người khác · Tính đến 11:00 30/10");
+    expect(vm.intro).toBe("Chào An, bạn còn 850.000\u00a0₫ cần trả cho 3 người. Mỗi người là một lần chuyển riêng.");
     expect(vm.warnings).toEqual([]);
   });
 
-  it("previews 1 and 2 names without an empty overflow clause", () => {
-    expect(fixture("F1").preheader).toBe("Minh Tuấn · Tính đến 11:00 30/10");
-    expect(fixture("F1").subject).toBe("FairPay: Còn 350.000\u00a0₫ chưa settle với 1 người");
-    expect(fixture("F5").preheader).toBe("Long, Long · Tính đến 11:00 30/10");
+  it("names people in the subject, without amounts", () => {
+    expect(fixture("F1").subject).toBe("Bạn còn khoản cần trả cho Minh Tuấn");
+    expect(fixture("F1").intro).toBe("Chào An, bạn còn một khoản cần trả.");
+    expect(fixture("F5").subject).toBe("Bạn còn khoản cần trả cho Long và Long");
   });
 
-  it("shows the top 5 and an overflow line while counts use everyone", () => {
+  it("shows the top 5 and an overflow link while counts use everyone", () => {
     const vm = fixture("F4");
-    expect(vm.lines).toHaveLength(5);
+    expect(vm.blocks.length + vm.rows.length).toBe(5);
     expect(vm.counterpartyCount).toBe(7);
-    expect(vm.overflowLabel).toBe("và 2 người khác — xem đầy đủ trong FairPay");
-    expect(vm.subject).toContain("với 7 người");
+    expect(vm.overflow).toEqual({
+      label: "và 2 người khác, xem đủ trong FairPay",
+      href: "https://long-pay.vercel.app/?src=email_reminder",
+    });
     expect(vm.totalLabel).toBe("1.200.000\u00a0₫");
-  });
-
-  it("breaks amount ties by Vietnamese name order", () => {
-    expect(fixture("F2").lines.slice(1).map((line) => line.name)).toEqual(["Lan Anh", "Quang Huy"]);
+    // Not a user id, so there is no debt page to open
+    expect(vm.blocks[0].href).toBe("https://long-pay.vercel.app/?src=email_reminder");
   });
 
   it("masks emails only to disambiguate duplicate or missing names", () => {
     expect(maskEmail("long.a@gmail.com")).toBe("l***@gmail.com");
-    const dupes = fixture("F5");
-    expect(dupes.lines.map((line) => line.groupHint)).toEqual([
+    expect(fixture("F5").blocks.map((line) => line.what)).toEqual([
       "Chuyến Đà Nẵng 2026 · l***@gmail.com",
       "Chuyến Đà Nẵng 2026 · l***@yahoo.com",
     ]);
-    expect(fixture("F2").lines.every((line) => line.maskedEmail === null)).toBe(true);
-    expect(fixture("F10").lines.map((line) => line.name)).toEqual(["Minh Tuấn", "l***@gmail.com"]);
+    expect(fixture("F10").blocks.map((line) => line.name)).toEqual(["Minh Tuấn", "l***@gmail.com"]);
   });
 
-  it("limits group hints to two names plus a count", () => {
-    expect(fixture("F6").lines[0].groupHint).toBe("Chuyến Đà Nẵng 2026, Chi phí sinh hoạt Q2 +1 nhóm");
+  it("falls back to at most two group names when the snapshot has no expenses", () => {
+    expect(fixture("F6").blocks[0].what).toBe("Chuyến Đà Nẵng 2026, Chi phí sinh hoạt Q2 +1 nhóm");
   });
 
-  it("uses guest trust line, fallback CTA and guest footer", () => {
-    const vm = fixture("F3");
+  it("lists three expenses and counts the rest", () => {
+    const transactions = ["A", "B", "C", "D", "E"].map((description) => ({ description, amount: 10 }));
+    const vm = buildReminderViewModel({
+      recipient: { hasAccount: true },
+      context: { debtBreakdown: [{ counterpartyName: "Long", amount: 50, transactions }] },
+    });
+    expect(vm.blocks[0].what).toBe("A, B, C và 2 khoản khác");
+
+    // The snapshot names the first few and says how many there are
+    const many = buildReminderViewModel({
+      recipient: { hasAccount: false },
+      context: { debtBreakdown: [{ counterpartyName: "Long", amount: 120, transactions, transactionCount: 12 }] },
+    });
+    expect(many.blocks[0].what).toBe("A, B, C và 9 khoản khác");
+    expect(many.subject).toBe("Long đã chia 12 khoản chi với bạn");
+  });
+
+  it("tells a guest who shared with them and sends them to sign up", () => {
+    const input = reminderFixtures.find((item) => item.id === "F1")!.input;
+    const vm = buildReminderViewModel({ ...input, recipient: { name: "An", hasAccount: false } });
     expect(vm.variant).toBe("guest");
-    expect(vm.trustLine).toBe("Long dùng FairPay để chia chi phí nhóm Chuyến Đà Nẵng 2026.");
-    expect(vm.cta).toEqual({
-      href: "https://long-pay.vercel.app/register?src=email_reminder",
-      label: "Tạo tài khoản FairPay",
-    });
-    expect(vm.footer).toBe("Bạn nhận email này vì Long đã thêm email của bạn vào một nhóm trên FairPay.");
-
-    const fallback = fixture("F7");
-    expect(fallback.trustLine).toBe("Bạn được thêm vào một nhóm chia chi phí trên FairPay.");
-    expect(fallback.footer).toBe("Bạn nhận email này vì email của bạn đã được thêm vào một nhóm trên FairPay.");
+    expect(vm.subject).toBe("Minh Tuấn đã chia 2 khoản chi với bạn");
+    expect(vm.intro).toBe("Chào An, Minh Tuấn dùng FairPay để chia tiền và đã ghi phần của bạn.");
+    expect(vm.blocks[0]).toMatchObject({ href: "https://long-pay.vercel.app/register?src=email_reminder", ctaLabel: "Xem 2 khoản này" });
+    expect(vm.footer.join()).toContain("Nếu không quen Minh Tuấn");
+    expect(fixture("F7").subject).toBe("3 người đã chia 4 khoản chi với bạn");
   });
 
-  it("builds the next-aware guest CTA when signup supports it", () => {
-    const input = reminderFixtures.find((item) => item.id === "F3")!.input;
-    expect(buildReminderViewModel({ ...input, guestCtaSupportsNext: true }).cta).toEqual({
-      href: "https://long-pay.vercel.app/register?next=%2Fbalances&src=email_reminder",
-      label: "Tạo tài khoản & xem chi tiết",
-    });
+  it("does not ask again for money already reported as paid", () => {
+    const vm = fixture("F13");
+    expect(vm.blocks.map((line) => line.name)).toEqual(["Lan Anh"]);
+    expect(vm.subject).toBe("Bạn còn khoản cần trả cho Lan Anh");
+    expect(vm.waitingNotes).toEqual([
+      "Bạn đã báo trả Minh Tuấn 350.000\u00a0₫. Khoản này đang chờ Minh Tuấn xác nhận, bạn không cần trả lại.",
+    ]);
+    expect(vm.warnings).toEqual([]);
+
+    const { input } = reminderFixtures.find((item) => item.id === "F13")!;
+    const onlyMinh = { ...input, context: { ...input.context, totalAmount: 350000, debtBreakdown: input.context.debtBreakdown!.slice(0, 1) } };
+    expect(buildReminderViewModel(onlyMinh)).toMatchObject({ status: "skip", reason: "waiting" });
+
+    const part = buildReminderViewModel({ ...onlyMinh, waitingClaims: [{ ...input.waitingClaims![0], amount: 200000, items: input.waitingClaims![0].items.slice(0, 1) }] });
+    expect(part.blocks[0]).toMatchObject({ amountLabel: "150.000\u00a0₫", what: "Vé xem phim" });
+  });
+
+  it("puts nothing but two letters in the picture", () => {
+    expect([initialsOf("Nguyễn Văn Đức"), initialsOf("an"), initialsOf("l***@gmail.com"), initialsOf("")]).toEqual(["NĐ", "A", "L", ""]);
   });
 
   it("falls back to the notification time when computed_at is missing", () => {
@@ -113,7 +143,6 @@ describe("reminder view model", () => {
     expect(buildReminderViewModel({ recipient: { hasAccount: true }, context: {} })).toMatchObject({
       status: "skip",
       reason: "zero_total",
-      greeting: "Xin chào,",
     });
   });
 
@@ -123,25 +152,28 @@ describe("reminder view model", () => {
     expect(vm.warnings).toEqual([{ type: "total_mismatch", snapshotMinor: 900000, computedMinor: 850000 }]);
   });
 
-  it("renders the plain text in the same order as the lines", () => {
+  it("renders the plain text in the same order as the blocks and rows", () => {
+    const link = (index: number) => {
+      const vm = fixture("F2");
+      return [...vm.blocks, ...vm.rows][index].href;
+    };
     expect(formatReminderPlainText(fixture("F2"))).toBe(
       [
-        "Xin chào An,",
+        "Chào An, bạn còn 850.000\u00a0₫ cần trả cho 3 người. Mỗi người là một lần chuyển riêng.",
         "",
-        "Còn 850.000\u00a0₫ chưa settle với 3 người (tính đến 11:00 30/10).",
+        "Minh Tuấn: 350.000\u00a0₫ (Lẩu tối thứ Sáu, Vé xem phim)",
+        `Xem và trả Minh Tuấn: ${link(0)}`,
         "",
-        "- Minh Tuấn: 350.000\u00a0₫ (Chuyến Đà Nẵng 2026)",
-        "- Lan Anh: 250.000\u00a0₫ (Chuyến Đà Nẵng 2026)",
-        "- Quang Huy: 250.000\u00a0₫ (Chi phí sinh hoạt Q2)",
+        "Lan Anh: 250.000\u00a0₫ (Sân cầu lông)",
+        `Xem và trả Lan Anh: ${link(1)}`,
         "",
-        "Xem số dư & thanh toán: https://long-pay.vercel.app/balances?src=email_reminder",
+        "Quang Huy: 250.000\u00a0₫ (Tiền điện tháng 10)",
+        `Xem và trả Quang Huy: ${link(2)}`,
         "",
-        "Tắt email này: Cài đặt → Thông báo",
+        "Số tiền tính lúc 11:00 30/10. Vừa trả xong thì bạn bỏ qua thư này.",
+        "Tắt email nhắc: Cài đặt, Thông báo.",
       ].join("\n"),
     );
-    expect(formatReminderPlainText(fixture("F3"))).toContain(
-      "Xin chào An,\n\nLong dùng FairPay để chia chi phí nhóm Chuyến Đà Nẵng 2026.\n\nCòn 850.000",
-    );
-    expect(formatReminderPlainText(fixture("F4"))).toContain("\nvà 2 người khác — xem đầy đủ trong FairPay\n");
+    expect(formatReminderPlainText(fixture("F13"))).toContain("\nBạn đã báo trả Minh Tuấn");
   });
 });

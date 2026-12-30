@@ -49,11 +49,10 @@ describe("React Email transactional templates", () => {
       },
     });
 
-    expect(email.subject).toBe("FairPay: Còn 5.000\u00a0₫ chưa settle với 1 người");
+    expect(email.subject).toBe("Bạn còn khoản cần trả cho Bình");
     expect(email.previewText).toMatch(/^Bình · Tính đến \d\d:\d\d \d\d\/\d\d$/);
-    expect(email.html).toContain('class="cta-link"');
-    expect(email.html).toContain("Xem số dư &amp; thanh toán");
-    expect(email.text).toContain("- Bình: 5.000\u00a0₫ (Trip)");
+    expect(email.html).toContain("Xem và trả Bình");
+    expect(email.text).toContain("Bình: 5.000\u00a0₫ (Trip)");
   });
 
   it("keeps the committed Supabase Edge bundle in sync with emails/src", () => {

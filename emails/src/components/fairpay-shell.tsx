@@ -14,7 +14,7 @@ interface FairPayShellProps {
   children: ReactNode;
 }
 
-function EmailDocument({ title, previewText, children }: { title: string; previewText: string; children: ReactNode }) {
+export function EmailDocument({ title, previewText, children }: { title: string; previewText: string; children: ReactNode }) {
   return (
     <Html lang="vi">
       <Head>

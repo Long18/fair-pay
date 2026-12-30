@@ -40,7 +40,7 @@ const TEMPLATES: Record<TemplateId, { file: string; defaults: TemplateContent; p
   "debt-reminder": {
     file: "debt-reminder.static.json",
     defaults: { ...defaultDebtReminderContent },
-    placeholders: ["total", "counterpartyCount", "namesPreview", "asOf", "userName", "senderName", "groupName", "n", "year"],
+    placeholders: ["people", "name", "amount", "items", "total", "counterpartyCount", "namesPreview", "asOf", "userName", "senderName", "groupName", "n", "year"],
   },
 };
 

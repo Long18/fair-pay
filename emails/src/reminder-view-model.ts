@@ -3,10 +3,12 @@ import type {
   BuildReminderViewModelInput,
   DebtReminderCopy,
   ReminderDebtBreakdownItem,
+  ReminderDebtTransaction,
   ReminderGroupBreakdownItem,
   ReminderTotalMismatchWarning,
   ReminderViewModel,
   ReminderViewModelLine,
+  ReminderWaitingClaim,
 } from "./types";
 import { DEFAULT_APP_URL, fillTemplate } from "./utils";
 
@@ -14,6 +16,8 @@ export const defaultDebtReminderCopy: DebtReminderCopy = debtReminderCopy;
 
 export const REMINDER_VISIBLE_LINES = 5;
 export const REMINDER_TIME_ZONE = "Asia/Ho_Chi_Minh";
+const VISIBLE_ITEMS = 3;
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const NBSP = "\u00a0";
 const DEFAULT_CURRENCY = "VND";
 
@@ -77,10 +81,14 @@ interface RawLine {
   email: string | null;
   currency: string;
   amountMinor: number;
+  waitingMinor: number;
+  transactions: ReminderDebtTransaction[];
+  /** Expenses the snapshot counts but does not name */
+  unlisted: number;
 }
 
 /**
- * `debtBreakdown` is already netted per counterparty (same semantics as `/balances`).
+ * `debtBreakdown` is already netted per counterparty (same semantics as the balances on Home).
  * Old snapshots without it fall back to summing group rows per counterparty.
  */
 function collectRawLines(debts: ReminderDebtBreakdownItem[], groups: ReminderGroupBreakdownItem[]): RawLine[] {
@@ -95,8 +103,12 @@ function collectRawLines(debts: ReminderDebtBreakdownItem[], groups: ReminderGro
     const key = `${counterpartyKeyOf(item)}|${currency}`;
     const existing = byKey.get(key);
     const amountMinor = toMinorUnits(item.amount || 0, currency);
+    const listed = item.transactions ?? [];
+    const unlisted = Math.max(0, (item.transactionCount ?? 0) - listed.length);
     if (existing) {
       existing.amountMinor += amountMinor;
+      existing.transactions.push(...listed);
+      existing.unlisted += unlisted;
     } else {
       byKey.set(key, {
         key: counterpartyKeyOf(item),
@@ -104,6 +116,9 @@ function collectRawLines(debts: ReminderDebtBreakdownItem[], groups: ReminderGro
         email: item.counterpartyEmail?.trim() || null,
         currency,
         amountMinor,
+        waitingMinor: 0,
+        transactions: [...listed],
+        unlisted,
       });
     }
   }
@@ -143,18 +158,42 @@ function buildNamesPreview(names: string[]): string {
   return `${names[0]}, ${names[1]} và ${names.length - 2} người khác`;
 }
 
-function buildCta(appUrl: string, hasAccount: boolean, guestCtaSupportsNext: boolean, copy: DebtReminderCopy) {
-  const base = appUrl.replace(/\/$/, "");
-  if (hasAccount) {
-    return { href: `${base}/balances?${new URLSearchParams({ src: "email_reminder" })}`, label: copy.ctaRegistered };
-  }
-  if (guestCtaSupportsNext) {
+/** Takes reported payments off what is still to pay, so nobody is asked to pay twice. */
+function applyWaitingClaims(lines: RawLine[], claims: ReminderWaitingClaim[]): RawLine[] {
+  return lines.map((line) => {
+    const mine = claims.filter((claim) => claim.counterpartyKey === line.key && claim.currency === line.currency);
+    if (!mine.length) return line;
+    const claimed = new Map<string, number>();
+    for (const item of mine.flatMap((claim) => claim.items)) claimed.set(item.expenseId, (claimed.get(item.expenseId) ?? 0) + item.amount);
+    const listed = new Set(line.transactions.map((item) => item.expenseId));
+    const claimedUnlisted = [...claimed.keys()].filter((id) => !listed.has(id)).length;
+    const waitingMinor = mine.reduce((sum, claim) => sum + toMinorUnits(claim.amount, line.currency), 0);
     return {
-      href: `${base}/register?${new URLSearchParams({ next: "/balances", src: "email_reminder" })}`,
-      label: copy.ctaGuest,
+      ...line,
+      waitingMinor,
+      amountMinor: Math.max(0, line.amountMinor - waitingMinor),
+      transactions: line.transactions.filter((item) => !item.expenseId || (claimed.get(item.expenseId) ?? 0) < item.amount),
+      unlisted: Math.max(0, line.unlisted - claimedUnlisted),
     };
-  }
-  return { href: `${base}/register?${new URLSearchParams({ src: "email_reminder" })}`, label: copy.ctaGuestFallback };
+  });
+}
+
+/** "An", "An và Bình", "5 người". */
+function joinPeople(names: string[]): string {
+  return names.length > 2 ? `${names.length} người` : names.join(" và ");
+}
+
+function whatFor(line: RawLine, copy: DebtReminderCopy): string | null {
+  const names = line.transactions.map((item) => item.description.trim()).filter(Boolean);
+  const hidden = names.length - VISIBLE_ITEMS + line.unlisted;
+  const shown = names.slice(0, VISIBLE_ITEMS).join(", ");
+  return shown && hidden > 0 ? `${shown} ${fillTemplate(copy.itemsMore, { n: String(hidden) })}` : shown || null;
+}
+
+/** First letters of the first and last word. The picture gets nothing else about anyone. */
+export function initialsOf(name: string): string {
+  const words = name.split(/\s+/).map((word) => [...word].find((char) => /[\p{L}\p{N}]/u.test(char))).filter(Boolean);
+  return [words[0], words.length > 1 ? words[words.length - 1] : ""].join("").toLocaleUpperCase("vi");
 }
 
 function resolveAsOfDate(...candidates: Array<string | null | undefined | Date>): Date {
@@ -168,120 +207,122 @@ function resolveAsOfDate(...candidates: Array<string | null | undefined | Date>)
 
 export function buildReminderViewModel(input: BuildReminderViewModelInput): ReminderViewModel {
   const copy: DebtReminderCopy = { ...defaultDebtReminderCopy, ...input.content };
-  const appUrl = input.appUrl || DEFAULT_APP_URL;
+  const base = (input.appUrl || DEFAULT_APP_URL).replace(/\/$/, "");
   const hasAccount = input.recipient.hasAccount;
-  const debts = input.context.debtBreakdown ?? [];
   const groups = input.context.groupBreakdown ?? [];
 
-  const rawLines = collectRawLines(debts, groups);
-  const currencies = new Set(rawLines.map((line) => line.currency));
-  const currency = rawLines[0]?.currency || input.context.primaryCurrency || DEFAULT_CURRENCY;
+  const snapshotLines = collectRawLines(input.context.debtBreakdown ?? [], groups);
+  const currencies = new Set(snapshotLines.map((line) => line.currency));
+  const currency = snapshotLines[0]?.currency || input.context.primaryCurrency || DEFAULT_CURRENCY;
+  const rawLines = applyWaitingClaims(snapshotLines, input.waitingClaims ?? []);
 
   const nameCounts = rawLines.reduce<Map<string, number>>((acc, line) => {
     if (line.name) acc.set(line.name, (acc.get(line.name) ?? 0) + 1);
     return acc;
   }, new Map());
   const groupNames = groupNamesByCounterparty(groups);
-
-  const sortedLines: ReminderViewModelLine[] = rawLines
-    .map((line) => {
-      const masked = maskEmail(line.email);
-      const duplicateName = !!line.name && (nameCounts.get(line.name) ?? 0) > 1;
-      const name = line.name || masked || copy.unnamedCounterparty;
-      const groupHint = buildGroupHint(groupNames.get(line.key) ?? [], copy);
-      const hintParts = [groupHint, duplicateName ? masked : null].filter((part): part is string => !!part);
-      return {
-        key: line.key,
-        name,
-        amountMinor: line.amountMinor,
-        amountLabel: formatMoneyMinor(line.amountMinor, line.currency),
-        groupHint: hintParts.length ? hintParts.join(" · ") : null,
-        maskedEmail: duplicateName || !line.name ? masked : null,
-      };
-    })
-    .sort((a, b) => b.amountMinor - a.amountMinor || a.name.localeCompare(b.name, "vi"));
-
-  const totalAmountMinor = sortedLines.reduce((sum, line) => sum + line.amountMinor, 0);
-  const counterpartyCount = sortedLines.length;
-  const totalLabel = formatMoneyMinor(totalAmountMinor, currency);
-  const asOf = formatAsOf(resolveAsOfDate(input.context.computedAt, input.notificationCreatedAt, input.now));
-  const namesPreview = buildNamesPreview(sortedLines.map((line) => line.name));
-  const overflowCount = Math.max(0, counterpartyCount - REMINDER_VISIBLE_LINES);
-  const senderName = input.context.senderDisplayName?.trim() || "";
-  const groupName = input.context.primaryGroupName?.trim() || "";
   const userName = input.recipient.name?.trim() || "";
+  const nameOf = (line: RawLine) => line.name || maskEmail(line.email) || copy.unnamedCounterparty;
+  const pageUrl = (path: string) => `${base}${path}?${new URLSearchParams({ src: "email_reminder" })}`;
+
+  const unpaid = rawLines
+    .filter((line) => line.amountMinor > 0)
+    .sort((a, b) => b.amountMinor - a.amountMinor || nameOf(a).localeCompare(nameOf(b), "vi"));
+  const names = unpaid.map(nameOf);
+  const itemCount = unpaid.every((line) => line.transactions.length > 0)
+    ? unpaid.reduce((sum, line) => sum + line.transactions.length + line.unlisted, 0)
+    : 0;
+
+  const totalAmountMinor = unpaid.reduce((sum, line) => sum + line.amountMinor, 0);
+  const asOf = formatAsOf(resolveAsOfDate(input.context.computedAt, input.notificationCreatedAt, input.now));
+  const overflowCount = Math.max(0, unpaid.length - REMINDER_VISIBLE_LINES);
 
   const tokens = {
-    total: totalLabel,
-    counterpartyCount: String(counterpartyCount),
-    namesPreview,
+    total: formatMoneyMinor(totalAmountMinor, currency),
+    counterpartyCount: String(unpaid.length),
+    people: joinPeople(names),
+    items: itemCount ? `${itemCount} khoản chi` : "khoản chi",
+    namesPreview: buildNamesPreview(names),
     asOf: asOf.label,
     userName,
-    senderName,
-    groupName,
+    senderName: input.context.senderDisplayName?.trim() || "",
+    groupName: input.context.primaryGroupName?.trim() || "",
     year: asOf.year,
     n: String(overflowCount),
   };
 
+  const lines = unpaid.slice(0, REMINDER_VISIBLE_LINES).map((line): ReminderViewModelLine => {
+    const name = nameOf(line);
+    // Two people with one name are told apart by a masked email
+    const masked = line.name && (nameCounts.get(line.name) ?? 0) > 1 ? maskEmail(line.email) : null;
+    const what = [whatFor(line, copy) ?? buildGroupHint(groupNames.get(line.key) ?? [], copy), masked].filter(Boolean).join(" · ");
+    const own = { ...tokens, name, items: line.transactions.length ? `${line.transactions.length + line.unlisted} khoản` : "các khoản" };
+    return {
+      key: line.key,
+      name,
+      amountMinor: line.amountMinor,
+      amountLabel: formatMoneyMinor(line.amountMinor, line.currency),
+      what: what || null,
+      owedLabel: fillTemplate(copy.owedTo, own),
+      href: pageUrl(hasAccount ? (UUID.test(line.key) ? `/debts/${line.key}` : "/") : "/register"),
+      ctaLabel: fillTemplate(hasAccount ? copy.ctaPerson : copy.ctaGuest, own),
+      pictureUrl: `${base}/api/og/pair?${new URLSearchParams({ a: initialsOf(userName), b: initialsOf(name) })}`,
+      pictureAlt: fillTemplate(copy.pictureAlt, own),
+    };
+  });
+
   const warnings: ReminderTotalMismatchWarning[] = [];
   if (typeof input.context.totalAmount === "number" && input.context.totalAmount > 0) {
     const snapshotMinor = toMinorUnits(input.context.totalAmount, currency);
-    if (snapshotMinor !== totalAmountMinor && currencies.size <= 1) {
-      warnings.push({ type: "total_mismatch", snapshotMinor, computedMinor: totalAmountMinor });
+    const computedMinor = snapshotLines.reduce((sum, line) => sum + line.amountMinor, 0);
+    if (snapshotMinor !== computedMinor && currencies.size <= 1) {
+      warnings.push({ type: "total_mismatch", snapshotMinor, computedMinor });
     }
   }
 
-  const status: ReminderViewModel["status"] = currencies.size > 1 || totalAmountMinor <= 0 ? "skip" : "ok";
-  const reason = currencies.size > 1 ? "multi_currency" : totalAmountMinor <= 0 ? "zero_total" : undefined;
+  const waiting = rawLines.filter((line) => line.waitingMinor > 0);
+  const reason =
+    currencies.size > 1 ? "multi_currency" : totalAmountMinor > 0 ? undefined : waiting.length ? "waiting" : "zero_total";
+  const intro = !hasAccount ? copy.introGuest : unpaid.length > 2 ? copy.introMany : unpaid.length > 1 ? copy.introTwo : copy.introOne;
+  const blockCount = unpaid.length > 2 ? 1 : 2;
 
   return {
-    status,
+    status: reason ? "skip" : "ok",
     reason,
     currency,
     totalAmountMinor,
-    totalAmount: totalAmountMinor / 10 ** fractionDigits(currency),
-    totalLabel,
-    counterpartyCount,
-    lines: sortedLines.slice(0, REMINDER_VISIBLE_LINES),
-    overflowCount,
-    overflowLabel: overflowCount > 0 ? fillTemplate(copy.overflow, tokens) : null,
-    namesPreview,
+    totalLabel: tokens.total,
+    counterpartyCount: unpaid.length,
+    blocks: lines.slice(0, blockCount),
+    rows: lines.slice(blockCount),
+    rowCta: copy.ctaRow,
+    overflow: overflowCount > 0 ? { label: fillTemplate(copy.overflow, tokens), href: pageUrl(hasAccount ? "/" : "/register") } : null,
+    waitingNotes: waiting.map((line) =>
+      fillTemplate(copy.waiting, { ...tokens, name: nameOf(line), amount: formatMoneyMinor(line.waitingMinor, line.currency) }),
+    ),
     asOfLabel: asOf.label,
-    year: asOf.year,
-    subject: fillTemplate(copy.subject, tokens),
+    subject: fillTemplate(hasAccount ? copy.subject : copy.subjectGuest, tokens),
     preheader: fillTemplate(copy.preheader, tokens),
-    greeting: userName ? fillTemplate(copy.greeting, tokens) : copy.greetingNoName,
-    trustLine: hasAccount ? null : senderName && groupName ? fillTemplate(copy.guestTrustLine, tokens) : copy.guestTrustFallback,
-    totalHeading: copy.totalLabel,
-    totalMeta: fillTemplate(copy.totalMeta, tokens),
-    cta: buildCta(appUrl, hasAccount, input.guestCtaSupportsNext === true, copy),
-    footer: hasAccount ? copy.footerRegistered : senderName ? fillTemplate(copy.footerGuest, tokens) : copy.footerGuestFallback,
-    copyright: fillTemplate(copy.copyright, tokens),
+    intro: `${userName ? fillTemplate(copy.greeting, tokens) : copy.greetingNoName} ${fillTemplate(intro, tokens)}`,
+    footer: (hasAccount ? [copy.footerRegistered, copy.footerSettings] : [copy.footerGuest]).map((line) => fillTemplate(line, tokens)),
+    logoUrl: `${base}/assets/email/logo.png`,
     variant: hasAccount ? "registered" : "guest",
     warnings,
   };
 }
 
-export function formatReminderPlainText(vm: ReminderViewModel, content?: Partial<DebtReminderCopy>): string {
-  const copy: DebtReminderCopy = { ...defaultDebtReminderCopy, ...content };
-  const summary = fillTemplate(copy.plainTextSummary, {
-    total: vm.totalLabel,
-    counterpartyCount: String(vm.counterpartyCount),
-    asOf: vm.asOfLabel,
-  });
-  const lines = vm.lines.map((line) => `- ${line.name}: ${line.amountLabel}${line.groupHint ? ` (${line.groupHint})` : ""}`);
-
+export function formatReminderPlainText(vm: ReminderViewModel): string {
+  const people = [...vm.blocks, ...vm.rows].flatMap((line) => [
+    `${line.name}: ${line.amountLabel}${line.what ? ` (${line.what})` : ""}`,
+    `${line.ctaLabel}: ${line.href}`,
+    "",
+  ]);
   return [
-    vm.greeting,
+    vm.intro,
     "",
-    ...(vm.trustLine ? [vm.trustLine, ""] : []),
-    summary,
-    "",
-    ...lines,
-    ...(vm.overflowLabel ? [vm.overflowLabel] : []),
-    "",
-    `${vm.cta.label}: ${vm.cta.href}`,
-    "",
-    vm.footer,
+    ...people,
+    ...(vm.overflow ? [`${vm.overflow.label}: ${vm.overflow.href}`, ""] : []),
+    ...vm.waitingNotes.flatMap((note) => [note, ""]),
+    ...vm.footer,
   ].join("\n");
 }

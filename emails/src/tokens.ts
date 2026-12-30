@@ -7,6 +7,19 @@ export const TRANSACTIONAL_COLORS = {
   brand: "#0284c7",
 };
 
+/** Ink and paper of the app and of the shared link pictures. */
+export const REMINDER_COLORS = {
+  page: "#EDF2F1",
+  card: "#ffffff",
+  border: "#CFDAD7",
+  row: "#E1E9E7",
+  text: "#17302E",
+  secondary: "#506461",
+  brand: "#00716F",
+  waiting: "#FFF6DF",
+  waitingBorder: "#C99B2E",
+};
+
 export const FONT_STACK = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif";
 
 export const TRANSACTIONAL_RESPONSIVE_CSS = `

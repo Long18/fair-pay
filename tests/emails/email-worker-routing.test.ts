@@ -5,6 +5,7 @@ import {
   shouldMarkSent,
   splitRecipientBatch,
   toReminderContextInput,
+  toWaitingClaims,
   type QueueRow,
 } from "../../supabase/functions/send-email-notifications/routing";
 
@@ -14,7 +15,7 @@ const context = (total: number, computedAt: string) => ({
   sender_display_name: "Long",
   primary_group_name: "Chuyến Đà Nẵng 2026",
   computed_at: computedAt,
-  debt_breakdown: [{ counterparty_key: "u-minh", counterparty_name: "Minh Tuấn", amount: total, currency: "VND" }],
+  debt_breakdown: [{ counterparty_key: "u-minh", counterparty_name: "Minh Tuấn", amount: total, currency: "VND", transaction_count: 9, transactions: [{ expense_id: "e-1", description: "Lẩu", amount: total, currency: "VND", expense_date: "2026-10-29" }] }],
   group_breakdown: [],
 });
 
@@ -72,8 +73,14 @@ describe("email worker routing", () => {
       senderDisplayName: "Long",
       primaryGroupName: "Chuyến Đà Nẵng 2026",
       computedAt: "2026-10-30T04:00:00.000Z",
-      debtBreakdown: [{ counterpartyKey: "u-minh", counterpartyName: "Minh Tuấn", amount: 850000, currency: "VND" }],
+      debtBreakdown: [{ counterpartyKey: "u-minh", counterpartyName: "Minh Tuấn", amount: 850000, currency: "VND", transactionCount: 9, transactions: [{ expenseId: "e-1", description: "Lẩu", amount: 850000 }] }],
     });
+  });
+
+  it("maps payments waiting for the creditor, with amounts the database sends as text", () => {
+    expect(toWaitingClaims([{ creditor_id: "u-minh", amount: "5000", currency: "VND", items: [{ expense_id: "e-1", amount: "5000" }] }])).toEqual([
+      { counterpartyKey: "u-minh", amount: 5000, currency: "VND", items: [{ expenseId: "e-1", amount: 5000 }] },
+    ]);
   });
 
   it("accepts old snapshots without the new fields", () => {

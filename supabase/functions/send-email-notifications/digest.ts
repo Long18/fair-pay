@@ -38,7 +38,7 @@ const DIGEST_FOOTER_HTML = 'Bạn nhận email này vì có tài khoản hoặc 
 
 /** Digest-only reminder row (U7): reminders with a snapshot never reach the digest. */
 function digestReminderHref(appUrl: string, hasAuthAccount: boolean): string {
-  return withSrc(joinAppUrl(appUrl, hasAuthAccount ? '/balances' : '/register'), 'email_digest_reminder')
+  return withSrc(joinAppUrl(appUrl, hasAuthAccount ? '/' : '/register'), 'email_digest_reminder')
 }
 
 function notificationHref(n: QueueRow, appUrl: string, hasAuthAccount: boolean): string | null {

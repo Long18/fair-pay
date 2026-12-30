@@ -10,6 +10,7 @@ export {
   formatAsOf,
   formatMoneyMinor,
   formatReminderPlainText,
+  initialsOf,
   maskEmail,
 } from "./reminder-view-model";
 export { reminderFixtures, renderableReminderFixtures, sampleReminderInput, type ReminderFixture } from "./fixtures";

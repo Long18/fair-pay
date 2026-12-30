@@ -221,6 +221,38 @@ export async function renderOgCard(card: OgCardModel): Promise<Buffer> {
   return sharp(Buffer.from(png)).jpeg({ quality: 88, chromaSubsampling: '4:4:4' }).toBuffer()
 }
 
+/** At most two letters or digits, so the picture can never carry a message. */
+const initials = (value: string | undefined) =>
+  [...(value ?? '').normalize('NFC')].filter((char) => /[\p{L}\p{N}]/u.test(char)).slice(0, 2).join('').toUpperCase() || '?'
+
+/** The torn sheet of a debt between two people, for emails. No amount, so it cannot go stale. */
+export async function renderPair(a: string | undefined, b: string | undefined): Promise<Buffer> {
+  const width = CARD_WIDTH + 40
+  const sheetHeight = 300
+  const height = sheetHeight + SHEET_OVERHANG
+  const names = [initials(a), initials(b)]
+  // The same tear for the same two people
+  const sheet = sheetSvg({ id: names.join('-'), ink: 'teal', height: sheetHeight, cuts: [600], iconTop: 0, iconScale: 0 })
+  const { fonts } = await (assets ??= readAssets())
+  const png = await new ImageResponse(
+    <div style={{ display: 'flex', position: 'relative', width, height, background: PAPER, fontFamily: 'Google Sans Flex' }}>
+      <img
+        src={svgUri(sheet.replace(/width="\d+"/, `width="${width}" viewBox="-20 0 ${width} ${height}"`))}
+        width={width}
+        height={height}
+        style={{ position: 'absolute', left: 0, top: 0 }}
+      />
+      {names.map((name, i) => (
+        <div key={i} style={at({ left: (i ? 910 : 290) + 20 - 82, top: 160 - 82, width: 164, height: 164, borderRadius: 82, border: '10px solid #fff', background: '#D8ECE8', color: TEAL, fontSize: 56, fontWeight: 700, alignItems: 'center', justifyContent: 'center' })}>
+          {name}
+        </div>
+      ))}
+    </div>,
+    { width, height, fonts },
+  ).arrayBuffer()
+  return sharp(Buffer.from(png)).jpeg({ quality: 88, chromaSubsampling: '4:4:4' }).toBuffer()
+}
+
 type ReadParam = (name: string) => string | undefined
 type ReadId = (param: ReadParam) => string | undefined
 
@@ -247,6 +279,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return (Array.isArray(value) ? value[0] : value) || undefined
   }
   const kind = param('action') ?? ''
+  if (kind === 'pair') {
+    const picture = await renderPair(param('a'), param('b'))
+    res.setHeader('Content-Type', 'image/jpeg')
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
+    return res.status(200).send(picture)
+  }
   if (!Object.keys(HANDLERS).includes(kind)) return res.status(404).send('Not found')
 
   const lang = parseOgLang(param('lang'))
