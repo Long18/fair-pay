@@ -17,6 +17,7 @@ import {
   type OgProfile,
 } from './og-card-model.js'
 import type { OgLang } from './og-format.js'
+import type { ReminderPerson } from './og-reminder.js'
 
 type Row = Record<string, unknown>
 
@@ -211,4 +212,12 @@ export async function loadOgCard(target: OgTarget, lang: OgLang): Promise<OgCard
     console.error(`[og] ${target.kind} data unavailable:`, error)
     return homeCard(lang)
   }
+}
+
+/** The people on a Slack reminder, or null once it is closed, expired or unknown. */
+export async function loadReminderPeople(token: string | undefined): Promise<ReminderPerson[] | null> {
+  if (!token || !/^[0-9a-f]{32}$/.test(token)) return null
+  const { data, error } = await serverClient().rpc('get_slack_reminder_people', { p_token: token })
+  if (error) throw error
+  return (data as ReminderPerson[] | null) ?? null
 }

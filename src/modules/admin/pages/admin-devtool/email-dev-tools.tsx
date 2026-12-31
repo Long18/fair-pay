@@ -23,6 +23,7 @@ import { EmailDebtorsPanel } from "./email-debtors-panel";
 import { EmailConfirmBulkDialog } from "./email-preview-dialogs";
 import { EmailBulkPreviewPanel } from "./email-preview-panels";
 import { ScheduledSendBanner, SendResultCard } from "./email-preview-ui";
+import { SlackReminderDialog } from "./slack-reminder-dialog";
 import {
   attachUserEmails,
   createReminderNotifications,
@@ -179,6 +180,7 @@ export function AdminEmailDevTools({ embedded = false }: { embedded?: boolean })
   const [bulkPreviewFocusUserId, setBulkPreviewFocusUserId] = useState<string | null>(null);
   const [bulkPreviewViewport, setBulkPreviewViewport] = useState<PreviewViewport>("desktop");
   const [confirmBulkOpen, setConfirmBulkOpen] = useState(false);
+  const [slackOpen, setSlackOpen] = useState(false);
   const [groupFilter, setGroupFilter] = useState("all");
   const [recipientSelections, setRecipientSelections] = useState<Record<string, string[]>>({});
   const [scheduledSend, setScheduledSend] = useState<ScheduledSendState | null>(null);
@@ -625,6 +627,7 @@ export function AdminEmailDevTools({ embedded = false }: { embedded?: boolean })
             setRecipientSelections={setRecipientSelections}
             openBulkPreview={openBulkPreview}
             setConfirmBulkOpen={setConfirmBulkOpen}
+            openSlackReminder={() => setSlackOpen(true)}
             previewRow={previewRow}
             setPreviewRow={setPreviewRow}
             previewEmail={previewEmail}
@@ -675,6 +678,13 @@ export function AdminEmailDevTools({ embedded = false }: { embedded?: boolean })
         confirmBulkOpen={confirmBulkOpen}
         setConfirmBulkOpen={setConfirmBulkOpen}
         handleRemindSelected={handleRemindSelected}
+      />
+
+      <SlackReminderDialog
+        open={slackOpen}
+        onOpenChange={setSlackOpen}
+        userIds={selectedRows.map((row) => row.user_id)}
+        scope={groupFilter}
       />
     </div>
   );

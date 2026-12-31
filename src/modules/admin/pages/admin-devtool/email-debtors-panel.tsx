@@ -58,6 +58,7 @@ export interface EmailDebtorsPanelProps {
   setRecipientSelections: Dispatch<SetStateAction<Record<string, string[]>>>;
   openBulkPreview: () => void;
   setConfirmBulkOpen: (open: boolean) => void;
+  openSlackReminder: () => void;
   previewRow: DebtReminderRow | null;
   setPreviewRow: (row: DebtReminderRow | null) => void;
   previewEmail: { subject: string; previewText: string; html: string } | null;
@@ -81,6 +82,7 @@ interface DebtorsToolbarProps {
   totalDebtSelected: number;
   openBulkPreview: () => void;
   setConfirmBulkOpen: (open: boolean) => void;
+  openSlackReminder: () => void;
 }
 
 function DebtorsToolbar({
@@ -98,6 +100,7 @@ function DebtorsToolbar({
   totalDebtSelected,
   openBulkPreview,
   setConfirmBulkOpen,
+  openSlackReminder,
 }: DebtorsToolbarProps) {
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
@@ -185,6 +188,19 @@ function DebtorsToolbar({
         >
           <EyeIcon className="mr-1.5 h-4 w-4" aria-hidden="true" />
           {tAdmin("devtool.previewCount", { count: selectedCount })}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="h-8"
+          onClick={() => {
+            tap();
+            openSlackReminder();
+          }}
+          disabled={!selectedCount || isBusy}
+        >
+          {tAdmin("devtool.slack.button")}
         </Button>
         <Button
           type="button"
@@ -370,6 +386,7 @@ export function EmailDebtorsPanel({
   setRecipientSelections,
   openBulkPreview,
   setConfirmBulkOpen,
+  openSlackReminder,
   previewRow,
   setPreviewRow,
   previewEmail,
@@ -467,6 +484,7 @@ export function EmailDebtorsPanel({
           totalDebtSelected={totalDebtSelected}
           openBulkPreview={openBulkPreview}
           setConfirmBulkOpen={setConfirmBulkOpen}
+          openSlackReminder={openSlackReminder}
         />
       ) : null}
 

@@ -6,10 +6,11 @@ import type { CSSProperties } from 'react'
 import sharp from 'sharp'
 
 import { homeCard, type OgCardModel, type OgPerson, type OgRow } from '../_lib/og-card-model.js'
-import { loadOgCard, type OgKind } from '../_lib/og-data.js'
-import { parseOgLang } from '../_lib/og-format.js'
+import { loadOgCard, loadReminderPeople, type OgKind } from '../_lib/og-data.js'
+import { parseOgLang, type OgLang } from '../_lib/og-format.js'
 import { OG_ICONS } from '../_lib/og-icons.js'
 import { loadAttachment, loadAvatar } from '../_lib/og-photos.js'
+import { faceSize, FACE_TOP, reminderCard, reminderSheetSvg, TAB_LEAN, TAB_LENGTH, type ReminderCard, type ReminderTab } from '../_lib/og-reminder.js'
 import { CARD_HEIGHT, CARD_WIDTH, SHEET_OVERHANG, sheetSvg } from '../_lib/og-sheet.js'
 
 // The drawing lives in this file, not in _lib: Vercel leaves a .tsx module out of
@@ -21,6 +22,7 @@ const MUTED = '#506461'
 const RED = '#C2352B'
 const TEAL = '#00716F'
 const INITIAL_COLORS = ['#1F5E8C', '#8A4B14', '#6A3F92', '#00716F', '#97324B']
+const AMBER = '#A35200'
 const TONES = { owed: RED, settled: TEAL, neutral: INK }
 
 const THUMBNAIL = 48
@@ -73,6 +75,16 @@ interface Photos {
   people: Array<string | null>
 }
 
+function Tick({ size, style }: { size: number; style: CSSProperties }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" style={{ position: 'absolute', ...style }}>
+      <circle cx="12" cy="12" r="12" fill="#fff" />
+      <circle cx="12" cy="12" r="10" fill={TEAL} />
+      <path d="M7.3 12.4l3.2 3.2 6.2-6.6" stroke="#fff" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 function Avatar({ person, photo, logo, x, y, size, index }: {
   person: OgPerson
   photo: string | null
@@ -102,11 +114,7 @@ function Avatar({ person, photo, logo, x, y, size, index }: {
         </div>
       )}
       {person.paid && !person.more ? (
-        <svg width={size * 0.36} height={size * 0.36} viewBox="0 0 24 24" style={{ position: 'absolute', right: -2, bottom: -2 }}>
-          <circle cx="12" cy="12" r="12" fill="#fff" />
-          <circle cx="12" cy="12" r="10" fill={TEAL} />
-          <path d="M7.3 12.4l3.2 3.2 6.2-6.6" stroke="#fff" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <Tick size={size * 0.36} style={{ right: -2, bottom: -2 }} />
       ) : null}
     </div>
   )
@@ -253,6 +261,66 @@ export async function renderPair(a: string | undefined, b: string | undefined): 
   return sharp(Buffer.from(png)).jpeg({ quality: 88, chromaSubsampling: '4:4:4' }).toBuffer()
 }
 
+/** One tab of the reminder sheet: a face and a name, or a tick where it was torn off. */
+function Tab({ tab, waitingText, hasPhoto, base, length, index }: { tab: ReminderTab; waitingText: string; hasPhoto: boolean; base: number; length: number; index: number }) {
+  const { x, width, up, state } = tab
+  if (state === 'paid') return <Tick size={42} style={{ left: x + width / 2 - 21, top: base + (up ? -53 : 11) }} />
+  const face = faceSize(tab)
+  const waiting = state === 'waiting'
+  const label = width - 14
+  return (
+    <div
+      style={at({
+        left: x, top: up ? base - length : base, width, height: length, paddingTop: FACE_TOP, flexDirection: 'column', alignItems: 'center',
+        ...(waiting ? { transform: `rotate(${up ? TAB_LEAN : -TAB_LEAN}deg)`, transformOrigin: `${width - 3}px ${up ? length : 0}px` } : {}),
+      })}
+    >
+      {hasPhoto ? (
+        <div style={{ display: 'flex', width: face, height: face }} />
+      ) : (
+        <div style={{ display: 'flex', width: face, height: face, borderRadius: face / 2, background: tab.more ? MUTED : INITIAL_COLORS[index % INITIAL_COLORS.length], color: '#fff', fontSize: face * 0.44, fontWeight: 800, alignItems: 'center', justifyContent: 'center' }}>
+          {tab.more ? tab.name : [...tab.name][0]?.toUpperCase() ?? '?'}
+        </div>
+      )}
+      {tab.more ? null : (
+        <div style={{ display: 'block', lineClamp: 1, maxWidth: label, marginTop: waiting ? 2 : 8, textAlign: 'center', fontSize: fitSize(tab.name, label * 0.88, 38, 24), fontWeight: 700, lineHeight: 1.2 }}>{tab.name}</div>
+      )}
+      {waiting ? <div style={{ display: 'flex', fontSize: Math.min(25, width / 7.4), fontWeight: 700, lineHeight: 1.15, color: AMBER }}>{waitingText}</div> : null}
+    </div>
+  )
+}
+
+/** The picture in a Slack reminder. Shows names and faces only: a whole channel sees it. */
+export async function renderReminder(card: ReminderCard, lang: OgLang): Promise<Buffer> {
+  const { sheet, tabs, height } = card
+  const length = tabs.some((tab) => tab.up) ? TAB_LENGTH.two : TAB_LENGTH.one
+  const [{ fonts, logo }, photos] = await Promise.all([
+    (assets ??= readAssets()),
+    Promise.all(tabs.map((tab) => (tab.state === 'paid' ? null : loadAvatar(tab.avatarUrl, 168)))),
+  ])
+  const text: CSSProperties = { left: sheet.x, width: sheet.width, justifyContent: 'center', color: '#fff' }
+  const headline = fitSize(card.headline, sheet.width - 70, 92)
+  const png = await new ImageResponse(
+    <div style={{ display: 'flex', position: 'relative', width: CARD_WIDTH, height, background: PAPER, color: INK, fontFamily: 'Google Sans Flex', overflow: 'hidden' }}>
+      <div style={at({ left: 0, top: 0, width: CARD_WIDTH, height, transform: 'rotate(-1.2deg)' })}>
+        <img src={svgUri(reminderSheetSvg(card, photos))} width={CARD_WIDTH} height={height} style={{ position: 'absolute', left: 0, top: 0 }} />
+        {tabs.map((tab, i) => (
+          <Tab key={i} tab={tab} waitingText={lang === 'vi' ? 'chờ xác nhận' : 'to confirm'} hasPhoto={Boolean(photos[i])} base={tab.up ? sheet.y : sheet.y + sheet.height} length={length} index={i} />
+        ))}
+        <div style={at({ ...text, top: sheet.y + sheet.height / 2 - 28 - headline * 0.62, fontSize: headline, fontWeight: 800, letterSpacing: -headline * 0.03, lineHeight: 1.2 })}>{card.headline}</div>
+        <div style={at({ ...text, top: sheet.y + sheet.height / 2 + 28, fontSize: fitSize(card.sub, sheet.width - 90, 38), fontWeight: 700 })}>{card.sub}</div>
+      </div>
+      <div style={at({ left: 36, bottom: 22, alignItems: 'center' })}>
+        <img src={logo} width={34} height={34} />
+        <span style={{ fontSize: 25, fontWeight: 700, marginLeft: 9, color: MUTED }}>FairPay</span>
+      </div>
+      <div style={at({ right: 38, bottom: 24, fontSize: 25, fontWeight: 700, color: MUTED })}>{card.updated}</div>
+    </div>,
+    { width: CARD_WIDTH, height, fonts },
+  ).arrayBuffer()
+  return sharp(Buffer.from(png)).jpeg({ quality: 88, chromaSubsampling: '4:4:4' }).toBuffer()
+}
+
 type ReadParam = (name: string) => string | undefined
 type ReadId = (param: ReadParam) => string | undefined
 
@@ -285,7 +353,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
     return res.status(200).send(picture)
   }
-  if (!Object.keys(HANDLERS).includes(kind)) return res.status(404).send('Not found')
+  if (kind !== 'reminder' && !Object.keys(HANDLERS).includes(kind)) return res.status(404).send('Not found')
 
   const lang = parseOgLang(param('lang'))
   const target = {
@@ -293,12 +361,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     id: HANDLERS[kind as OgKind](param),
     viewerId: param('viewer_id') ?? param('user_id'),
   }
-  const image = await renderOgCard(await loadOgCard(target, lang)).catch((error) => {
+  const draw = async () => {
+    if (kind === 'reminder') {
+      const people = await loadReminderPeople(param('t'))
+      return people ? renderReminder(reminderCard(people, lang), lang) : renderOgCard(homeCard(lang))
+    }
+    return renderOgCard(await loadOgCard(target, lang))
+  }
+  const image = await draw().catch((error) => {
     console.error(`[og] ${kind} card failed:`, error)
     return renderOgCard(homeCard(lang))
   })
 
   res.setHeader('Content-Type', 'image/jpeg')
+  // Slack keeps a picture for 30 minutes when told not to store it, and longer when allowed to.
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0')
   res.setHeader('CDN-Cache-Control', 'no-store')
   res.setHeader('Vercel-CDN-Cache-Control', 'no-store')

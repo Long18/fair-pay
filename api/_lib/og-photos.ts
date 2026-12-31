@@ -51,7 +51,8 @@ async function orNull(label: string, work: () => Promise<string>): Promise<strin
 
 export function loadAvatar(url: string | null | undefined, size: number): Promise<string | null> {
   if (!url?.startsWith('https://')) return Promise.resolve(null)
-  return orNull('avatar', async () => toCardJpeg(await download(url), size, size))
+  // Chat apps keep the picture for a while, so one slow answer is worth a second try.
+  return orNull('avatar', async () => toCardJpeg(await download(url).catch(() => download(url)), size, size))
 }
 
 /** Attachments live in a private bucket, so the card gets its own short-lived link. */

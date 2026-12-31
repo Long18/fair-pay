@@ -68,7 +68,7 @@ export function categoryLook(category: string | null | undefined) {
 }
 
 /** Short names, made longer only for people who would otherwise share one. */
-function displayNames(fullNames: string[]): string[] {
+export function displayNames(fullNames: string[]): string[] {
   const clean = fullNames.map(sanitizeOgText)
   const forms = [
     shortName,

@@ -5,7 +5,7 @@ export const CARD_WIDTH = 1200
 export const CARD_HEIGHT = 630
 
 /** Paper colour, then the two colours the pattern lines fade between. */
-const INKS: Record<OgInk, [paper: string, lineA: string, lineB: string]> = {
+export const INKS: Record<OgInk, [paper: string, lineA: string, lineB: string]> = {
   orange: ['#B8430F', '#FFC27A', '#FF9A6E'],
   blue: ['#1F4FA3', '#8CC4FF', '#9BA8FF'],
   cyan: ['#0B6A8A', '#7FE0F0', '#8FC0FF'],
@@ -18,7 +18,7 @@ const INKS: Record<OgInk, [paper: string, lineA: string, lineB: string]> = {
   grey: ['#52636B', '#C9D6DA', '#C9D6DA'],
 }
 
-type Point = [x: number, y: number]
+export type Point = [x: number, y: number]
 
 export interface OgSheet {
   id: string
@@ -36,7 +36,7 @@ export interface OgSheet {
 }
 
 /** Always the same numbers for the same link, so its pattern and tear never change. */
-function randomFrom(seed: string): () => number {
+export function randomFrom(seed: string): () => number {
   let h = 2166136261
   for (const char of seed) h = Math.imul(h ^ char.charCodeAt(0), 16777619)
   return () => {
@@ -47,12 +47,12 @@ function randomFrom(seed: string): () => number {
   }
 }
 
-function linePath(points: Point[], close = false): string {
+export function linePath(points: Point[], close = false): string {
   return `M${points.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}${close ? 'Z' : ''}`
 }
 
 /** Woven ribbon: lines that share an envelope and cross where it narrows. */
-function ribbon(random: () => number, y: number, amplitude: number, count: number): string {
+export function ribbon(random: () => number, y: number, amplitude: number, count: number): string {
   const slow = 2 + Math.floor(random() * 3)
   const fast = slow + 2 + Math.floor(random() * 4)
   const phase = random() * 2 * Math.PI
@@ -73,7 +73,7 @@ function ribbon(random: () => number, y: number, amplitude: number, count: numbe
 }
 
 /** Rosette: one petal curve, turned a little at a time in both directions. */
-function rosette(random: () => number, cx: number, cy: number, radius: number, turns: number): string {
+export function rosette(random: () => number, cx: number, cy: number, radius: number, turns: number): string {
   const petals = 7 + Math.floor(random() * 6)
   const depth = 0.13 + random() * 0.1
   const half = Math.ceil(turns / 2)
