@@ -10,9 +10,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { CopyIcon, ExternalLinkIcon } from "@/components/ui/icons";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { getAdminLocale, useAdminTranslation } from "../../i18n";
@@ -20,15 +17,10 @@ import {
   buildSlackBuilderUrl,
   buildSlackMessage,
   createSlackReminder,
-  parseWorkspaceId,
-  readWorkspaces,
-  rememberWorkspace,
   reminderPicturePath,
   updateSlackReminder,
   type SlackReminder,
 } from "./slack-reminder";
-
-const NEW_WORKSPACE = "__new__";
 
 function ReminderPicture({ src, alt, errorText }: { src: string; alt: string; errorText: string }) {
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
@@ -55,10 +47,6 @@ function SlackReminderBody({ userIds, scope, onClose }: { userIds: string[]; sco
   const language = i18n.resolvedLanguage || i18n.language || "vi";
   const [reminder, setReminder] = useState<SlackReminder | null>(null);
   const [failed, setFailed] = useState(false);
-  const [workspaces, setWorkspaces] = useState(readWorkspaces);
-  const [workspaceId, setWorkspaceId] = useState(() => workspaces[0].id);
-  const [address, setAddress] = useState("");
-  const [name, setName] = useState("");
 
   // The list is frozen when the dialog opens, so it is asked for once.
   useEffect(() => {
@@ -76,11 +64,6 @@ function SlackReminderBody({ userIds, scope, onClose }: { userIds: string[]; sco
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const adding = workspaceId === NEW_WORKSPACE;
-  const newId = parseWorkspaceId(address.trim());
-  const target = adding
-    ? newId && { id: newId, name: name.trim() || newId }
-    : workspaces.find((item) => item.id === workspaceId);
   const token = reminder?.token;
   const message = token ? buildSlackMessage(token, language, tAdmin) : null;
 
@@ -149,39 +132,7 @@ function SlackReminderBody({ userIds, scope, onClose }: { userIds: string[]; sco
           </div>
         ) : null}
 
-        <div className="space-y-2">
-          <Label htmlFor="slack-workspace">{tAdmin("devtool.slack.workspace")}</Label>
-          <Select value={workspaceId} onValueChange={setWorkspaceId}>
-            <SelectTrigger id="slack-workspace" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {workspaces.map((item) => (
-                <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>
-              ))}
-              <SelectItem value={NEW_WORKSPACE}>{tAdmin("devtool.slack.addWorkspace")}</SelectItem>
-            </SelectContent>
-          </Select>
-          {adding ? (
-            <div className="grid gap-2 sm:grid-cols-2">
-              <Input
-                value={address}
-                onChange={(event) => setAddress(event.target.value)}
-                placeholder="https://app.slack.com/client/T…"
-                aria-label={tAdmin("devtool.slack.workspaceAddress")}
-                aria-invalid={address !== "" && !newId}
-              />
-              <Input
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                placeholder={tAdmin("devtool.slack.workspaceName")}
-                aria-label={tAdmin("devtool.slack.workspaceName")}
-              />
-              <p className="text-xs text-muted-foreground sm:col-span-2">{tAdmin("devtool.slack.workspaceHint")}</p>
-            </div>
-          ) : null}
-          <p className="text-xs text-muted-foreground">{tAdmin("devtool.slack.channelHint")}</p>
-        </div>
+        <p className="text-sm text-muted-foreground">{tAdmin("devtool.slack.channelHint")}</p>
       </div>
 
       <DialogFooter>
@@ -189,15 +140,14 @@ function SlackReminderBody({ userIds, scope, onClose }: { userIds: string[]; sco
           <CopyIcon className="mr-1.5 h-4 w-4" aria-hidden="true" />
           {tAdmin("devtool.slack.copy")}
         </Button>
-        {message && target ? (
+        {message ? (
           <Button asChild>
             <a
-              href={buildSlackBuilderUrl(target.id, message)}
+              href={buildSlackBuilderUrl(message)}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => {
                 markOpened();
-                setWorkspaces(rememberWorkspace(target));
                 onClose();
               }}
             >

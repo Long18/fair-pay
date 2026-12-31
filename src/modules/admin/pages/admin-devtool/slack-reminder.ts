@@ -2,11 +2,6 @@ import { supabaseClient } from "@/utility/supabaseClient";
 import { buildTrackedUrl } from "@/lib/utm";
 import type { AdminT } from "./types";
 
-export interface SlackWorkspace {
-  id: string;
-  name: string;
-}
-
 export interface SlackReminder {
   people: number;
   token?: string;
@@ -14,8 +9,6 @@ export interface SlackReminder {
   last?: { token: string; opened_at: string } | null;
 }
 
-const DEFAULT_WORKSPACES: SlackWorkspace[] = [{ id: "T09CFNUFL", name: "Amanotes" }];
-const STORAGE_KEY = "fairpay:slack-workspaces";
 const PUBLIC_ORIGIN = "https://long-pay.vercel.app";
 
 export async function createSlackReminder(userIds: string[], scope: string): Promise<SlackReminder> {
@@ -70,33 +63,10 @@ export function buildSlackMessage(token: string, language: string, tAdmin: Admin
   };
 }
 
-/** Block Kit Builder opens with the message already filled in; the channel is picked there. */
-export function buildSlackBuilderUrl(workspaceId: string, message: unknown): string {
-  return `https://app.slack.com/block-kit-builder/${workspaceId}#${encodeURIComponent(JSON.stringify(message))}`;
-}
-
-/** Takes a workspace id, or any Slack address that contains one. */
-export function parseWorkspaceId(input: string): string | null {
-  return input.match(/(?:^|\/)([TE][A-Z0-9]{7,14})(?=$|[/?#])/)?.[1] ?? null;
-}
-
-/** The workspace used last comes first. */
-export function readWorkspaces(): SlackWorkspace[] {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]") as SlackWorkspace[];
-    const valid = saved.filter((item) => typeof item?.name === "string" && parseWorkspaceId(String(item.id)) === item.id);
-    return [...valid, ...DEFAULT_WORKSPACES.filter((item) => !valid.some((other) => other.id === item.id))];
-  } catch {
-    return DEFAULT_WORKSPACES;
-  }
-}
-
-export function rememberWorkspace(workspace: SlackWorkspace): SlackWorkspace[] {
-  const next = [workspace, ...readWorkspaces().filter((item) => item.id !== workspace.id)];
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-  } catch {
-    // Without storage the choice only lasts until the dialog closes.
-  }
-  return next;
+/**
+ * Block Kit Builder opens with the message already filled in, as the person signed in to Slack
+ * in this browser. Without a workspace id Slack uses theirs; no app or admin approval is involved.
+ */
+export function buildSlackBuilderUrl(message: unknown): string {
+  return `https://app.slack.com/block-kit-builder/#${encodeURIComponent(JSON.stringify(message))}`;
 }
