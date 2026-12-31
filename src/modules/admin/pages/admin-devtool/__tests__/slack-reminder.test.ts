@@ -4,15 +4,16 @@ import { buildSlackBuilderUrl, buildSlackMessage } from "../slack-reminder";
 vi.mock("@/utility/supabaseClient", () => ({ supabaseClient: { rpc: vi.fn() } }));
 
 const token = "0123456789abcdef0123456789abcdef";
-const say = ((key: string) => (key.endsWith("messageBody") ? "a & b <c>" : key)) as Parameters<typeof buildSlackMessage>[2];
+const say = ((key: string) => key) as Parameters<typeof buildSlackMessage>[2];
 
 describe("buildSlackMessage", () => {
-  it("points Slack at a public picture and escapes the text", () => {
+  it("points Slack at a public picture and a button to Home", () => {
     const { blocks } = buildSlackMessage(token, "vi", say);
-    expect(blocks[2]).toMatchObject({ type: "image", image_url: `https://long-pay.vercel.app/api/og/reminder?t=${token}` });
-    const text = (blocks[1] as { text: { text: string } }).text.text;
-    expect(text).toContain("a &amp; b &lt;c&gt;");
-    expect(text).toMatch(/<https:\/\/long-pay\.vercel\.app\/dashboard\?utm_source=slack&amp;utm_medium=chat[^>|]*\|/);
+    expect(blocks.map((block) => block.type)).toEqual(["header", "section", "image", "actions", "context"]);
+    expect(blocks[2]).toMatchObject({ image_url: `https://long-pay.vercel.app/api/og/reminder?t=${token}` });
+    const button = (blocks[3] as { elements: { url: string; style: string }[] }).elements[0];
+    expect(button.style).toBe("primary");
+    expect(button.url).toMatch(/^https:\/\/long-pay\.vercel\.app\/\?utm_source=slack&utm_medium=chat&/);
   });
 
   it("survives the trip through the builder address", () => {

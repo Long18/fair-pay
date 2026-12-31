@@ -31,17 +31,17 @@ function publicOrigin(): string {
   return window.location.protocol === "https:" ? window.location.origin : PUBLIC_ORIGIN;
 }
 
-const escapeMrkdwn = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
 /**
  * Only the picture can change once the message is sent, so the words name nobody
- * and stay true after everyone has paid. The link is text because a Block Kit
- * button needs an app behind it.
+ * and stay true after everyone has paid. All text is plain, so nothing needs escaping.
+ * No app answers the button: the page still opens, but Slack may show a small warning beside it.
  */
 export function buildSlackMessage(token: string, language: string, tAdmin: AdminT) {
   const origin = publicOrigin();
-  const link = buildTrackedUrl({
-    baseUrl: `${origin}/dashboard`,
+  const plain = (key: string) => ({ type: "plain_text", text: tAdmin(`devtool.slack.${key}`) });
+  // Home is where a signed-in person sees whom they owe.
+  const url = buildTrackedUrl({
+    baseUrl: `${origin}/`,
     source: "slack",
     medium: "chat",
     campaign: "debt_reminder",
@@ -49,16 +49,11 @@ export function buildSlackMessage(token: string, language: string, tAdmin: Admin
   });
   return {
     blocks: [
-      { type: "header", text: { type: "plain_text", text: tAdmin("devtool.slack.messageTitle") } },
-      {
-        type: "section",
-        text: {
-          type: "mrkdwn",
-          text: `${escapeMrkdwn(tAdmin("devtool.slack.messageBody"))}\n<${escapeMrkdwn(link)}|${escapeMrkdwn(tAdmin("devtool.slack.messageLink"))}>`,
-        },
-      },
+      { type: "header", text: plain("messageTitle") },
+      { type: "section", text: plain("messageBody") },
       { type: "image", image_url: `${origin}${reminderPicturePath(token, language)}`, alt_text: tAdmin("devtool.slack.messageAlt") },
-      { type: "context", elements: [{ type: "mrkdwn", text: escapeMrkdwn(tAdmin("devtool.slack.messageNote")) }] },
+      { type: "actions", elements: [{ type: "button", action_id: "open_fairpay", style: "primary", text: plain("messageButton"), url }] },
+      { type: "context", elements: [plain("messageNote")] },
     ],
   };
 }
