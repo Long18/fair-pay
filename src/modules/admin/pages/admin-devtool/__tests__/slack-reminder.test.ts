@@ -1,20 +1,35 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildSlackBuilderUrl, buildSlackMessage, reminderMonth } from "../slack-reminder";
+import { buildSlackBuilderUrl, buildSlackMessage, readSlackText, rememberSlackText, reminderMonth, toSlackText } from "../slack-reminder";
 
 vi.mock("@/utility/supabaseClient", () => ({ supabaseClient: { rpc: vi.fn() } }));
 
 const token = "0123456789abcdef0123456789abcdef";
-const say = ((key: string, values?: object) => [key, ...Object.values(values ?? {})].join(" ")) as Parameters<typeof buildSlackMessage>[2];
+const say = ((key: string) => key) as Parameters<typeof buildSlackMessage>[2];
 
 describe("buildSlackMessage", () => {
   it("points Slack at a public picture and a button to Home", () => {
     const { blocks } = buildSlackMessage(token, "vi", say);
     expect(blocks.map((block) => block.type)).toEqual(["section", "image", "actions"]);
-    expect(blocks[0]).toMatchObject({ text: { type: "mrkdwn", text: expect.stringMatching(/^\*.*<!channel>\*\n.*tháng \d+$/) } });
+    expect(blocks[0]).toMatchObject({ text: { type: "mrkdwn", text: "*devtool.slack.messageText*" } });
+    expect(buildSlackMessage(token, "vi", say, "Chào").blocks[0]).toMatchObject({ text: { text: "*Chào*" } });
     expect(blocks[1]).toMatchObject({ image_url: `https://long-pay.vercel.app/api/og/reminder?t=${token}` });
     const button = (blocks[2] as { elements: { url: string; style: string }[] }).elements[0];
     expect(button.style).toBe("primary");
     expect(button.url).toMatch(/^https:\/\/long-pay\.vercel\.app\/\?utm_source=slack&utm_medium=chat&/);
+  });
+
+  it("turns typed words into Slack markup", () => {
+    expect(toSlackText("Team ơi @channel... :pepe:\nTổng kết {month} <!here> a&b", "vi")).toMatch(
+      /^\*Team ơi <!channel>\.\.\. :pepe:\*\nTổng kết tháng \d+ &lt;!here&gt; a&amp;b$/,
+    );
+    expect(toSlackText("*Đậm* thôi", "vi")).toBe("*Đậm* thôi");
+  });
+
+  it("remembers the wording until it is cleared", () => {
+    rememberSlackText("Trả tiền nào");
+    expect(readSlackText()).toBe("Trả tiền nào");
+    rememberSlackText(" ");
+    expect(readSlackText()).toBe("");
   });
 
   it("names the month in Vietnam, not in UTC", () => {

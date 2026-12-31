@@ -10,6 +10,7 @@ export interface SlackReminder {
   last?: { token: string; opened_at: string } | null;
 }
 
+const TEXT_KEY = "fairpay:slack-message";
 const PUBLIC_ORIGIN = "https://long-pay.vercel.app";
 
 export async function createSlackReminder(userIds: string[], scope: string): Promise<SlackReminder> {
@@ -40,16 +41,45 @@ export function reminderMonth(language: string, now = new Date()): string {
   return locale === "vi-VN" ? month.toLowerCase() : month;
 }
 
+/** The admin's own wording, or "" while they use the original. */
+export function readSlackText(): string {
+  try {
+    return localStorage.getItem(TEXT_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function rememberSlackText(text: string): void {
+  try {
+    if (text.trim()) localStorage.setItem(TEXT_KEY, text);
+    else localStorage.removeItem(TEXT_KEY);
+  } catch {
+    // Without storage the wording only lasts until the dialog closes.
+  }
+}
+
+/** Slack's markup for what was typed: first line bold, a real @channel, the month filled in. */
+export function toSlackText(text: string, language: string): string {
+  const [title, ...rest] = text
+    .trim()
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/@(channel|here)\b/g, "<!$1>")
+    .replaceAll("{month}", reminderMonth(language))
+    .split("\n");
+  return [title.includes("*") ? title : `*${title.trim()}*`, ...rest].join("\n");
+}
+
 /**
- * Only the picture can change once the message is sent, so the words name nobody
- * and stay true after everyone has paid. The title is a section, not a header:
+ * Only the picture can change once the message is sent, so the original words name
+ * nobody and stay true after everyone has paid. The title is a section, not a header:
  * a header is plain text, where @channel would notify nobody.
  * No app answers the button: the page still opens, but Slack may show a small warning beside it.
  */
-export function buildSlackMessage(token: string, language: string, tAdmin: AdminT) {
+export function buildSlackMessage(token: string, language: string, tAdmin: AdminT, text = "") {
   const origin = publicOrigin();
-  const title = tAdmin("devtool.slack.messageTitle", { channel: "<!channel>" });
-  const month = tAdmin("devtool.slack.messageMonth", { month: reminderMonth(language) });
   // Home is where a signed-in person sees whom they owe.
   const url = buildTrackedUrl({
     baseUrl: `${origin}/`,
@@ -60,7 +90,7 @@ export function buildSlackMessage(token: string, language: string, tAdmin: Admin
   });
   return {
     blocks: [
-      { type: "section", text: { type: "mrkdwn", text: `*${title}*\n${month}` } },
+      { type: "section", text: { type: "mrkdwn", text: toSlackText(text.trim() || tAdmin("devtool.slack.messageText"), language) } },
       { type: "image", image_url: `${origin}${reminderPicturePath(token, language)}`, alt_text: tAdmin("devtool.slack.messageAlt") },
       {
         type: "actions",
