@@ -356,17 +356,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (kind !== 'reminder' && !Object.keys(HANDLERS).includes(kind)) return res.status(404).send('Not found')
 
   const lang = parseOgLang(param('lang'))
-  const target = {
-    kind: kind as OgKind,
-    id: HANDLERS[kind as OgKind](param),
-    viewerId: param('viewer_id') ?? param('user_id'),
-  }
   const draw = async () => {
     if (kind === 'reminder') {
       const people = await loadReminderPeople(param('t'))
       return people ? renderReminder(reminderCard(people, lang), lang) : renderOgCard(homeCard(lang))
     }
-    return renderOgCard(await loadOgCard(target, lang))
+    const id = HANDLERS[kind as OgKind](param)
+    return renderOgCard(await loadOgCard({ kind: kind as OgKind, id, viewerId: param('viewer_id') ?? param('user_id') }, lang))
   }
   const image = await draw().catch((error) => {
     console.error(`[og] ${kind} card failed:`, error)

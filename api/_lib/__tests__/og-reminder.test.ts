@@ -2,8 +2,11 @@
 import sharp from 'sharp'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { renderReminder } from '../../og/[action]'
+import handler, { renderReminder } from '../../og/[action]'
 import { reminderCard, reminderSheetSvg, type ReminderPerson } from '../og-reminder'
+
+const rpc = vi.hoisted(() => vi.fn())
+vi.mock('@supabase/supabase-js', () => ({ createClient: () => ({ rpc }) }))
 
 const person = (name: string, state: ReminderPerson['state'] = 'owes'): ReminderPerson => ({ name, state, avatar_url: null })
 const crowd = (count: number, state: ReminderPerson['state'] = 'owes') => Array.from({ length: count }, (_, i) => person(`Bạn ${i}`, state))
@@ -55,5 +58,38 @@ describe('renderReminder', () => {
     const face = await sharp(await sharp(image).extract({ left: 590, top: 400, width: 20, height: 20 }).toBuffer()).stats()
     expect(face.channels[0].mean).toBeGreaterThan(220)
     expect(face.channels[1].mean).toBeLessThan(40)
+  }, 20_000)
+})
+
+describe('GET /api/og/reminder', () => {
+  const token = '0123456789abcdef0123456789abcdef'
+  const get = async (query: Record<string, string>) => {
+    const headers: Record<string, string> = {}
+    let status = 0
+    let body = Buffer.alloc(0)
+    const res = {
+      setHeader: (name: string, value: string) => (headers[name] = value),
+      status: (code: number) => ((status = code), res),
+      send: (value: Buffer) => ((body = value), res),
+    }
+    await handler({ method: 'GET', query: { action: 'reminder', ...query } } as never, res as never)
+    return { status, headers, size: await sharp(body).metadata(), body }
+  }
+
+  it('draws the people of a live reminder and is never stored', async () => {
+    vi.stubEnv('VITE_SUPABASE_URL', 'http://x.test')
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'x')
+    rpc.mockResolvedValue({ data: crowd(9), error: null })
+    const { status, headers, size } = await get({ t: token })
+    expect(rpc).toHaveBeenCalledWith('get_slack_reminder_people', { p_token: token })
+    expect([status, size.width, size.height]).toEqual([200, 1200, 900])
+    expect(headers['Cache-Control']).toContain('no-store')
+  }, 20_000)
+
+  it('falls back to the FairPay card when closed, broken or without a token', async () => {
+    rpc.mockResolvedValueOnce({ data: null, error: null }).mockResolvedValueOnce({ data: null, error: new Error('down') })
+    const cards = [await get({ t: token }), await get({ t: token }), await get({})]
+    expect(cards.map((card) => [card.status, card.size.height])).toEqual([[200, 630], [200, 630], [200, 630]])
+    expect(cards[1].body.equals(cards[0].body)).toBe(true)
   }, 20_000)
 })
