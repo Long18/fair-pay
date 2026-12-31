@@ -1,5 +1,6 @@
 import { supabaseClient } from "@/utility/supabaseClient";
 import { buildTrackedUrl } from "@/lib/utm";
+import { getAdminLocale } from "../../i18n";
 import type { AdminT } from "./types";
 
 export interface SlackReminder {
@@ -31,14 +32,24 @@ function publicOrigin(): string {
   return window.location.protocol === "https:" ? window.location.origin : PUBLIC_ORIGIN;
 }
 
+/** The month the reminder goes out, in Vietnam: "tháng 12" or "December". */
+export function reminderMonth(language: string, now = new Date()): string {
+  const locale = getAdminLocale(language);
+  const month = new Intl.DateTimeFormat(locale, { month: "long", timeZone: "Asia/Ho_Chi_Minh" }).format(now);
+  // Browsers differ on "Tháng 12" and "tháng 12"; it sits mid-sentence here.
+  return locale === "vi-VN" ? month.toLowerCase() : month;
+}
+
 /**
  * Only the picture can change once the message is sent, so the words name nobody
- * and stay true after everyone has paid. All text is plain, so nothing needs escaping.
+ * and stay true after everyone has paid. The title is a section, not a header:
+ * a header is plain text, where @channel would notify nobody.
  * No app answers the button: the page still opens, but Slack may show a small warning beside it.
  */
 export function buildSlackMessage(token: string, language: string, tAdmin: AdminT) {
   const origin = publicOrigin();
-  const plain = (key: string) => ({ type: "plain_text", text: tAdmin(`devtool.slack.${key}`) });
+  const title = tAdmin("devtool.slack.messageTitle", { channel: "<!channel>" });
+  const month = tAdmin("devtool.slack.messageMonth", { month: reminderMonth(language) });
   // Home is where a signed-in person sees whom they owe.
   const url = buildTrackedUrl({
     baseUrl: `${origin}/`,
@@ -49,11 +60,12 @@ export function buildSlackMessage(token: string, language: string, tAdmin: Admin
   });
   return {
     blocks: [
-      { type: "header", text: plain("messageTitle") },
-      { type: "section", text: plain("messageBody") },
+      { type: "section", text: { type: "mrkdwn", text: `*${title}*\n${month}` } },
       { type: "image", image_url: `${origin}${reminderPicturePath(token, language)}`, alt_text: tAdmin("devtool.slack.messageAlt") },
-      { type: "actions", elements: [{ type: "button", action_id: "open_fairpay", style: "primary", text: plain("messageButton"), url }] },
-      { type: "context", elements: [plain("messageNote")] },
+      {
+        type: "actions",
+        elements: [{ type: "button", action_id: "open_fairpay", style: "primary", text: { type: "plain_text", text: tAdmin("devtool.slack.messageButton") }, url }],
+      },
     ],
   };
 }

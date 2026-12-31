@@ -17,6 +17,7 @@ import {
   buildSlackBuilderUrl,
   buildSlackMessage,
   createSlackReminder,
+  reminderMonth,
   reminderPicturePath,
   updateSlackReminder,
   type SlackReminder,
@@ -104,8 +105,8 @@ function SlackReminderBody({ userIds, scope, onClose }: { userIds: string[]; sco
     <>
       <div className="space-y-4">
         <div className="space-y-2 rounded-lg border p-3">
-          <p className="font-semibold">{tAdmin("devtool.slack.messageTitle")}</p>
-          <p className="text-sm">{tAdmin("devtool.slack.messageBody")}</p>
+          <p className="font-semibold">{tAdmin("devtool.slack.messageTitle", { channel: "@channel" })}</p>
+          <p className="text-sm">{tAdmin("devtool.slack.messageMonth", { month: reminderMonth(language) })}</p>
           {token ? (
             <ReminderPicture
               src={reminderPicturePath(token, language)}
@@ -116,7 +117,6 @@ function SlackReminderBody({ userIds, scope, onClose }: { userIds: string[]; sco
             <Skeleton className="h-56 w-full rounded-md" />
           )}
           <span className={cn(buttonVariants({ size: "sm" }), "pointer-events-none")}>{tAdmin("devtool.slack.messageButton")}</span>
-          <p className="text-xs text-muted-foreground">{tAdmin("devtool.slack.messageNote")}</p>
         </div>
 
         {reminder?.last ? (
@@ -132,7 +132,7 @@ function SlackReminderBody({ userIds, scope, onClose }: { userIds: string[]; sco
           </div>
         ) : null}
 
-        <p className="text-sm text-muted-foreground">{tAdmin("devtool.slack.channelHint")}</p>
+        <p className="text-sm text-muted-foreground">{tAdmin("devtool.slack.channelHint")} {tAdmin("devtool.slack.messageNote")}</p>
       </div>
 
       <DialogFooter>
