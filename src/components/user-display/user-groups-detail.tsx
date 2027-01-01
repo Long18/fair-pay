@@ -51,7 +51,7 @@ export function UserGroupsDetail({
             to={`/groups/show/${group.id}`}
             className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-muted transition-colors"
           >
-            <Avatar className="h-7 w-7 shrink-0">
+            <Avatar owner={group.name} className="h-7 w-7 shrink-0">
               {group.avatar_url ? (
                 <AvatarImage src={group.avatar_url} alt={group.name} />
               ) : null}

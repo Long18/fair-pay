@@ -60,7 +60,7 @@ export const PublicLeaderboard = ({ users, title, type }: PublicLeaderboardProps
                 <div className="flex items-center justify-center w-8 text-lg font-bold text-muted-foreground">
                   {getBadgeEmoji(user.badge) || `#${user.rank}`}
                 </div>
-                <Avatar className="h-10 w-10">
+                <Avatar owner={user.name} className="h-10 w-10">
                   <AvatarFallback className="bg-avatar-fallback text-avatar-fallback-foreground">
                     {getInitials(user.name)}
                   </AvatarFallback>

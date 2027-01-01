@@ -14,7 +14,7 @@ export function UserAvatar() {
   const { full_name, avatar_url } = user;
 
   return (
-    <Avatar className={cn("h-10", "w-10")}>
+    <Avatar owner={full_name} className={cn("h-10", "w-10")}>
       {avatar_url && <AvatarImage src={avatar_url} alt={full_name} />}
       <AvatarFallback>{getInitials(full_name)}</AvatarFallback>
     </Avatar>

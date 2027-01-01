@@ -1,3 +1,4 @@
+import { BrandScene } from "@/components/brand/brand-scene";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
 import { useHaptics } from "@/hooks/use-haptics";
@@ -162,9 +163,7 @@ export const NotificationPanel = () => {
     </div>
   ) : displayNotifications.length === 0 ? (
     <div className="flex flex-col items-center justify-center py-14 px-4">
-      <div className="flex items-center justify-center h-14 w-14 rounded-full bg-muted/50 mb-4">
-        <BellIcon className="h-7 w-7 text-muted-foreground" />
-      </div>
+      <BrandScene name="sleep" className="mb-3" />
       <p className="text-sm font-medium text-foreground mb-1">
         {t("notifications.noNotifications", "No notifications yet")}
       </p>

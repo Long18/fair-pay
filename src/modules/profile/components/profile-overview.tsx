@@ -76,7 +76,7 @@ function ConnectionRow({
           onClick();
         }}
       >
-        <Avatar className="h-10 w-10 shrink-0">
+        <Avatar owner={name} className="h-10 w-10 shrink-0">
           <AvatarImage src={avatarUrl || undefined} />
           <AvatarFallback className="text-xs">{getInitials(name)}</AvatarFallback>
         </Avatar>
@@ -190,7 +190,7 @@ export function ProfileOverview({
                           go({ to: `/groups/show/${group.id}` });
                         }}
                       >
-                        <Avatar className="h-10 w-10 shrink-0 rounded-lg">
+                        <Avatar owner={group.name} className="h-10 w-10 shrink-0 rounded-lg">
                           <AvatarImage src={group.avatar_url || undefined} className="rounded-lg" />
                           <AvatarFallback className="rounded-lg bg-primary/10 text-xs font-semibold text-primary">
                             {getInitials(group.name)}
@@ -308,7 +308,7 @@ export function ProfileOverview({
                         })}
                       >
                       <div className="flex min-w-0 items-center gap-3">
-                        <Avatar className="h-9 w-9 shrink-0 rounded-lg">
+                        <Avatar owner={group.name} className="h-9 w-9 shrink-0 rounded-lg">
                           <AvatarImage src={group.avatar_url || undefined} className="rounded-lg" />
                           <AvatarFallback className="rounded-lg bg-primary/10 text-xs font-semibold text-primary">
                             {getInitials(group.name)}

@@ -8,7 +8,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { EmptyState } from '@/components/refine-ui/empty-state';
 import {
-  RepeatIcon,
   InfoIcon,
   PlusIcon,
   CalendarIcon,
@@ -202,7 +201,7 @@ export function RecurringExpenseList({ groupId, friendshipId }: RecurringExpense
   // Embedded list body (group/friend) — keep Alert + default tabs behavior
   const content = recurring.length === 0 ? (
     <EmptyState
-      icon={<RepeatIcon />}
+      scene="repeat"
       title={t('recurring.noRecurring')}
       description={t('recurring.noRecurringDescription')}
     />
@@ -339,7 +338,7 @@ export function RecurringExpenseList({ groupId, friendshipId }: RecurringExpense
 
           {recurring.length === 0 ? (
             <EmptyState
-              icon={<RepeatIcon />}
+              scene="repeat"
               title={t('recurring.noRecurring')}
               description={t('recurring.noRecurringDescription')}
             />

@@ -32,7 +32,7 @@ function FabIcon({ src, alt = "" }: { src: string; alt?: string }) {
       src={src}
       alt={alt}
       aria-hidden={alt === ""}
-      className="h-[22px] w-[22px] object-contain"
+      className="size-7 object-contain"
     />
   );
 }
@@ -71,7 +71,7 @@ export function FloatingActionButton({ disabled = false }: FloatingActionButtonP
     },
     {
       key: "settleUp",
-      icon: <FabIcon src="/assets/fab/fab-settle-up.png" />,
+      icon: <FabIcon src="/assets/fab/fab-settle-up.webp" />,
       label: t("dashboard.settleUp"),
       onClick: () => {
         tap();
@@ -82,7 +82,7 @@ export function FloatingActionButton({ disabled = false }: FloatingActionButtonP
     },
     {
       key: "createGroup",
-      icon: <FabIcon src="/assets/fab/fab-create-group.png" />,
+      icon: <FabIcon src="/assets/fab/fab-create-group.webp" />,
       label: t("dashboard.createGroup"),
       onClick: () => {
         tap();
@@ -151,7 +151,7 @@ export function FloatingActionButton({ disabled = false }: FloatingActionButtonP
           )}
         >
           <img
-            src={isOpen ? "/assets/fab/fab-close.png" : "/assets/fab/fab-quick-actions.png"}
+            src={isOpen ? "/assets/fab/fab-close.png" : "/assets/fab/fab-quick-actions.webp"}
             alt=""
             aria-hidden="true"
             className="h-8 w-8 object-contain"

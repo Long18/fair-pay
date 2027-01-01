@@ -55,7 +55,7 @@ export function UserAvatar({ user, size = "md", className }: UserAvatarProps) {
   const altName = user.full_name ?? "User";
 
   return (
-    <Avatar className={cn(sizeClass[size], "shrink-0", className)}>
+    <Avatar owner={user.full_name} className={cn(sizeClass[size], "shrink-0", className)}>
       {user.avatar_url ? (
         <AvatarImage
           src={user.avatar_url}

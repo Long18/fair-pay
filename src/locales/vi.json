@@ -604,6 +604,14 @@
       "roleMember": "Thành viên",
       "removeMember": "Bỏ {{name}}",
       "save": "Lưu nhóm"
+    },
+    "empty": {
+      "noMatch": "Không tìm thấy nhóm nào",
+      "noMatchHint": "Thử đổi từ khóa hoặc bộ lọc.",
+      "title": "Tạo nhóm đầu tiên",
+      "body": "Nhóm giúp bạn chia tiền với bạn bè, bạn cùng phòng hoặc hội đi chơi. Tạo nhóm rồi thêm thành viên là xong.",
+      "cta": "Tạo nhóm đầu tiên",
+      "tip": "Thêm bạn bè trước thì tạo nhóm nhanh hơn."
     }
   },
   "connections": {
@@ -1146,7 +1154,8 @@
       "sublabel": "Quét QR bằng ứng dụng ngân hàng",
       "title": "Trả qua VietQR",
       "transferContent": "Nội dung chuyển khoản"
-    }
+    },
+    "notFound": "Không tìm thấy khoản thanh toán này."
   },
   "friends": {
     "title": "Bạn bè",
@@ -3109,5 +3118,12 @@
     "budgets": "Ngân sách theo danh mục",
     "budgetsHint": "Đặt mức cho từng tháng",
     "templates": "Danh mục và mẫu khoản chi"
+  },
+  "pages": {
+    "error": {
+      "title": "Không tìm thấy trang này",
+      "description": "Trang bạn tìm không tồn tại hoặc đã được dời đi.",
+      "backHome": "Về trang chủ"
+    }
   }
 }

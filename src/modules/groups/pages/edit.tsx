@@ -1,3 +1,4 @@
+import { BrandScene } from "@/components/brand/brand-scene";
 import { useOne, useList, useGo, useGetIdentity } from "@refinedev/core";
 import { useInstantUpdate } from "@/hooks/use-instant-mutation";
 import { useState, useMemo } from "react";
@@ -150,6 +151,7 @@ export const GroupEdit = () => {
       <PageContainer padding="none" variant="narrow">
         <PageContent>
           <div className="text-center py-16 space-y-3">
+            <BrandScene name="lost" className="mx-auto" />
             <p className="text-lg font-medium text-muted-foreground">{t("groups.form.notFound")}</p>
             <Button variant="outline" onClick={() => { tap(); go({ to: "/groups" }); }}>
               {t("groups.form.back")}

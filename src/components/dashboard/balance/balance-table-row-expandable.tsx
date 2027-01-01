@@ -1,4 +1,7 @@
-import { useGo } from "@refinedev/core";
+import { useGetIdentity, useGo } from "@refinedev/core";
+import { StateGlyph } from "@/components/brand/state-glyph";
+import { pairSeed } from "@/components/brand/tear";
+import { tornLabelClip } from "@/components/brand/tear-edge";
 import { useTranslation } from "react-i18next";
 import { format } from "date-fns";
 import { enUS, vi } from "date-fns/locale";
@@ -72,6 +75,7 @@ export function BalanceTableRowExpandable({
   onToggleExpand,
 }: BalanceTableRowExpandableProps) {
   const { t, i18n } = useTranslation();
+  const { data: identity } = useGetIdentity<{ id: string }>();
   const go = useGo();
   const { tap } = useHaptics();
   const { expenses, isLoading } = useContributingExpenses(
@@ -203,7 +207,11 @@ export function BalanceTableRowExpandable({
           {isFullySettled ? (
             <PaymentStateBadge state="paid" size="md" />
           ) : (
-            <Badge variant={balance.i_owe_them ? "default" : "secondary"}>
+            <Badge
+              variant="secondary"
+              className={cn("rounded-[3px] px-3", balance.i_owe_them ? "bg-[#f6dcd8] text-[#8f211a] dark:bg-[#4a1f1b] dark:text-[#ffc9c2]" : "bg-[#cfe9e3] text-[#004f4d] dark:bg-[#0e403b] dark:text-[#a9f0e0]")}
+              style={{ clipPath: tornLabelClip(pairSeed(identity?.id, balance.counterparty_id ?? ""), balance.i_owe_them ? "right" : "left") }}
+            >
               {balance.i_owe_them ? t("dashboard.youOwe") : t("dashboard.userOwesYou")}
             </Badge>
           )}
@@ -400,6 +408,7 @@ export function BalanceTableRowExpandableMobile({
               ) : (
                 <>
                   <WaitingTag personId={balance.counterparty_id} suffix />
+                  <StateGlyph state="unpaid" className={cn("mr-1 inline size-3 -translate-y-px", balance.i_owe_them ? "text-semantic-negative" : "text-semantic-positive")} />
                   <span className="text-foreground/80">
                     {balance.i_owe_them ? t("dashboard.youOwe") : t("dashboard.userOwesYou")}
                   </span>

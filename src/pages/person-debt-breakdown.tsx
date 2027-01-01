@@ -1,3 +1,4 @@
+import { BrandScene } from "@/components/brand/brand-scene";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router";
 import { useGetIdentity, useOne } from "@refinedev/core";
@@ -21,7 +22,6 @@ import {
 } from "@/components/ui/empty";
 import {
   CheckCircle2Icon,
-  ScaleIcon,
   Trash2Icon,
 } from "@/components/ui/icons";
 import { PageContainer } from "@/components/ui/page-container";
@@ -433,8 +433,8 @@ export const PersonDebtBreakdown = () => {
           <CardContent className="p-8">
             <Empty>
               <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <ScaleIcon className="h-8 w-8" />
+                <EmptyMedia>
+                  <BrandScene name="lost" />
                 </EmptyMedia>
                 <EmptyTitle>
                   {loadFailed
@@ -502,9 +502,9 @@ export const PersonDebtBreakdown = () => {
             <div className="py-16">
               <Empty>
                 <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <ScaleIcon className="h-8 w-8" />
-                  </EmptyMedia>
+                  <EmptyMedia>
+                  <BrandScene name="paid" />
+                </EmptyMedia>
                   <EmptyTitle>
                     {activeTab === "settled"
                       ? t("debts.noSettledExpenses", "No settled expenses")

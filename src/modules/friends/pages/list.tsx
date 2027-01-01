@@ -1,3 +1,4 @@
+import { BrandScene } from "@/components/brand/brand-scene";
 import { useList, useGetIdentity, useGo } from "@refinedev/core";
 import { useSearchParams } from "react-router";
 import { useInstantDelete } from "@/hooks/use-instant-mutation";
@@ -299,6 +300,7 @@ export const FriendListContent = ({ variant = "default" }: FriendListContentProp
       <CardContent className={compact ? "pt-0" : undefined}>
         {acceptedFriends.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground">
+            <BrandScene name="friends" className="mx-auto mb-3" />
             <p>{t('friends.noFriends', 'No friends yet. Add someone to start splitting expenses!')}</p>
           </div>
         ) : (

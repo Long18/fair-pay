@@ -19,7 +19,7 @@ export const NotificationToast = ({ notification }: NotificationToastProps) => {
     <div className="flex items-start gap-3 w-full">
       {/* Avatar with type badge */}
       <div className="relative flex-shrink-0">
-        <Avatar className="h-10 w-10">
+        <Avatar owner={actorName} className="h-10 w-10">
           {notification.actor_avatar ? (
             <AvatarImage
               src={notification.actor_avatar}

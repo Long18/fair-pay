@@ -605,6 +605,14 @@
       "roleMember": "Member",
       "removeMember": "Remove {{name}}",
       "save": "Save group"
+    },
+    "empty": {
+      "noMatch": "No groups found",
+      "noMatchHint": "Try adjusting your search or filter criteria",
+      "title": "Create Your First Group",
+      "body": "Groups help you split expenses with friends, roommates, or travel companions. Start by creating a group and adding members.",
+      "cta": "Create Your First Group",
+      "tip": "Tip: add friends first to create groups faster"
     }
   },
   "connections": {
@@ -1147,7 +1155,8 @@
       "sublabel": "Scan QR with banking app",
       "title": "Pay via VietQR",
       "transferContent": "Transfer content"
-    }
+    },
+    "notFound": "Payment not found"
   },
   "friends": {
     "title": "Friends",
@@ -3113,5 +3122,12 @@
     "budgets": "Budgets by category",
     "budgetsHint": "Set a limit for each month",
     "templates": "Categories and expense templates"
+  },
+  "pages": {
+    "error": {
+      "title": "Page not found.",
+      "description": "The page you're looking for does not exist.",
+      "backHome": "Back to homepage"
+    }
   }
 }

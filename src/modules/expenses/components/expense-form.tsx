@@ -686,7 +686,7 @@ export const ExpenseForm = ({
                   <div className="flex items-center justify-center gap-3">
                     {/* Borrower */}
                     <div className="flex flex-col items-center gap-1">
-                      <Avatar className="h-10 w-10 border-2 border-amber-300">
+                      <Avatar owner={members.find(m => m.id !== paidByUserId)?.full_name} className="h-10 w-10 border-2 border-amber-300">
                         <AvatarImage
                           src={members.find(m => m.id !== paidByUserId)?.avatar_url || undefined}
                           alt={members.find(m => m.id !== paidByUserId)?.full_name}
@@ -717,7 +717,7 @@ export const ExpenseForm = ({
 
                     {/* Lender */}
                     <div className="flex flex-col items-center gap-1">
-                      <Avatar className={cn("h-10 w-10 border-2", owedStatusColors.border)}>
+                      <Avatar owner={members.find(m => m.id === paidByUserId)?.full_name} className={cn("h-10 w-10 border-2", owedStatusColors.border)}>
                         <AvatarImage
                           src={members.find(m => m.id === paidByUserId)?.avatar_url || undefined}
                           alt={members.find(m => m.id === paidByUserId)?.full_name}

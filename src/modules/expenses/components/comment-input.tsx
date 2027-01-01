@@ -338,7 +338,7 @@ export const CommentInput = memo(({
                             className="w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded-md hover:bg-muted transition-colors cursor-pointer"
                             onClick={() => insertMention(p.id, p.full_name)}
                           >
-                            <Avatar className="h-5 w-5">
+                            <Avatar owner={p.full_name} className="h-5 w-5">
                               <AvatarImage src={p.avatar_url || undefined} />
                               <AvatarFallback className="text-[10px]">
                                 {p.full_name?.[0]?.toUpperCase() || "?"}
@@ -364,7 +364,7 @@ export const CommentInput = memo(({
                             className="w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded-md hover:bg-muted transition-colors cursor-pointer"
                             onClick={() => insertMention(f.id, f.full_name)}
                           >
-                            <Avatar className="h-5 w-5">
+                            <Avatar owner={f.full_name} className="h-5 w-5">
                               <AvatarImage src={f.avatar_url || undefined} />
                               <AvatarFallback className="text-[10px]">
                                 {f.full_name?.[0]?.toUpperCase() || "?"}

@@ -1,3 +1,4 @@
+import { BrandScene } from "@/components/brand/brand-scene";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useHaptics } from "@/hooks/use-haptics";
 import { useGo } from "@refinedev/core";
@@ -177,7 +178,7 @@ export const SearchModal = ({ open, onOpenChange }: SearchModalProps) => {
 
               {/* Empty State */}
               <div className="text-center py-12">
-                <SearchIcon className="h-12 w-12 text-foreground/60 mx-auto mb-3" />
+                <BrandScene name="search" className="mx-auto mb-3" />
                 <p className="text-sm text-foreground/60">
                   Start typing to search expenses, groups, and friends
                 </p>
@@ -189,7 +190,7 @@ export const SearchModal = ({ open, onOpenChange }: SearchModalProps) => {
             </div>
           ) : totalResults === 0 ? (
             <div className="p-8 text-center">
-              <SearchIcon className="h-12 w-12 text-foreground/60 mx-auto mb-3" />
+              <BrandScene name="search" className="mx-auto mb-3" />
               <p className="text-sm font-medium mb-1">No results found</p>
               <p className="text-xs text-foreground/60">
                 Try adjusting your search or filters

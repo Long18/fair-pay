@@ -10,7 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { EyeIcon, SendIcon } from "@/components/ui/icons";
+import { SendIcon } from "@/components/ui/icons";
 import { AdminEmptyState } from "../../components/AdminEmptyState";
 import { formatCurrency, formatRecipientEmails } from "./helpers";
 import { EmailPreviewFrame, EmailPreviewViewportToggle } from "./email-preview-ui";
@@ -166,7 +166,7 @@ export function EmailBulkPreviewPanel({
   if (!selectedRows.length) {
     return (
       <AdminEmptyState
-        icon={<EyeIcon className="h-5 w-5" />}
+        scene="mail"
         title={tAdmin("layout.devtoolTools.email.previewEmptyTitle")}
         description={tAdmin("layout.devtoolTools.email.previewEmptyBody")}
         action={{

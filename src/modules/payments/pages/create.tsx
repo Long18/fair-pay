@@ -1,3 +1,4 @@
+import { BrandScene } from "@/components/brand/brand-scene";
 import { useEffect } from "react";
 import { useGetIdentity, useGo } from "@refinedev/core";
 import { Navigate, useParams, useSearchParams } from "react-router";
@@ -7,7 +8,7 @@ import { WaitingTag } from "@/components/debts/claims/waiting-tag";
 import { ResponsiveDialog } from "@/components/refine-ui/responsive-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { CheckCircle2Icon, Loader2Icon } from "@/components/ui/icons";
+import { Loader2Icon } from "@/components/ui/icons";
 import { getInitials } from "@/components/user-display";
 import { useAggregatedDebts, type AggregatedDebt } from "@/hooks/balance/use-aggregated-debts";
 import { journeyTracking } from "@/lib/journey-tracking";
@@ -62,7 +63,7 @@ export const PaymentCreate = () => {
           </div>
         ) : creditors.length === 0 ? (
           <div className="flex flex-col items-center gap-3 py-10 text-center">
-            <CheckCircle2Icon size={32} className="text-semantic-positive" />
+            <BrandScene name="paid" />
             <p className="text-sm text-muted-foreground">
               {t("balances.youDontOweAnyone", "You don't owe anyone")}
             </p>
@@ -76,7 +77,7 @@ export const PaymentCreate = () => {
                   className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left"
                   onClick={() => reportPaid(debt)}
                 >
-                  <Avatar className="size-9 shrink-0">
+                  <Avatar owner={debt.counterparty_name} className="size-9 shrink-0">
                     <AvatarImage src={debt.counterparty_avatar_url} alt="" />
                     <AvatarFallback className="text-xs">{getInitials(debt.counterparty_name)}</AvatarFallback>
                   </Avatar>

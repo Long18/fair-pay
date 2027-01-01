@@ -1,3 +1,4 @@
+import { BrandScene } from "@/components/brand/brand-scene";
 import { useOne, useGo, useGetIdentity } from "@refinedev/core";
 import { useParams } from "react-router";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -56,7 +57,8 @@ export const PaymentShow = () => {
         <PageContent>
           <Card>
             <CardContent className="pt-6">
-              <p className="text-center text-muted-foreground">Payment not found</p>
+              <BrandScene name="lost" className="mx-auto mb-3" />
+              <p className="text-center text-muted-foreground">{t("payments.notFound", "Payment not found")}</p>
             </CardContent>
           </Card>
         </PageContent>

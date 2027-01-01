@@ -1,3 +1,4 @@
+import { BrandScene } from "@/components/brand/brand-scene";
 import { useMemo, useState, useCallback } from "react";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useTable } from "@refinedev/react-table";
@@ -350,7 +351,7 @@ export function PaymentsTab({ moderatorMode }: { moderatorMode: boolean }) {
       />
       <AdminFilterChips filters={filterChips} onClearAll={clearFilters} className="lg:hidden" />
       {isEmptyResult && hasActiveFilters ? (
-        <Empty className="min-h-[200px] rounded-md border"><EmptyMedia variant="icon"><CreditCardIcon className="h-6 w-6" /></EmptyMedia><EmptyHeader><EmptyTitle>{tAdmin("transactions.payments.noResultsTitle")}</EmptyTitle><EmptyDescription>{tAdmin("transactions.payments.noResultsDescription")}</EmptyDescription></EmptyHeader><EmptyContent><Button variant="outline" size="sm" onClick={clearFilters}>{tAdmin("common.clearFilters")}</Button></EmptyContent></Empty>
+        <Empty className="min-h-[200px] rounded-md border"><EmptyMedia><BrandScene name="search" size="sm" /></EmptyMedia><EmptyHeader><EmptyTitle>{tAdmin("transactions.payments.noResultsTitle")}</EmptyTitle><EmptyDescription>{tAdmin("transactions.payments.noResultsDescription")}</EmptyDescription></EmptyHeader><EmptyContent><Button variant="outline" size="sm" onClick={clearFilters}>{tAdmin("common.clearFilters")}</Button></EmptyContent></Empty>
       ) : (
         <>
           <div className="hidden min-h-0 flex-col gap-2 md:flex">

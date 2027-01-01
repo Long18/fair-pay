@@ -1,3 +1,4 @@
+import { BrandScene } from "@/components/brand/brand-scene";
 import { useState, useCallback, useMemo, type FormEvent, type KeyboardEvent } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabaseClient } from "@/utility/supabaseClient";
@@ -538,9 +539,7 @@ export function AdminReactions() {
 
       {!isLoading && (!items || items.length === 0) && (
         <Empty className="min-h-[200px] rounded-md border">
-          <EmptyMedia variant="icon">
-            <SmilePlusIcon className="h-6 w-6" />
-          </EmptyMedia>
+          <EmptyMedia><BrandScene name="smile" size="sm" /></EmptyMedia>
           <EmptyHeader>
             <EmptyTitle>{tAdmin("reactions.emptyTitle")}</EmptyTitle>
             <EmptyDescription>{tAdmin("reactions.emptyDescription")}</EmptyDescription>

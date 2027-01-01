@@ -1,3 +1,4 @@
+import { BrandScene } from "@/components/brand/brand-scene";
 import { useOne, useList, useGo, useGetIdentity } from "@refinedev/core";
 import { useParams, useSearchParams } from "react-router";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -226,6 +227,7 @@ export const FriendShow = () => {
       <PageContainer padding="none" variant="narrow">
         <Card className="rounded-xl">
           <CardContent className="p-8 text-center">
+            <BrandScene name="lost" className="mx-auto mb-4" />
             <p className="text-muted-foreground">{t('friends.friendNotFound', 'Friend not found')}</p>
             <Button
               onClick={() => go({ to: "/friends" })}
@@ -313,7 +315,7 @@ export const FriendShow = () => {
                   whileTap={{ scale: 0.95 }}
                   className="relative"
                 >
-                  <Avatar className="h-20 w-20 sm:h-24 sm:w-24 border-4 border-background shadow-xl">
+                  <Avatar owner={friendProfile.full_name} className="h-20 w-20 sm:h-24 sm:w-24 border-4 border-background shadow-xl">
                     <AvatarImage src={friendProfile.avatar_url || undefined} />
                     <AvatarFallback className="text-xl sm:text-2xl bg-gradient-to-br from-primary/20 to-primary/10">
                       {friendProfile.full_name

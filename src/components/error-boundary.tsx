@@ -1,10 +1,11 @@
+import { BrandScene } from "@/components/brand/brand-scene";
 import React, { Component, ErrorInfo, ReactNode } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Sentry } from "@/lib/sentry";
 import { ErrorTracker } from "@/lib/analytics/index";
 
-import { AlertTriangleIcon, RefreshCwIcon, HomeIcon } from "@/components/ui/icons";
+import { RefreshCwIcon, HomeIcon } from "@/components/ui/icons";
 interface Props {
   children: ReactNode;
   fallback?: ReactNode;
@@ -90,12 +91,10 @@ export class ErrorBoundary extends Component<Props, State> {
 
       return (
         <div className="container max-w-2xl py-16">
-          <Card className="border-destructive">
+          <Card className="border-destructive/40">
             <CardHeader>
               <div className="flex items-center gap-3">
-                <div className="p-3 bg-destructive/10 rounded-full">
-                  <AlertTriangleIcon className="h-6 w-6 text-destructive" />
-                </div>
+                <BrandScene name="oops" size="sm" />
                 <CardTitle>Something went wrong</CardTitle>
               </div>
             </CardHeader>

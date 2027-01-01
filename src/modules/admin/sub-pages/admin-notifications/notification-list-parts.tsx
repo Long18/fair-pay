@@ -1,3 +1,4 @@
+import { BrandScene } from "@/components/brand/brand-scene";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -7,7 +8,6 @@ import {
   EmptyDescription,
   EmptyContent,
 } from "@/components/ui/empty";
-import { BellIcon } from "@/components/ui/icons";
 import { UserAvatar } from "@/components/user-display";
 import { formatDate } from "@/lib/locale-utils";
 import {
@@ -31,9 +31,7 @@ export function NotificationsEmptyState({
 
   return (
     <Empty className="min-h-[200px] rounded-md border">
-      <EmptyMedia variant="icon">
-        <BellIcon className="h-6 w-6" />
-      </EmptyMedia>
+      <EmptyMedia><BrandScene name="sleep" size="sm" /></EmptyMedia>
       <EmptyHeader>
         <EmptyTitle>{tAdmin("notifications.noResultsTitle")}</EmptyTitle>
         <EmptyDescription>

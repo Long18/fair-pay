@@ -216,7 +216,7 @@ export function GrowthTab({ enabled, locale }: { enabled: boolean; locale: strin
                       transition={{ delay: index * 0.04, duration: 0.2 }}
                       className="flex items-center gap-2.5 px-4 py-1.5"
                     >
-                      <Avatar className="h-7 w-7 shrink-0">
+                      <Avatar owner={referrer.full_name ?? referrer.user_id} className="h-7 w-7 shrink-0">
                         {referrer.avatar_url && (
                           <AvatarImage src={referrer.avatar_url} alt={referrer.full_name ?? referrer.user_id} />
                         )}

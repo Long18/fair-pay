@@ -1,21 +1,20 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import type { ReactNode } from "react";
+import { BrandScene, type BrandSceneName } from "@/components/brand/brand-scene";
 
 interface AdminEmptyStateProps {
-  icon: ReactNode;
+  /** One small picture is all the artwork the admin area gets. */
+  scene?: BrandSceneName;
   title: string;
   description?: string;
   action?: { label: string; onClick: () => void };
   className?: string;
 }
 
-export function AdminEmptyState({ icon, title, description, action, className }: AdminEmptyStateProps) {
+export function AdminEmptyState({ scene = "search", title, description, action, className }: AdminEmptyStateProps) {
   return (
     <div className={cn("flex flex-col items-center justify-center py-10 gap-3 text-center", className)}>
-      <div className="rounded-full bg-muted p-4 text-muted-foreground">
-        {icon}
-      </div>
+      <BrandScene name={scene} size="sm" />
       <p className="text-base font-medium">{title}</p>
       {description && (
         <p className="text-sm text-muted-foreground max-w-xs">{description}</p>

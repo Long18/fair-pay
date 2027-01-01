@@ -1,3 +1,4 @@
+import { BrandScene, type BrandSceneName } from "@/components/brand/brand-scene"
 import * as React from "react"
 import { Button } from "@/components/ui/button"
 import { useHaptics } from "@/hooks/use-haptics"
@@ -12,6 +13,7 @@ import {
 
 interface EmptyStateProps {
   icon?: React.ReactNode
+  scene?: BrandSceneName
   title: string
   description?: string
   action?: {
@@ -20,12 +22,16 @@ interface EmptyStateProps {
   }
 }
 
-export function EmptyState({ icon, title, description, action }: EmptyStateProps) {
+export function EmptyState({ icon, scene, title, description, action }: EmptyStateProps) {
   const { tap } = useHaptics()
   return (
     <Empty className="py-12">
       <EmptyHeader>
-        {icon && (
+        {scene ? (
+          <EmptyMedia>
+            <BrandScene name={scene} />
+          </EmptyMedia>
+        ) : icon && (
           <EmptyMedia variant="icon" className="mb-4">
             <div className="p-4 bg-muted/50 rounded-full">
               {icon}

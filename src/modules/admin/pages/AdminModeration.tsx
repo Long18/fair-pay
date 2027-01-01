@@ -1,3 +1,4 @@
+import { BrandScene } from "@/components/brand/brand-scene";
 import { useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { gooeyToast as toast } from "goey-toast";
@@ -33,9 +34,7 @@ import {
 } from "@/components/ui/empty";
 import {
   Loader2Icon,
-  ShieldCheckIcon,
   CheckCircle2Icon,
-  XCircleIcon,
   RefreshCwIcon,
 } from "@/components/ui/icons";
 import { formatDate } from "@/lib/locale-utils";
@@ -462,9 +461,7 @@ export function AdminModeration({ embedded = false }: { embedded?: boolean }) {
     </div>
   ) : isError ? (
     <Empty className="min-h-[200px] rounded-md border">
-      <EmptyMedia variant="icon">
-        <XCircleIcon className="h-6 w-6 text-destructive" />
-      </EmptyMedia>
+      <EmptyMedia><BrandScene name="oops" size="sm" /></EmptyMedia>
       <EmptyHeader>
         <EmptyTitle>
           {tAdmin("common.errorWithMessage", {
@@ -475,9 +472,7 @@ export function AdminModeration({ embedded = false }: { embedded?: boolean }) {
     </Empty>
   ) : rows.length === 0 ? (
     <Empty className="min-h-[200px] rounded-md border">
-      <EmptyMedia variant="icon">
-        <ShieldCheckIcon className="h-6 w-6" />
-      </EmptyMedia>
+      <EmptyMedia><BrandScene name="paid" size="sm" /></EmptyMedia>
       <EmptyHeader>
         <EmptyTitle>{tAdmin("moderation.emptyTitle")}</EmptyTitle>
         <EmptyDescription>{tAdmin("moderation.emptyDescription")}</EmptyDescription>

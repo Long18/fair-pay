@@ -180,7 +180,7 @@ function InlineStack({
       data-testid="user-group-stack-inline"
     >
       {visible.map((group) => (
-        <Avatar
+        <Avatar owner={group.name}
           key={group.id}
           className={cn(
             avatarClass,

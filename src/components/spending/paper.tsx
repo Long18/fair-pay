@@ -14,7 +14,8 @@ export function paperStyle(ink: OgInk, size = 760): CSSProperties {
     image = `url("data:image/svg+xml;base64,${btoa(sheetSvg({ id: `chi-${ink}`, ink, height: 420, cuts: [], iconTop: 0, iconScale: 0 }))}")`;
     sheets.set(ink, image);
   }
-  return { backgroundImage: image, backgroundSize: `${size}px auto`, backgroundPosition: "center 30%" };
+  // Light from above over the print, as on the app icon
+  return { backgroundImage: `linear-gradient(rgb(255 255 255 / 0.22), transparent 55%), ${image}`, backgroundSize: `auto, ${size}px auto`, backgroundPosition: "0 0, center 30%" };
 }
 
 export const categoryPaper = (category: string, size?: number) => paperStyle(categoryLook(category).ink, size);

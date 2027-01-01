@@ -1,3 +1,4 @@
+import { BrandScene } from "@/components/brand/brand-scene";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useOne, useList, useGo, useGetIdentity } from "@refinedev/core";
 import { useInstantDelete } from "@/hooks/use-instant-mutation";
@@ -459,9 +460,10 @@ export const ExpenseShow = () => {
 
   if (!isLoadingExpense && !expense) {
     return (
-      <p className="py-16 text-center text-sm text-muted-foreground">
-        {t("expenses.notFound", "This expense does not exist, or you cannot view it.")}
-      </p>
+      <div className="py-16 text-center text-sm text-muted-foreground">
+        <BrandScene name="lost" className="mx-auto mb-3" />
+        <p>{t("expenses.notFound", "This expense does not exist, or you cannot view it.")}</p>
+      </div>
     );
   }
 

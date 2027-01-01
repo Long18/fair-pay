@@ -1,3 +1,4 @@
+import { BrandScene } from "@/components/brand/brand-scene";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
@@ -10,7 +11,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { ActivityIcon, SearchIcon, XIcon } from "@/components/ui/icons";
+import { SearchIcon, XIcon } from "@/components/ui/icons";
 import { useHaptics } from "@/hooks/use-haptics";
 import { cn } from "@/lib/utils";
 import { debounce } from "@/lib/performance";
@@ -335,8 +336,8 @@ export const EnhancedActivityList: React.FC<EnhancedActivityListProps> = ({
       <div className={cn(className)}>
         <Empty className="border-0 py-16">
           <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <ActivityIcon />
+            <EmptyMedia>
+              <BrandScene name="sleep" />
             </EmptyMedia>
             <EmptyTitle>{t("dashboard.activityFeed.emptyTitle", "No activity yet")}</EmptyTitle>
             <EmptyDescription>
@@ -453,8 +454,8 @@ export const EnhancedActivityList: React.FC<EnhancedActivityListProps> = ({
         <div className={isDashboard ? BALANCE_TABLE_GLASS_PANEL_BODY : undefined}>
         <Empty className="border-0 py-14">
           <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <SearchIcon />
+            <EmptyMedia>
+              <BrandScene name="search" />
             </EmptyMedia>
             <EmptyTitle>
               {t("dashboard.activityFeed.filteredEmptyTitle", "No activities match your filter")}

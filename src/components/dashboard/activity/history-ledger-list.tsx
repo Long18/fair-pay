@@ -1,3 +1,4 @@
+import { BrandScene } from "@/components/brand/brand-scene";
 import * as React from "react";
 import { formatDistanceToNow } from "date-fns";
 import { useGo } from "@refinedev/core";
@@ -18,7 +19,6 @@ import { PaginationControls, type PaginationMetadata } from "@/components/ui/pag
 import {
   ChevronDownIcon,
   ChevronRightIcon,
-  HistoryIcon,
 } from "@/components/ui/icons";
 import {
   Table,
@@ -179,9 +179,9 @@ export function HistoryLedgerList({
     return (
       <Empty className="border-0 py-12">
         <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <HistoryIcon className="h-6 w-6" />
-          </EmptyMedia>
+          <EmptyMedia>
+              <BrandScene name="sleep" />
+            </EmptyMedia>
           <EmptyTitle>{t("history.noTransactions", "No transactions yet")}</EmptyTitle>
           <EmptyDescription>
             {t(

@@ -2,7 +2,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 
-import { CheckCircle2Icon, ClockIcon, TrendingUpIcon } from "@/components/ui/icons";
+import { StateGlyph } from "@/components/brand/state-glyph";
 import { cn } from "@/lib/utils";
 
 const paymentStateBadgeVariants = cva(
@@ -48,11 +48,11 @@ const PaymentStateBadge = React.forwardRef<HTMLSpanElement, PaymentStateBadgePro
     const getIcon = () => {
       switch (state) {
         case "paid":
-          return <CheckCircle2Icon />;
+          return <StateGlyph state="paid" />;
         case "unpaid":
-          return <ClockIcon />;
+          return <StateGlyph state="unpaid" />;
         case "partial":
-          return <TrendingUpIcon />;
+          return <StateGlyph state="partial" />;
         default: {
           const _exhaustive: never = state;
           return _exhaustive;

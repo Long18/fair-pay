@@ -87,7 +87,7 @@ function TypeRecipients({ emails, count }: { emails: SentEmail[]; count: number 
                 transition={{ delay: Math.min(i, 12) * 0.02 }}
                 className="flex items-center gap-2.5 px-3 py-2"
               >
-                <Avatar className="h-6 w-6 shrink-0">
+                <Avatar owner={email.full_name} className="h-6 w-6 shrink-0">
                   {email.avatar_url && <AvatarImage src={email.avatar_url} />}
                   <AvatarFallback className="text-[10px]">{initials}</AvatarFallback>
                 </Avatar>
@@ -126,7 +126,7 @@ export function EmailDrilldownSheet({
 
   const title = selectedUser ? (
     <span className="flex min-w-0 items-center gap-2">
-      <Avatar className="h-6 w-6 shrink-0">
+      <Avatar owner={selectedUser.full_name} className="h-6 w-6 shrink-0">
         {selectedUser.avatar_url && <AvatarImage src={selectedUser.avatar_url} />}
         <AvatarFallback className="text-[10px]">{(selectedUser.full_name ?? "?").charAt(0)}</AvatarFallback>
       </Avatar>

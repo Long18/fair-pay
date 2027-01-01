@@ -59,8 +59,8 @@ const pwaPlugins = VitePWA({
         name: 'FairPay - Expense Splitting Made Easy',
         short_name: 'FairPay',
         description: 'Split expenses fairly with friends and groups',
-        theme_color: '#0f172a',
-        background_color: '#ffffff',
+        theme_color: '#00716F',
+        background_color: '#EDF2F1',
         display: 'standalone',
         icons: [
             { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },

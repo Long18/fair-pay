@@ -365,7 +365,7 @@ export function FriendshipsTab() {
           <AdminTableSkeleton rows={7} columns={5} />
         ) : isEmptyResult && hasActiveFilters ? (
           <AdminEmptyState
-            icon={<HeartHandshakeIcon className="h-8 w-8" />}
+            scene="friends"
             title={tAdmin("people.noFriendshipsTitle")}
             description={tAdmin("people.noFriendshipsDescription")}
             action={{ label: tAdmin("common.clearFilters"), onClick: clearFilters }}

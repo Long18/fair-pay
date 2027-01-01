@@ -1,3 +1,4 @@
+import { BrandScene } from "@/components/brand/brand-scene";
 import { useRef, useState, type ReactNode } from "react";
 import { useGetIdentity } from "@refinedev/core";
 import { format } from "date-fns";
@@ -15,7 +16,7 @@ import { SpendingSheet } from "@/components/spending/spending-sheet";
 import { SpendingToolbar, type SpendingGroup } from "@/components/spending/spending-toolbar";
 import { useCategoryName } from "@/components/spending/use-category-name";
 import { Button } from "@/components/ui/button";
-import { AlertCircleIcon, PlusIcon, RefreshCwIcon } from "@/components/ui/icons";
+import { PlusIcon, RefreshCwIcon } from "@/components/ui/icons";
 import { PageContainer } from "@/components/ui/page-container";
 import { useMySpending } from "@/hooks/analytics/use-my-spending";
 import type { DateRangePreset } from "@/hooks/analytics/use-spending-summary";
@@ -178,7 +179,7 @@ export const BalancesPage = () => {
     if (isError) {
       return (
         <div role="alert">
-          <BlankSheet><AlertCircleIcon className="size-14 text-white" /></BlankSheet>
+          <BlankSheet><BrandScene name="oops" /></BlankSheet>
           <Figure over={t("spending.loadError", { period, defaultValue: "Could not load spending for {{period}}" })}>
             <p>{t("spending.loadErrorHint", "Check your connection and try again. Your expenses are safe.")}</p>
             <Button className="mt-4 min-h-11 gap-2" onClick={() => void refetch()}>
@@ -192,7 +193,7 @@ export const BalancesPage = () => {
     if (!items.length) {
       return (
         <>
-          <BlankSheet />
+          <BlankSheet><BrandScene name="expense" /></BlankSheet>
           <Figure over={t("spending.empty", { period: place, defaultValue: "No expenses in {{period}} yet" })}>
             {otherCurrencies ?? <p>{t("spending.emptyHint", "Once you have a share in something, the sheet takes the colour of each category.")}</p>}
             <Button asChild className="mt-4 min-h-11 gap-2">

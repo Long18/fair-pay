@@ -99,7 +99,7 @@ export function BalanceCard({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               {userAvatar && (
-                <Avatar>
+                <Avatar owner={userName}>
                   <AvatarImage src={userAvatar} />
                   <AvatarFallback>{userName[0]}</AvatarFallback>
                 </Avatar>

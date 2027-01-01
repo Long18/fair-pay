@@ -1,3 +1,4 @@
+import { BrandScene } from "@/components/brand/brand-scene";
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -170,7 +171,10 @@ export default function ExpenseCalculator() {
               </CardHeader>
               <CardContent>
                 {computedShares.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">{t("tools.calculator.enterAmount", "Nhập số tiền để xem kết quả")}</p>
+                  <div className="py-4 text-center text-sm text-muted-foreground">
+                    <BrandScene name="calc" className="mx-auto mb-3" />
+                    <p>{t("tools.calculator.enterAmount", "Nhập số tiền để xem kết quả")}</p>
+                  </div>
                 ) : (
                   <div className="space-y-2">
                     {computedShares.map((share, i) => (

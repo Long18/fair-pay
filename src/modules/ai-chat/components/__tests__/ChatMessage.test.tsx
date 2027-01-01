@@ -30,7 +30,7 @@ function makeMessage(content: string, role: ChatMessageType["role"] = "assistant
 describe("ChatMessage", () => {
   it("uses the FairPay logo for assistant messages", () => {
     render(<ChatMessage message={makeMessage("Hello")} />);
-    expect(screen.getByAltText("FairPay")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "FairPay" })).toBeInTheDocument();
   });
 
   it("renders plain text content directly (no timer reveal)", () => {

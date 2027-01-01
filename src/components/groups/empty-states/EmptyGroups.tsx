@@ -1,3 +1,4 @@
+import { BrandScene } from "@/components/brand/brand-scene";
 import React from "react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
@@ -10,7 +11,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { UsersIcon } from "@/components/ui/icons";
 
 export function EmptyGroups() {
   const { t } = useTranslation();
@@ -18,9 +18,9 @@ export function EmptyGroups() {
   return (
     <Empty className="py-16 border-0">
       <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <UsersIcon className="h-6 w-6" />
-        </EmptyMedia>
+        <EmptyMedia>
+              <BrandScene name="friends" />
+            </EmptyMedia>
         <EmptyTitle>
           {t("emptyState.groups.title", { defaultValue: "No groups yet" })}
         </EmptyTitle>

@@ -6,8 +6,8 @@
     <link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f9fafb" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#252525" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#EDF2F1" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0B1413" media="(prefers-color-scheme: dark)" />
 
     <!-- SEO Meta Tags -->
     <meta name="description" content="FairPay - Split expenses fairly with friends and groups. Track shared costs, settle debts, and manage group finances easily. Free expense splitting app." />
@@ -186,7 +186,7 @@
       (function() {
         const themeVariant = localStorage.getItem('refine-ui-theme-variant') || 'monokai-pro-light';
         const isDark = themeVariant.includes('-dark');
-        const themeColor = isDark ? '#252525' : '#f9fafb';
+        const themeColor = isDark ? '#0B1413' : '#EDF2F1';
         document.querySelector('meta[name="theme-color"]').setAttribute('content', themeColor);
       })();
     </script>

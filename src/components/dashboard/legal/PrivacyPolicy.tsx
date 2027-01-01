@@ -1,3 +1,4 @@
+import { BrandScene } from "@/components/brand/brand-scene";
 import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -8,12 +9,13 @@ export const PrivacyPolicy = () => {
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader>
+        <CardHeader className="relative">
           <CardTitle>{t("privacy.title", "Privacy Policy")}</CardTitle>
+          <BrandScene name="lock" size="sm" className="absolute right-4 top-0 sm:right-6" />
         </CardHeader>
         <CardContent className="space-y-6 prose prose-sm max-w-none dark:prose-invert">
           <div>
-            <p className="text-muted-foreground">
+            <p className="pr-20 text-muted-foreground">
               {t("privacy.lastUpdated", "Last updated: {{date}}", { date: new Date().toLocaleDateString() })}
             </p>
           </div>

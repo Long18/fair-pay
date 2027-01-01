@@ -1,3 +1,4 @@
+import { BrandScene } from "@/components/brand/brand-scene";
 import { useMemo, useState } from "react";
 import { useGo } from "@refinedev/core";
 import { useTranslation } from "react-i18next";
@@ -28,7 +29,6 @@ import {
   CheckIcon,
   ChevronDownIcon,
   ChevronRightIcon,
-  ScaleIcon,
 } from "@/components/ui/icons";
 import { useHaptics } from "@/hooks/use-haptics";
 import { useContributingExpenses } from "@/hooks/use-contributing-expenses";
@@ -274,7 +274,7 @@ function SettledRowExpandable({
         <TableCell className="py-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
             <div className="relative">
-              <Avatar className="h-10 w-10 rounded-xl border border-border/70">
+              <Avatar owner={debt.counterparty_name} className="h-10 w-10 rounded-xl border border-border/70">
                 <AvatarImage src={debt.counterparty_avatar_url || undefined} />
                 <AvatarFallback className="rounded-xl bg-primary/10 text-xs font-semibold text-primary">
                   {debt.counterparty_name
@@ -423,7 +423,7 @@ function SettledCardExpandable({
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-3">
             <div className="relative shrink-0">
-              <Avatar className="h-11 w-11 rounded-xl border border-border/70">
+              <Avatar owner={debt.counterparty_name} className="h-11 w-11 rounded-xl border border-border/70">
                 <AvatarImage src={debt.counterparty_avatar_url || undefined} />
                 <AvatarFallback className="rounded-xl bg-primary/10 text-xs font-semibold text-primary">
                   {debt.counterparty_name
@@ -579,9 +579,9 @@ export function SettledHistoryList({
     return (
       <Empty className="border-0 py-12">
         <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <ScaleIcon className="h-8 w-8" />
-          </EmptyMedia>
+          <EmptyMedia>
+              <BrandScene name="sleep" />
+            </EmptyMedia>
           <EmptyTitle>
             {t("history.noSettledDebts", "No settled transactions yet")}
           </EmptyTitle>

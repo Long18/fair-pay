@@ -1,3 +1,4 @@
+import { INKS, LIT, inkFor } from "@/components/brand/tear";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { getInitials } from "@/components/user-display";
@@ -49,6 +50,7 @@ export const ProfileHeader = ({
   const { tap } = useHaptics();
   const { restart } = useOnboarding();
   const reducedMotion = useReducedMotion();
+  const ink = inkFor(profile.full_name);
   const firstPaint = useFirstPaintNavigation();
 
   return (
@@ -70,13 +72,11 @@ export const ProfileHeader = ({
     >
       {/* Cover banner */}
       <div
-        className="relative h-36 sm:h-44 w-full overflow-hidden"
+        className="relative h-36 sm:h-44 w-full overflow-hidden dark:brightness-[.82]"
+        style={{ background: `linear-gradient(${LIT[ink]}, ${INKS[ink][0]})` }}
         aria-hidden
       >
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_20%_30%,oklch(0.72_0.12_195)_0%,transparent_55%),radial-gradient(ellipse_at_80%_20%,oklch(0.78_0.14_85)_0%,transparent_50%),radial-gradient(ellipse_at_60%_90%,oklch(0.65_0.14_220)_0%,transparent_55%),linear-gradient(135deg,oklch(0.55_0.14_210)_0%,oklch(0.62_0.1_180)_50%,oklch(0.7_0.08_90)_100%)]" />
-        <div className="absolute inset-0 opacity-30 mix-blend-overlay bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2240%22 height=%2240%22><circle cx=%222%22 cy=%222%22 r=%221%22 fill=%22white%22 opacity=%220.35%22/></svg>')]" />
-        <div className="absolute -right-8 -top-8 h-40 w-40 rounded-full bg-white/20 blur-2xl" />
-        <div className="absolute left-10 bottom-0 h-24 w-24 rounded-full bg-primary/30 blur-xl" />
+        <img src="/assets/brand/peek.webp" alt="" width={900} height={317} decoding="async" draggable={false} className="absolute bottom-0 right-0 h-full w-auto max-w-none select-none sm:right-10" />
       </div>
 
       <div className="relative px-4 sm:px-6 pb-0">

@@ -14,10 +14,11 @@ export function AuthPageLayout({ children, className }: AuthPageLayoutProps) {
   return (
     <div
       className={cn(
-        "flex min-h-svh items-center justify-center bg-background p-4",
+        "relative isolate flex min-h-svh items-center justify-center overflow-hidden bg-background p-4",
         className,
       )}
     >
+      <div aria-hidden className="brand-crowd absolute inset-0 -z-10 hidden bg-cover bg-center dark:brightness-[.72] md:block" />
       <div className="w-full max-w-md">{children}</div>
     </div>
   );

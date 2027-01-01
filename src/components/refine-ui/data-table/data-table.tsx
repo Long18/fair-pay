@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandScene } from "@/components/brand/brand-scene";
 import type { BaseRecord, HttpError } from "@refinedev/core";
 import type { UseTableReturnType } from "@refinedev/react-table";
 import type { Column } from "@tanstack/react-table";
@@ -350,6 +351,7 @@ function DataTableNoData({
             minWidth: "300px",
           }}
         >
+          <BrandScene name="sleep" />
           <div className={cn("text-lg", "font-semibold", "text-foreground")}>
             No data to display
           </div>

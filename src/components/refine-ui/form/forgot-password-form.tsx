@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandScene } from "@/components/brand/brand-scene";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -12,13 +13,11 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
 import { useForgotPassword } from "@refinedev/core";
 import { Link } from "react-router";
-import { semanticStatusColors } from "@/lib/status-colors";
 
 import {
   ArrowLeftIcon,
   Loader2Icon,
   AlertCircleIcon,
-  CheckCircle2Icon,
 } from "@/components/ui/icons";
 
 export const ForgotPasswordForm = () => {
@@ -83,15 +82,8 @@ export const ForgotPasswordForm = () => {
           title={t("auth.resetLinkSent")}
           description={t("auth.resetLinkSentDescription", { email })}
         >
-          <div className="flex justify-center py-2">
-            <div
-              className={cn(
-                "flex size-14 items-center justify-center rounded-full",
-                semanticStatusColors.success.bg,
-              )}
-            >
-              <CheckCircle2Icon className={cn("size-7", semanticStatusColors.success.icon)} />
-            </div>
+          <div className="flex justify-center">
+            <BrandScene name="mail" />
           </div>
           <div className="text-center">
             <Link

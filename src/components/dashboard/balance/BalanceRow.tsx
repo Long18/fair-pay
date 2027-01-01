@@ -78,7 +78,7 @@ export function BalanceRow({
               <MailIcon className="h-5 w-5 text-amber-600 dark:text-amber-400" />
             </div>
           ) : (
-            <Avatar className="h-10 w-10 rounded-full border">
+            <Avatar owner={counterpartyName} className="h-10 w-10 rounded-full border">
               <AvatarFallback className="text-sm bg-muted text-muted-foreground">
                 {counterpartyName.charAt(0).toUpperCase()}
               </AvatarFallback>

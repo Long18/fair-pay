@@ -1,3 +1,5 @@
+import { BrandScene } from "@/components/brand/brand-scene";
+import { StateGlyph } from "@/components/brand/state-glyph";
 import { useMemo, useState, useCallback } from "react";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useTable } from "@refinedev/react-table";
@@ -24,12 +26,9 @@ import {
   EmptyContent,
 } from "@/components/ui/empty";
 import {
-  ReceiptIcon,
   MoreHorizontalIcon,
   PlusIcon,
   PencilIcon,
-  CheckCircle2Icon,
-  ClockIcon,
 } from "@/components/ui/icons";
 import { UserAvatar, UserGroupStack } from "@/components/user-display";
 import { AdminPageToolbar } from "@/modules/admin/components/AdminPageToolbar";
@@ -148,8 +147,8 @@ export function ExpensesTab({ moderatorMode }: { moderatorMode: boolean }) {
     {
       id: "status", header: tAdmin("common.status"), accessorKey: "is_settled", size: 120, enableSorting: false,
       cell: ({ row }) => row.original.is_settled
-        ? <Badge className="gap-1"><CheckCircle2Icon className="size-3" aria-hidden="true" />{tAdmin("transactions.expenses.settled")}</Badge>
-        : <Badge variant="outline" className="gap-1"><ClockIcon className="size-3" aria-hidden="true" />{tAdmin("transactions.expenses.pending")}</Badge>,
+        ? <Badge variant="outline" className="gap-1 text-muted-foreground"><StateGlyph state="paid" className="text-primary" />{tAdmin("transactions.expenses.settled")}</Badge>
+        : <Badge variant="outline" className="gap-1"><StateGlyph state="unpaid" className="text-semantic-negative" />{tAdmin("transactions.expenses.pending")}</Badge>,
     },
     {
       id: "actions", header: "", size: 48, enableSorting: false,
@@ -290,7 +289,7 @@ export function ExpensesTab({ moderatorMode }: { moderatorMode: boolean }) {
       />
       <AdminFilterChips filters={filterChips} onClearAll={clearFilters} className="lg:hidden" />
       {isEmptyResult && hasActiveFilters ? (
-        <Empty className="min-h-[200px] rounded-md border"><EmptyMedia variant="icon"><ReceiptIcon className="h-6 w-6" /></EmptyMedia><EmptyHeader><EmptyTitle>{tAdmin("transactions.expenses.noResultsTitle")}</EmptyTitle><EmptyDescription>{tAdmin("transactions.expenses.noResultsDescription")}</EmptyDescription></EmptyHeader><EmptyContent><Button variant="outline" size="sm" onClick={clearFilters}>{tAdmin("common.clearFilters")}</Button></EmptyContent></Empty>
+        <Empty className="min-h-[200px] rounded-md border"><EmptyMedia><BrandScene name="search" size="sm" /></EmptyMedia><EmptyHeader><EmptyTitle>{tAdmin("transactions.expenses.noResultsTitle")}</EmptyTitle><EmptyDescription>{tAdmin("transactions.expenses.noResultsDescription")}</EmptyDescription></EmptyHeader><EmptyContent><Button variant="outline" size="sm" onClick={clearFilters}>{tAdmin("common.clearFilters")}</Button></EmptyContent></Empty>
       ) : (
         <>
           <div className="hidden min-h-0 flex-col gap-2 md:flex">
@@ -318,8 +317,8 @@ export function ExpensesTab({ moderatorMode }: { moderatorMode: boolean }) {
                       </span>
                     }
                     badges={expense.is_settled
-                      ? <Badge className="gap-1"><CheckCircle2Icon className="size-3" aria-hidden="true" />{tAdmin("transactions.expenses.settled")}</Badge>
-                      : <Badge variant="outline" className="gap-1"><ClockIcon className="size-3" aria-hidden="true" />{tAdmin("transactions.expenses.pending")}</Badge>}
+                      ? <Badge variant="outline" className="gap-1 text-muted-foreground"><StateGlyph state="paid" className="text-primary" />{tAdmin("transactions.expenses.settled")}</Badge>
+                      : <Badge variant="outline" className="gap-1"><StateGlyph state="unpaid" className="text-semantic-negative" />{tAdmin("transactions.expenses.pending")}</Badge>}
                     meta={[
                       { label: tAdmin("common.amount"), value: <span className="font-mono tabular-nums">{formatNumber(expense.amount)} {currencyUnit(expense.currency)}</span> },
                       { label: tAdmin("common.group"), value: expense.group_name ?? tAdmin("context.friends") },

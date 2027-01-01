@@ -1,3 +1,4 @@
+import { BrandScene } from "@/components/brand/brand-scene";
 import type { RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -7,7 +8,7 @@ import {
   EmptyTitle,
   EmptyDescription,
 } from "@/components/ui/empty";
-import { Loader2Icon, AlertCircleIcon, CheckCircle2Icon } from "@/components/ui/icons";
+import { Loader2Icon } from "@/components/ui/icons";
 import { AdminMobilePagination } from "@/modules/admin/components/AdminMobileCards";
 import { AdminTableScroll } from "@/modules/admin/components/AdminTableScroll";
 import { useAdminTranslation } from "../../i18n";
@@ -120,9 +121,7 @@ export function AgentOpsFeedList({
   if (error !== undefined) {
     return (
       <Empty className="min-h-[200px] rounded-md border">
-        <EmptyMedia variant="icon">
-          <AlertCircleIcon className="h-6 w-6 text-destructive" />
-        </EmptyMedia>
+        <EmptyMedia><BrandScene name="oops" size="sm" /></EmptyMedia>
         <EmptyHeader>
           <EmptyTitle>
             {tAdmin("common.errorWithMessage", {
@@ -137,9 +136,7 @@ export function AgentOpsFeedList({
   if (rowCount === 0) {
     return (
       <Empty className="min-h-[200px] rounded-md border">
-        <EmptyMedia variant="icon">
-          <CheckCircle2Icon className="h-6 w-6 text-muted-foreground" />
-        </EmptyMedia>
+        <EmptyMedia><BrandScene name="search" size="sm" /></EmptyMedia>
         <EmptyHeader>
           <EmptyTitle>
             {isExternal

@@ -1,3 +1,4 @@
+import { BrandScene } from "@/components/brand/brand-scene";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -6,7 +7,7 @@ import { UserBalance } from "../types";
 import { formatCurrency as formatCurrencyUtil } from "@/lib/locale-utils";
 import { useTranslation } from "react-i18next";
 
-import { ArrowDownIcon, ArrowUpIcon, CheckCircle2Icon } from "@/components/ui/icons";
+import { ArrowDownIcon, ArrowUpIcon } from "@/components/ui/icons";
 import { useHaptics } from "@/hooks/use-haptics";
 interface BalanceSummaryProps {
   balances: UserBalance[];
@@ -98,7 +99,7 @@ export const BalanceSummary = ({
                   className="flex items-center justify-between p-3 border rounded-lg"
                 >
                   <div className="flex items-center gap-3">
-                    <Avatar>
+                    <Avatar owner={person.user_name}>
                       <AvatarFallback>
                         {person.user_name
                           ?.split(" ")
@@ -143,7 +144,7 @@ export const BalanceSummary = ({
                   className="flex items-center justify-between p-3 border rounded-lg"
                 >
                   <div className="flex items-center gap-3">
-                    <Avatar>
+                    <Avatar owner={person.user_name}>
                       <AvatarFallback>
                         {person.user_name
                           ?.split(" ")
@@ -172,9 +173,7 @@ export const BalanceSummary = ({
         <Card>
           <CardContent className="py-8 text-center">
             <div className="flex flex-col items-center gap-2">
-              <div className="size-10 rounded-lg bg-muted flex items-center justify-center">
-                <CheckCircle2Icon className="h-5 w-5 text-green-500" />
-              </div>
+              <BrandScene name="paid" />
               <p className="text-base font-medium tracking-tight">
                 {t('dashboard.debtFreeTitle', "You're debt-free")}
               </p>

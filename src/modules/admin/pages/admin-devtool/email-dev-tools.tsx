@@ -661,7 +661,7 @@ export function AdminEmailDevTools({ embedded = false }: { embedded?: boolean })
             <SendResultCard result={sendResult} />
           ) : (
             <AdminEmptyState
-              icon={<HistoryIcon className="h-5 w-5" />}
+              scene="sleep"
               title={tAdmin("layout.devtoolTools.email.resultsEmptyTitle")}
               description={tAdmin("layout.devtoolTools.email.resultsEmptyBody")}
               className="rounded-lg border border-dashed py-6"

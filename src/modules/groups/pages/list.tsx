@@ -1,3 +1,4 @@
+import { BrandScene } from "@/components/brand/brand-scene";
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useGo, useList, useGetIdentity } from '@refinedev/core';
 import { useHaptics } from '@/hooks/use-haptics';
@@ -27,7 +28,7 @@ import { calculateBalances } from '@/modules/payments/hooks/use-balance-calculat
 import { useJoinRequests } from '../hooks/use-join-request';
 import { supabaseClient } from '@/utility/supabaseClient';
 import { useQuery } from '@tanstack/react-query';
-import { Clock3Icon, Loader2Icon, LogInIcon, PlusIcon, SearchIcon } from '@/components/ui/icons';
+import { Loader2Icon, LogInIcon, PlusIcon, SearchIcon } from '@/components/ui/icons';
 import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { matchesSearchFields } from '@/lib/search-utils';
@@ -444,13 +445,7 @@ export const GroupListContent = ({ variant = "default" }: GroupListContentProps)
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 text-primary sm:mx-0">
-              {promptedJoinRequestStatus === 'pending' ? (
-                <Clock3Icon className="h-5 w-5" aria-hidden="true" />
-              ) : (
-                <LogInIcon className="h-5 w-5" aria-hidden="true" />
-              )}
-            </div>
+            <BrandScene name={promptedJoinRequestStatus === 'pending' ? 'sleep' : 'lock'} size="sm" className="mx-auto sm:mx-0" />
             <DialogTitle>
               {t('groups.joinPrompt.title', 'Bạn chưa là thành viên')}
             </DialogTitle>

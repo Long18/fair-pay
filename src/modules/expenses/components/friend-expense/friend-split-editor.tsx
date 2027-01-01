@@ -208,7 +208,7 @@ export const FriendSplitEditor: React.FC<FriendSplitEditorProps> = ({
               key={member.id}
               className="flex items-center gap-2.5"
             >
-              <Avatar className="h-8 w-8 shrink-0">
+              <Avatar owner={member.full_name} className="h-8 w-8 shrink-0">
                 <AvatarImage src={member.avatar_url || undefined} alt="" />
                 <AvatarFallback className="text-[10px] bg-primary/10 text-primary">
                   {initialsFor(member.full_name)}

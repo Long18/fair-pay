@@ -73,7 +73,7 @@ export function OverviewRecentActivityCard({ enabled }: { enabled: boolean }) {
                       className="group relative flex items-center gap-2.5 rounded-md py-1.5 transition-colors"
                     >
                       <div className="relative flex w-7 shrink-0 flex-col items-center self-stretch">
-                        <Avatar className="z-10 h-7 w-7">
+                        <Avatar owner={user.full_name ?? user.email} className="z-10 h-7 w-7">
                           {user.avatar_url && <AvatarImage src={user.avatar_url} alt={user.full_name ?? user.email} />}
                           <AvatarFallback className="text-[11px]">{initials}</AvatarFallback>
                         </Avatar>

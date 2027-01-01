@@ -1,3 +1,4 @@
+import { BrandScene } from "@/components/brand/brand-scene";
 import { useMemo, useState, type ReactNode } from "react";
 import { useGo } from "@refinedev/core";
 import { useTranslation } from "react-i18next";
@@ -18,7 +19,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { CheckCircle2Icon, WalletIcon } from "@/components/ui/icons";
 import { BalanceRowSkeleton } from "@/components/skeletons/BalanceRowSkeleton";
 import { useHaptics } from "@/hooks/use-haptics";
 import { DURATION_S, EASING, useReducedMotion } from "@/lib/motion";
@@ -214,8 +214,8 @@ export function BalanceTable({
       <div className={cn("flex flex-col", className)}>
         <Empty className="border-0 py-12">
           <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <CheckCircle2Icon className="size-5 text-status-success-foreground" />
+            <EmptyMedia>
+              <BrandScene name="paid" />
             </EmptyMedia>
             <EmptyTitle>
               {disabled
@@ -261,8 +261,8 @@ export function BalanceTable({
       {filteredBalances.length === 0 ? (
         <Empty className="border-0 py-14">
           <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <WalletIcon />
+            <EmptyMedia>
+              <BrandScene name="search" />
             </EmptyMedia>
             <EmptyTitle>
               {t("dashboard.balancesFilteredEmptyTitle", "No people match")}

@@ -1,3 +1,4 @@
+import { BrandScene } from "@/components/brand/brand-scene";
 import { useState, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -126,6 +127,7 @@ export const MemberList = ({
         {/* No Results */}
         {sortedMembers.length === 0 && searchQuery && (
           <div className="text-center py-8 text-muted-foreground">
+            <BrandScene name="search" size="sm" className="mx-auto mb-2" />
             <p>No members found matching "{searchQuery}"</p>
             <Button
               variant="link"
@@ -141,7 +143,7 @@ export const MemberList = ({
         {/* Empty State */}
         {members.length === 0 && (
           <div className="text-center py-8 text-muted-foreground">
-            <UsersIcon className="h-8 w-8 mx-auto mb-2 opacity-50" />
+            <BrandScene name="friends" size="sm" className="mx-auto mb-2" />
             <p>No members yet</p>
           </div>
         )}

@@ -1,3 +1,4 @@
+import { BrandScene } from "@/components/brand/brand-scene";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useSearchParams } from "react-router";
 import {
@@ -18,7 +19,6 @@ import {
   EmptyContent,
 } from "@/components/ui/empty";
 import {
-  ScrollTextIcon,
   Loader2Icon,
   DownloadIcon,
   RefreshCwIcon,
@@ -247,9 +247,7 @@ export function AdminAuditLogs({ embedded = false }: { embedded?: boolean }) {
     </div>
   ) : isEmptyResult ? (
     <Empty className="min-h-[200px] rounded-md border">
-      <EmptyMedia variant="icon">
-        <ScrollTextIcon className="h-6 w-6" />
-      </EmptyMedia>
+      <EmptyMedia><BrandScene name="search" size="sm" /></EmptyMedia>
       <EmptyHeader>
         <EmptyTitle>{tAdmin("auditLogs.noResultsTitle")}</EmptyTitle>
         <EmptyDescription>

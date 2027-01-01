@@ -1,3 +1,4 @@
+import { BrandScene } from "@/components/brand/brand-scene";
 import { useOne, useGo, useGetIdentity, useList } from "@refinedev/core";
 import { markOnboardingStep } from "@/modules/onboarding/utils/mark-step";
 import { useHaptics } from "@/hooks/use-haptics";
@@ -486,7 +487,7 @@ export const ProfileShowUnified = () => {
       <PageContainer padding="none">
         <Card className="rounded-xl">
           <CardContent className="p-8 text-center">
-            <UserIcon size={48} className="mx-auto mb-4 text-muted-foreground/50" />
+            <BrandScene name="lost" className="mx-auto mb-4" />
             <p className="text-muted-foreground">{t('profile.profileNotFound', 'Profile not found')}</p>
             <Button
               onClick={() => { tap(); go({ to: "/" }); }}

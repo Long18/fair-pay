@@ -9,6 +9,8 @@ import {
   PlusIcon,
   ShareIcon,
 } from "@/components/ui/icons";
+import { pairSeed } from "@/components/brand/tear";
+import { TornSheet } from "@/components/brand/torn-sheet";
 import { canNudge } from "@/components/debts/claims/claim-rules";
 import { ClaimStatusLine } from "@/components/debts/claims/claim-status-line";
 import type { PaymentClaim } from "@/components/debts/claims/types";
@@ -160,14 +162,21 @@ export function DebtBreakdownHeader({
 
   return (
     <>
-      <section className="border-b border-border/60 px-3 pb-6 pt-4 sm:px-4 sm:pb-8 sm:pt-5">
-        <div className="mx-auto flex w-full max-w-2xl flex-col items-center text-center">
-          <Avatar className="size-12 shrink-0 ring-2 ring-border/40">
+      <section className="relative overflow-hidden border-b border-border/60 px-3 pb-6 pt-4 sm:px-4 sm:pb-8 sm:pt-5">
+        <TornSheet seed={pairSeed(identity?.id, counterpartyId)} pieces={isEven ? 1 : 2} width={1000} height={64} gap={22} tilt={0.3} className="absolute left-1/2 top-[-18px] h-[66px] w-[1031px] max-w-none -translate-x-1/2 sm:top-[-14px]" />
+        <div className="relative mx-auto flex w-full max-w-2xl flex-col items-center text-center">
+          <div className={cn("flex", isEven ? "-space-x-2" : "gap-7")}>
+          <Avatar owner={identity?.full_name} className="size-12 shrink-0 ring-4 ring-card">
+            <AvatarImage src={identity?.avatar_url ?? undefined} alt={identity?.full_name ?? ""} />
+            <AvatarFallback className="text-sm">{getInitials(identity?.full_name ?? "?")}</AvatarFallback>
+          </Avatar>
+          <Avatar className="size-12 shrink-0 ring-4 ring-card">
             <AvatarImage src={counterpartyAvatarUrl ?? undefined} alt={counterpartyName} />
             <AvatarFallback className="bg-muted text-sm font-semibold">
               {getInitials(counterpartyName)}
             </AvatarFallback>
           </Avatar>
+          </div>
 
           <p className="mt-3 text-base font-semibold tracking-tight text-foreground">
             {counterpartyName}

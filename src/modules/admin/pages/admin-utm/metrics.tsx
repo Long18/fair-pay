@@ -152,7 +152,7 @@ export function RecentSharesTab({ rows }: { rows: UtmRecentShareRow[] }) {
   if (!rows.length) {
     return (
       <AdminEmptyState
-        icon={<ShareIcon className="h-5 w-5" />}
+        scene="search"
         title="No share events for the current filters."
         description="Adjust the date range or clear dimension filters."
         className="rounded-lg border border-dashed py-6"

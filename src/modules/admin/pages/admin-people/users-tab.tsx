@@ -21,7 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { UsersIcon, PlusIcon, ActivityIcon, PencilIcon } from "@/components/ui/icons";
+import { PlusIcon, ActivityIcon, PencilIcon } from "@/components/ui/icons";
 import { matchesSearchFields } from "@/lib/search-utils";
 import type { Profile } from "@/modules/profile/types";
 import type { AdminUserRow } from "../../types";
@@ -288,7 +288,7 @@ export function UsersTab() {
         <AdminTableSkeleton rows={7} columns={6} />
       ) : isEmptyResult && hasActiveFilters ? (
         <AdminEmptyState
-          icon={<UsersIcon className="h-8 w-8" />}
+          scene="search"
           title={tAdmin("people.noUsersTitle")}
           description={tAdmin("people.noUsersDescription")}
           action={{ label: tAdmin("common.clearFilters"), onClick: clearFilters }}

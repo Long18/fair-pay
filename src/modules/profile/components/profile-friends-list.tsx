@@ -77,7 +77,7 @@ export const ProfileFriendsList = ({
               onClick={() => openFriend(friend.id)}
               onKeyDown={onButtonKeyDown(() => openFriend(friend.id))}
             >
-              <Avatar className="h-9 w-9 shrink-0">
+              <Avatar owner={friend.full_name} className="h-9 w-9 shrink-0">
                 <AvatarImage src={friend.avatar_url || undefined} alt="" />
                 <AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">
                   {friend.full_name

@@ -17,7 +17,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
-  GroupIcon,
   MoreHorizontalIcon,
   PencilIcon,
   PlusIcon,
@@ -378,7 +377,7 @@ export function GroupsTab() {
         <AdminTableSkeleton rows={7} columns={6} />
       ) : isEmptyResult && hasActiveFilters ? (
         <AdminEmptyState
-          icon={<GroupIcon className="h-8 w-8" />}
+          scene="friends"
           title={tAdmin("people.noGroupsTitle")}
           description={tAdmin("people.noGroupsDescription")}
           action={{ label: tAdmin("common.clearFilters"), onClick: clearFilters }}

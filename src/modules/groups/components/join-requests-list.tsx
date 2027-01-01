@@ -68,7 +68,7 @@ export function JoinRequestsList({ groupId, onRequestProcessed }: JoinRequestsLi
               key={request.id}
               className="flex items-center gap-3 p-2 rounded-lg bg-background"
             >
-              <Avatar className="h-9 w-9">
+              <Avatar owner={profile?.full_name || 'Unknown'} className="h-9 w-9">
                 <AvatarImage src={profile?.avatar_url || undefined} />
                 <AvatarFallback className="text-xs">
                   {getInitials(profile?.full_name || 'Unknown')}

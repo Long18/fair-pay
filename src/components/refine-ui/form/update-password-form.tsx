@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandScene } from "@/components/brand/brand-scene";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -18,7 +19,6 @@ import {
   AlertCircleIcon,
   CheckCircle2Icon,
   ArrowLeftIcon,
-  AlertTriangleIcon,
 } from "@/components/ui/icons";
 import { supabaseClient } from "@/utility";
 
@@ -148,10 +148,7 @@ export const UpdatePasswordForm = () => {
           description={t("auth.invalidResetLinkDescription")}
         >
           <div className="flex justify-center pb-2">
-            <AlertTriangleIcon
-              className={cn("size-12", semanticStatusColors.warning.icon)}
-              aria-hidden
-            />
+            <BrandScene name="lock" />
           </div>
           <Button asChild className="h-12 w-full font-semibold">
             <Link to="/forgot-password">{t("auth.requestNewResetLink")}</Link>

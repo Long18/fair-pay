@@ -9,9 +9,6 @@ Generated on 2026-04-26 with the Codex built-in `image_gen` tool. Source files w
 | `fairpay-landing-hero.png` / `.webp` | Landing page hero image with left-side copy space | 1672 x 941 |
 | `fairpay-og-social-bg.png` / `.webp` | Text-free OG/social background | 1731 x 909 |
 | `fairpay-og-social-preview.png` / `.webp` | Deterministic social preview with FairPay text overlay and favicon brand mark | 1200 x 630 |
-| `empty-state-groups.png` / `.webp` | Empty state for no groups | 1254 x 1254 |
-| `empty-state-expenses.png` / `.webp` | Empty state for no expenses | 1254 x 1254 |
-| `empty-state-payments.png` / `.webp` | Empty state for no payments/settlements | 1254 x 1254 |
 | `dashboard-insights-visual.png` / `.webp` | Dashboard card or insight panel visual | 1672 x 941 |
 
 ## Prompt Set
@@ -113,3 +110,5 @@ Avoid: dark analytics screens, stock-market candles, crypto, neon gradients, pur
 WebP siblings were generated with `ffmpeg -q:v 82` for lighter UI usage. Keep PNG files as source/master copies.
 
 `public/banner.png` is a copy of `fairpay-og-social-preview.png` so existing Open Graph, Twitter, and structured-data metadata continue to use `/banner.png`.
+
+The empty-state pictures were replaced by the receipt scenes in `public/assets/brand/` (see `src/components/brand/brand-scene.tsx`).

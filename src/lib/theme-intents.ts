@@ -26,11 +26,11 @@ export const themeIntentTones: Record<ThemeIntent, ThemeIntentTone> = {
     chartColor: "var(--primary)",
   },
   accent: {
-    surface: "bg-accent/10",
-    border: "border-accent/20",
-    text: "text-accent",
-    icon: "text-accent",
-    chartColor: "var(--accent)",
+    surface: "bg-accent",
+    border: "border-accent-foreground/10",
+    text: "text-accent-foreground",
+    icon: "text-accent-foreground",
+    chartColor: "var(--accent-foreground)",
   },
   info: {
     surface: "bg-status-info-bg",

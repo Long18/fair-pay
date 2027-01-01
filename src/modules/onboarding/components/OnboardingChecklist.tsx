@@ -157,7 +157,7 @@ export function OnboardingChecklist() {
         >
           <ProgressRing completed={completedCount} total={totalCount} />
           <img
-            src="/assets/fab/fab-onboarding-checklist.png"
+            src="/assets/fab/fab-onboarding-checklist.webp"
             alt=""
             aria-hidden="true"
             className="relative z-10 h-5 w-5 object-contain"

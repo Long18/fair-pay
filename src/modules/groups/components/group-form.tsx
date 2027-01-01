@@ -199,7 +199,7 @@ export const GroupForm = ({
                     className="hidden"
                     disabled={isUploadingAvatar}
                   />
-                  <Avatar
+                  <Avatar owner={nameValue}
                     className={cn(
                       "h-20 w-20 cursor-pointer border-2 border-dashed border-muted-foreground/30 hover:border-primary/50 transition-colors",
                       isUploadingAvatar && "opacity-50"

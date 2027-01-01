@@ -1,3 +1,4 @@
+import { BrandScene } from "@/components/brand/brand-scene";
 import { useMemo, useState } from "react";
 import { addMonths, format, parse } from "date-fns";
 import { gooeyToast as toast } from "goey-toast";
@@ -171,9 +172,10 @@ export function PersonalLedgerPage() {
             ))}
 
             {rows.length === 0 ? (
-              <p className="py-8 text-center text-sm text-muted-foreground">
-                {t("personalLedger.empty", "Nothing recorded this month yet.")}
-              </p>
+              <div className="py-8 text-center text-sm text-muted-foreground">
+                <BrandScene name="money" className="mx-auto mb-3" />
+                <p>{t("personalLedger.empty", "Nothing recorded this month yet.")}</p>
+              </div>
             ) : (
               <ul className="divide-y divide-border/60 overflow-hidden rounded-xl border border-border/60">
                 {rows.map((row) => {

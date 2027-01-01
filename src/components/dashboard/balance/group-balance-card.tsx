@@ -89,7 +89,7 @@ export const GroupBalanceCard = ({ group, currency = "VND" }: GroupBalanceCardPr
               {group.top_debtors.slice(0, 3).map((debtor, index) => (
                 <div key={debtor.user_id} className="flex items-center gap-2 text-sm">
                   <span className="text-xs text-muted-foreground w-4">{index + 1}.</span>
-                  <Avatar className="h-6 w-6">
+                  <Avatar owner={debtor.user_name} className="h-6 w-6">
                     <AvatarImage src={debtor.avatar_url || undefined} />
                     <AvatarFallback className="text-xs">
                       {debtor.user_name.substring(0, 2).toUpperCase()}

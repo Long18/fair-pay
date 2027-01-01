@@ -1,3 +1,4 @@
+import { SplitInitials, TornSheet } from "@/components/brand/torn-sheet";
 import { useTranslation } from "react-i18next";
 import { useGo } from "@refinedev/core";
 import { useHaptics } from "@/hooks/use-haptics";
@@ -158,18 +159,16 @@ export function GroupCard({
       <CardHeader className="grid-cols-1 gap-3 px-4 pb-0 sm:px-5">
         <div className="flex min-w-0 items-start gap-3">
           <Avatar
+            owner=""
             className={cn(
-              "size-11 shrink-0 sm:size-12",
+              "size-11 shrink-0 overflow-visible rounded-md sm:size-12",
               isArchived && "opacity-75"
             )}
           >
             <AvatarImage src={group.avatar_url || undefined} alt={group.name} />
-            <AvatarFallback className="bg-muted text-sm font-semibold text-foreground">
-              {isArchived ? (
-                <ArchiveIcon className="size-5 text-amber-600" />
-              ) : (
-                getInitials(group.name)
-              )}
+            <AvatarFallback className="rounded-none bg-transparent">
+              <TornSheet seed={group.id} pieces={2} width={72} height={72} gap={7} tilt={1.5} teeth={6} quiet className="absolute inset-0 size-full" />
+              {isArchived ? <ArchiveIcon className="relative size-5 text-white" /> : <SplitInitials text={getInitials(group.name)} className="text-base" />}
             </AvatarFallback>
           </Avatar>
 
@@ -232,9 +231,9 @@ export function GroupCard({
             {group.members.slice(0, 5).map((member) => (
               <Tooltip key={member.id}>
                 <TooltipTrigger asChild>
-                  <Avatar className="-ml-1.5 size-7 border-2 border-background first:ml-0">
+                  <Avatar owner={member.name} className="-ml-1.5 size-7 border-2 border-background first:ml-0">
                     <AvatarImage src={member.avatar_url || undefined} />
-                    <AvatarFallback className="bg-muted text-[10px] text-foreground">
+                    <AvatarFallback className="text-[10px]">
                       {getInitials(member.name)}
                     </AvatarFallback>
                   </Avatar>

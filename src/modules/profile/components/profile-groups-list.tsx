@@ -74,7 +74,7 @@ export const ProfileGroupsList = ({
               onClick={() => openGroup(group.id)}
               onKeyDown={onButtonKeyDown(() => openGroup(group.id))}
             >
-              <Avatar className="h-9 w-9 shrink-0 rounded-lg">
+              <Avatar owner={group.name} className="h-9 w-9 shrink-0 rounded-lg">
                 <AvatarImage src={group.avatar_url || undefined} alt="" className="rounded-lg" />
                 <AvatarFallback className="rounded-lg bg-primary/10 text-xs font-semibold text-primary">
                   {getInitials(group.name)}

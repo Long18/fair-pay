@@ -1,3 +1,4 @@
+import { BrandScene } from "@/components/brand/brand-scene";
 import { useGetIdentity, useList, useGo } from "@refinedev/core";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
@@ -275,6 +276,7 @@ export const ExpenseContextSelector = () => {
         className="max-w-md"
       >
         <div className="flex flex-col items-center gap-4 py-8 text-center">
+          <BrandScene name="friends" />
           <div className="space-y-1">
             <p className="text-sm font-medium">
               {t("expenses.context.emptyTitle")}
@@ -331,7 +333,8 @@ export const ExpenseContextSelector = () => {
         <div className="max-h-[42vh] overflow-y-auto md:max-h-72">
           {/* No results */}
           {trimmedSearch && filteredOptions.length === 0 && (
-            <div className="py-8 text-center">
+            <div className="py-6 text-center">
+              <BrandScene name="search" size="sm" className="mx-auto mb-2" />
               <p className="text-sm font-medium">{t("expenses.context.noResults")}</p>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {t("expenses.context.noResultsHint")}

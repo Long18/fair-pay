@@ -1,3 +1,4 @@
+import { BrandScene } from "@/components/brand/brand-scene";
 import { useList } from "@refinedev/core";
 import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -77,21 +78,7 @@ export const PaymentList = ({ groupId, friendshipId }: PaymentListProps) => {
       <Card className="border-dashed">
         <CardContent className="py-12 text-center">
           <div className="mx-auto flex max-w-md flex-col items-center gap-4">
-            <picture className="block w-52 sm:w-60">
-              <source
-                srcSet="/assets/generated/empty-state-payments.webp"
-                type="image/webp"
-              />
-              <img
-                src="/assets/generated/empty-state-payments.png"
-                alt=""
-                width={1254}
-                height={1254}
-                className="h-auto w-full"
-                decoding="async"
-                loading="lazy"
-              />
-            </picture>
+            <BrandScene name="money" size="lg" />
             <p className="text-muted-foreground">No payments recorded yet</p>
           </div>
         </CardContent>

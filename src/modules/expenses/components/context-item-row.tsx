@@ -61,7 +61,7 @@ export function ContextItemRow({
     >
       <button type="button" onClick={onClick}>
         <ItemMedia>
-          <Avatar className="size-8">
+          <Avatar owner={name} className="size-8">
             {avatarUrl && <AvatarImage src={avatarUrl} alt={name} />}
             <AvatarFallback
               className={cn("text-xs font-semibold", colorClass)}
