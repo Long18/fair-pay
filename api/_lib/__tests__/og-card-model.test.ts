@@ -91,7 +91,7 @@ describe('debtCard', () => {
 
   it('mends the sheet once everything is paid', () => {
     const card = debtCard(debt([item({ remaining: 0, settled_amount: 85000 })]), 'vi')
-    expect(card).toMatchObject({ headline: 'Hết nợ', sub: 'đã trả đủ 85.000đ', tears: [] })
+    expect(card).toMatchObject({ headline: 'Hết nợ', sub: 'đã trả đủ 85.000đ', tone: 'settled' })
   })
 
   it('tells people with the same given name apart', () => {
@@ -108,14 +108,14 @@ describe('expenseCard', () => {
     expect(card.people.map((person) => [person.name, person.paid])).toEqual([
       ['Hà', true], ['Dũng', false], ['Khách', false],
     ])
-    expect(card.tears).toEqual([1, 2])
+    expect(card.people.map((person) => person.owes)).toEqual([undefined, '85.000đ', '85.000đ'])
     expect(expenseCard(expense(), 'en').sub).toBe('2 people still owe Hà 170.000đ')
   })
 
   it('is whole when everyone has paid', () => {
     const paid = expense().participants.map((person) => ({ ...person, remaining: 0 }))
     const card = expenseCard(expense({ participants: paid }), 'vi')
-    expect(card).toMatchObject({ tears: [], tone: 'settled', sub: 'cả 3 người đã trả đủ' })
+    expect(card).toMatchObject({ strips: true, tone: 'settled', sub: 'cả 3 người đã trả đủ' })
   })
 
   it('folds a long list without changing the count', () => {
@@ -124,7 +124,7 @@ describe('expenseCard', () => {
     }))
     const card = expenseCard(expense({ participants: many }), 'vi')
     expect(card.people).toHaveLength(6)
-    expect(card.people[5].name).toBe('+7')
+    expect(card.people[5]).toMatchObject({ name: '+7', owes: '7.000đ' })
     expect(card.sub).toBe('10 người còn nợ Hà 10.000đ')
   })
 })

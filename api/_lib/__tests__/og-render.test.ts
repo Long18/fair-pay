@@ -1,9 +1,10 @@
 // @vitest-environment node
+import { readFileSync } from 'node:fs'
 import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
 
 import { renderOgCard, renderPair } from '../../og/[action]'
-import { homeCard } from '../og-card-model'
+import { homeCard, OG_DESIGN } from '../og-card-model'
 import { toCardJpeg } from '../og-photos'
 
 const decode = (uri: string) => Buffer.from(uri.split(',')[1], 'base64')
@@ -41,8 +42,15 @@ describe('renderOgCard', () => {
   }, 20_000)
 })
 
+describe('the home page picture', () => {
+  it('gets a new address with every redesign', () => {
+    const addresses = [...readFileSync('index.html', 'utf8').matchAll(/og-home\.jpg[^"]*/g)].map(([address]) => address)
+    expect(addresses).toEqual([`og-home.jpg?v=${OG_DESIGN}`, `og-home.jpg?v=${OG_DESIGN}`])
+  })
+})
+
 describe('renderPair', () => {
-  it('draws the torn sheet for an email and never more than two letters a side', async () => {
+  it('draws the two people for an email and never more than two letters a side', async () => {
     const image = await renderPair('MQ', 'ĐL')
     expect(await sharp(image).metadata()).toMatchObject({ format: 'jpeg', width: 1240, height: 370 })
     expect(image.length).toBeLessThan(300 * 1024)

@@ -2,16 +2,16 @@ import type { CSSProperties, ReactNode } from "react";
 import { categoryLook } from "../../../api/_lib/og-card-model";
 import type { OgIcon, OgInk } from "../../../api/_lib/og-card-model";
 import { OG_ICONS } from "../../../api/_lib/og-icons";
-import { sheetSvg } from "../../../api/_lib/og-sheet";
 import { cn } from "@/lib/utils";
+import { printSvg } from "./print-svg";
 
 const sheets = new Map<OgInk, string>();
 
-/** The printed paper of the link previews, so a category has one colour everywhere. */
+/** Printed paper, one colour per category. */
 export function paperStyle(ink: OgInk, size = 760): CSSProperties {
   let image = sheets.get(ink);
   if (!image) {
-    image = `url("data:image/svg+xml;base64,${btoa(sheetSvg({ id: `chi-${ink}`, ink, height: 420, cuts: [], iconTop: 0, iconScale: 0 }))}")`;
+    image = `url("data:image/svg+xml;base64,${btoa(printSvg(ink))}")`;
     sheets.set(ink, image);
   }
   // Light from above over the print, as on the app icon

@@ -39,6 +39,9 @@ export function createShareHandler(resolve: (url: URL, base: string) => ShareLin
     const version = cardVersion(card)
     const shareUrl = new URL(link.sharePath, base)
     if (lang === 'en') shareUrl.searchParams.set('lang', lang)
+    // Chat apps look a link up by this address too, so a newly shared one must not be folded into the old one.
+    const shared = url.searchParams.get('v')
+    if (shared && /^\w{1,16}$/.test(shared)) shareUrl.searchParams.set('v', shared)
     const appUrl = new URL(link.appPath, base)
     if (link.kind === 'expense' || link.kind === 'debt') appUrl.searchParams.set('v', version)
 

@@ -40,6 +40,13 @@ describe('share pages', () => {
     expect(meta(html, 'og:image')).toContain('lang=en')
   })
 
+  it('keeps the version of a newly shared link, so chat apps do not reuse the old preview', async () => {
+    const html = await (await open(expenseShare, `/api/share/expense?id=${A}&v=hk2f9`)).text()
+    expect(meta(html, 'og:url')).toBe(`${BASE}/share/expenses/${A}?v=hk2f9`)
+    const odd = await (await open(expenseShare, `/api/share/expense?id=${A}&v=${encodeURIComponent('"><b>')}`)).text()
+    expect(meta(odd, 'og:url')).toBe(`${BASE}/share/expenses/${A}`)
+  })
+
   it('reads a debt token and shortens older links without losing the language', async () => {
     const token = encodeDebtToken(A, B)
     await open(debtShare, `/api/share/debt?t=${token}`)

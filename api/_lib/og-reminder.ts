@@ -1,6 +1,6 @@
 import { displayNames } from './og-card-model.js'
 import type { OgLang } from './og-format.js'
-import { CARD_WIDTH, INKS, linePath, randomFrom, ribbon, rosette, type Point } from './og-sheet.js'
+import { CARD_WIDTH, linePath, paperDefs, randomFrom, type Point } from './og-sheet.js'
 
 /**
  * The picture of a Slack reminder: a sheet with one tear-off tab per person who
@@ -92,7 +92,7 @@ export function reminderCard(people: ReminderPerson[], lang: OgLang, now = new D
   const day = part({ day: '2-digit', month: '2-digit' }).replace('-', '/')
   return {
     height: two ? 900 : 630,
-    sheet: { x, y: two ? 290 : 36, width, height: two ? 320 : 302 },
+    sheet: { x, y: two ? 290 : 118, width, height: two ? 320 : 220 },
     tabs,
     headline,
     sub,
@@ -112,8 +112,6 @@ export function reminderSheetSvg({ height, sheet, tabs }: ReminderCard, photos: 
   const { x, y, width } = sheet
   const bottom = y + sheet.height
   const length = tabs.some((tab) => tab.up) ? TAB_LENGTH.two : TAB_LENGTH.one
-  const [paper, lineA, lineB] = INKS.teal
-  const random = randomFrom(`reminder${tabs.length}`)
 
   const faces: string[] = []
   const pieces = tabs.map((tab, i) => {
@@ -145,21 +143,14 @@ export function reminderSheetSvg({ height, sheet, tabs }: ReminderCard, photos: 
     return `<path d="${linePath(points, true)}"${lean}/>`
   }).join('')
 
-  const middle = (y + bottom) / 2
   const cut = (at: number) => `<path d="M${x} ${at}h${width}"/>`
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD_WIDTH}" height="${height}" viewBox="0 0 ${CARD_WIDTH} ${height}">`,
-    `<defs><linearGradient id="ink" x1="0" y1="0" x2="1" y2=".3"><stop offset="0" stop-color="${lineA}"/><stop offset=".5" stop-color="${lineB}"/><stop offset="1" stop-color="${lineA}"/></linearGradient>`,
-    '<filter id="blur" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="9"/></filter>',
-    `<clipPath id="sheet"><rect x="${x}" y="${y}" width="${width}" height="${sheet.height}"/></clipPath></defs>`,
-    `<g fill="#0A2A28" opacity=".26" filter="url(#blur)" transform="translate(0 9)"><rect x="${x}" y="${y}" width="${width}" height="${sheet.height}"/>${pieces}</g>`,
-    `<g fill="#fff">${pieces}</g>`,
+    `<defs>${paperDefs('teal')}</defs>`,
+    `<g fill="#04211F" opacity=".3" filter="url(#blur)" transform="translate(0 9)"><rect x="${x}" y="${y}" width="${width}" height="${sheet.height}" rx="26"/>${pieces}</g>`,
+    `<g fill="#fff">${pieces}<rect x="${x}" y="${y}" width="${width}" height="${sheet.height}" rx="${tabs.some((tab) => tab.up) ? 4 : 26}"/><rect x="${x}" y="${bottom - 40}" width="${width}" height="40"/></g>`,
     ...faces,
-    `<g clip-path="url(#sheet)"><rect x="${x}" y="${y}" width="${width}" height="${sheet.height}" fill="${paper}"/><g fill="none" stroke="url(#ink)" stroke-width="1.4">`,
-    `<path opacity=".32" d="${ribbon(random, y + 40, 64, 8)}${ribbon(random, bottom - 40, 60, 8)}"/>`,
-    `<path opacity=".5" d="${rosette(random, x + 30, middle, 150, 10)}${rosette(random, x + width - 30, middle, 150, 10)}"/>`,
-    `<path opacity=".2" d="${rosette(random, CARD_WIDTH / 2, middle, 230, 12)}"/></g></g>`,
-    `<g stroke="#fff" stroke-width="3" stroke-dasharray="9 9" opacity=".75">${cut(bottom - 9)}${tabs.some((tab) => tab.up) ? cut(y + 9) : ''}</g>`,
+    `<g stroke="#B9CFCA" stroke-width="4" stroke-dasharray="2 13" stroke-linecap="round">${cut(bottom - 9)}${tabs.some((tab) => tab.up) ? cut(y + 9) : ''}</g>`,
     '</svg>',
   ].join('')
 }

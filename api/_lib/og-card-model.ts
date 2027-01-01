@@ -20,6 +20,8 @@ export interface OgPerson {
   logo?: boolean
   /** "+4": people who did not fit. */
   more?: boolean
+  /** What this person still owes. */
+  owes?: string
 }
 
 export interface OgRow {
@@ -31,17 +33,17 @@ export interface OgRow {
 
 /** Everything a card shows. The picture and the text beside it come from the same model. */
 export interface OgCardModel {
-  /** Seeds the line pattern and the tear, so one link always looks the same. */
+  /** Seeds how the paper lies, so one link always looks the same. */
   id: string
   ink: OgInk
   icon?: OgIcon
   photoPath?: string | null
   rows?: OgRow[]
   people: OgPerson[]
-  /** Where the sheet is torn, as the number of people left of each tear. */
-  tears: number[]
-  /** Everyone gets a name under the avatar. */
-  named?: boolean
+  /** Everyone gets a strip of their own, torn off while they still owe. */
+  strips?: boolean
+  /** Three receipts instead of one, for links about a crowd. */
+  crowd?: boolean
   top: string
   headline: string
   tone: 'owed' | 'settled' | 'neutral'
@@ -124,14 +126,13 @@ export function expenseCard(expense: OgExpense, lang: OgLang): OgCardModel {
   const owed = unpaid.reduce((sum, p) => sum + p.remaining, 0)
 
   const unpaidSlots = Math.min(unpaid.length, Math.max(3, MAX_CIRCLES - paid.length))
-  const left = fold(paid, MAX_CIRCLES - unpaidSlots)
-  const right = fold(unpaid, unpaidSlots)
-  const people = [...left, ...right].map(({ name, avatarUrl, paid: done, more }: OgPerson) => ({
-    name, avatarUrl, paid: done, more,
+  const right = fold(unpaid, unpaidSlots).map((person, i) => {
+    const folded = person.more ? unpaid.slice(i) : unpaid.slice(i, i + 1)
+    return { ...person, owes: money(folded.reduce((sum, p) => sum + p.remaining, 0)) }
+  })
+  const people = [...fold(paid, MAX_CIRCLES - unpaidSlots), ...right].map(({ name, avatarUrl, paid: done, more, owes }: OgPerson) => ({
+    name, avatarUrl, paid: done, more, owes,
   }))
-  const tears = everyone.length < MAX_CIRCLES
-    ? right.map((_, i) => left.length + i).filter((at) => at > 0)
-    : left.length > 0 && right.length > 0 ? [left.length] : []
 
   const payerIndex = expense.participants.findIndex((p) => p.user_id !== null && p.user_id === expense.payer?.id)
   const payer = payerIndex >= 0 ? names[payerIndex] : expense.payer ? shortName(expense.payer.name) : null
@@ -159,8 +160,7 @@ export function expenseCard(expense: OgExpense, lang: OgLang): OgCardModel {
     ...categoryLook(expense.category),
     photoPath: expense.photo_path,
     people,
-    tears,
-    named: true,
+    strips: people.length > 0,
     top: what,
     headline: money(expense.amount),
     tone: settled ? 'settled' : 'neutral',
@@ -211,7 +211,7 @@ export function debtCard(debt: OgDebt, lang: OgLang): OgCardModel {
   const counterparty = { name: counterpartyName, avatarUrl: debt.counterparty.avatar_url }
   const viewerIsDebtor = viewerOwes >= 0
   const [debtor, creditor] = viewerIsDebtor ? [viewer, counterparty] : [counterparty, viewer]
-  // The same two people always get the same pattern, whoever shares the link.
+  // The same two people always get the same paper, whoever shares the link.
   const id = [debt.viewer.id, debt.counterparty.id].sort().join('')
   const both = vi ? `${debtor.name} và ${creditor.name}` : `${debtor.name} and ${creditor.name}`
 
@@ -222,7 +222,7 @@ export function debtCard(debt: OgDebt, lang: OgLang): OgCardModel {
       : vi ? `đã trả đủ ${money(paidTotal)}` : `${money(paidTotal)} fully paid`
     const look = debt.items.length === 1 ? categoryLook(debt.items[0].category) : { ink: 'teal' as const }
     return {
-      id, ...look, people: [debtor, { ...creditor, paid: debt.items.length > 0 }], tears: [],
+      id, ...look, people: [debtor, creditor],
       top: both, headline: vi ? 'Hết nợ' : 'All settled', tone: 'settled', sub,
       title: vi ? `${both} đã hết nợ` : `${both} are all settled`, description: sub,
     }
@@ -241,7 +241,7 @@ export function debtCard(debt: OgDebt, lang: OgLang): OgCardModel {
     const [item] = open
     const what = label(item)
     return {
-      id, ...categoryLook(item.category), photoPath: item.photo_path, people, tears: [1],
+      id, ...categoryLook(item.category), photoPath: item.photo_path, people,
       top: vi ? `${debtor.name} nợ ${creditor.name}` : `${debtor.name} owes ${creditor.name}`,
       headline: money(net), tone: 'owed', sub: what,
       date: item.expense_date ? formatOgDate(item.expense_date, lang) : undefined,
@@ -271,14 +271,14 @@ export function debtCard(debt: OgDebt, lang: OgLang): OgCardModel {
   if (net === 0) {
     const sub = vi ? 'hai bên nợ qua lại bằng nhau' : 'what they owe each other cancels out'
     return {
-      id, ink: 'teal', rows, people, tears: [1], top: both,
+      id, ink: 'teal', rows, people, top: both,
       headline: vi ? 'Hoà nhau' : 'Even', tone: 'settled', sub,
       title: vi ? `${both} đang hoà nhau` : `${both} are even`, description: list,
     }
   }
   const relation = vi ? `${debtor.name} nợ ${creditor.name}` : `${debtor.name} owes ${creditor.name}`
   return {
-    id, ink: 'teal', rows, people, tears: [1], top: relation,
+    id, ink: 'teal', rows, people, top: relation,
     headline: money(net), tone: 'owed',
     sub: mutual ? (vi ? 'sau khi trừ qua lại' : 'after what is owed back') : count,
     title: `${relation} ${money(net)}`, description: list,
@@ -290,7 +290,7 @@ export function debtWithCard(person: { id: string; name: string; avatar_url: str
   const vi = lang === 'vi'
   const name = sanitizeOgText(person.name)
   return {
-    id: person.id, ink: 'teal', tears: [1],
+    id: person.id, ink: 'teal',
     people: [{ name: vi ? 'bạn' : 'you', you: true }, { name, avatarUrl: person.avatar_url }],
     top: vi ? `Bạn và ${name}` : `You and ${name}`,
     headline: vi ? 'Xem sổ nợ' : 'See the balance', tone: 'settled',
@@ -313,7 +313,7 @@ export function groupCard(
     ? vi ? `${count} thành viên` : `${count} member${count === 1 ? '' : 's'}`
     : vi ? 'chia tiền chung' : 'splitting expenses'
   return {
-    id: group.id, ink: 'cyan', tears: [], people: [{ name, avatarUrl: group.avatar_url }],
+    id: group.id, ink: 'cyan', crowd: true, people: [{ name, avatarUrl: group.avatar_url }],
     top: vi ? 'Nhóm' : 'Group', headline: name, tone: 'neutral', sub: members,
     title: vi ? `Nhóm ${name}` : name,
     description: (group.description && sanitizeOgText(group.description))
@@ -334,7 +334,7 @@ export function profileCard(
   const vi = lang === 'vi'
   const name = sanitizeOgText(profile.full_name)
   return {
-    id: profile.id, ink: 'blue', tears: [], people: [{ name: shortName(name), avatarUrl: profile.avatar_url }],
+    id: profile.id, ink: 'blue', people: [{ name: shortName(name), avatarUrl: profile.avatar_url }],
     top: vi ? 'Kết nối với' : 'Connect with', headline: name, tone: 'neutral',
     sub: vi ? 'trên FairPay' : 'on FairPay',
     title: vi ? `${name} trên FairPay` : `${name} on FairPay`,
@@ -348,7 +348,7 @@ export function friendsCard(friendshipId: string, friends: [OgProfile, OgProfile
   const names = displayNames(friends.map((friend) => friend.full_name))
   const both = names.join(vi ? ' và ' : ' and ')
   return {
-    id: friendshipId, ink: 'blue', tears: [],
+    id: friendshipId, ink: 'blue',
     people: friends.map((friend, i) => ({ name: names[i], avatarUrl: friend.avatar_url })),
     top: vi ? 'Bạn bè trên FairPay' : 'Friends on FairPay', headline: both, tone: 'neutral',
     sub: vi ? 'chia tiền chung' : 'splitting expenses',
@@ -364,7 +364,7 @@ export function inviteCard(inviter: OgProfile | null, lang: OgLang): OgCardModel
     ? vi ? `${name} rủ bạn chia tiền chung` : `${name} wants to split with you`
     : vi ? 'Rủ bạn chia tiền chung' : 'Split expenses together'
   return {
-    id: inviter?.id ?? 'invite', ink: 'teal', tears: [1],
+    id: inviter?.id ?? 'invite', ink: 'teal',
     people: [
       name ? { name, avatarUrl: inviter?.avatar_url } : { name: 'FairPay', logo: true },
       { name: vi ? 'bạn' : 'you', you: true },
@@ -380,8 +380,7 @@ export function inviteCard(inviter: OgProfile | null, lang: OgLang): OgCardModel
 export function homeCard(lang: OgLang): OgCardModel {
   const vi = lang === 'vi'
   return {
-    id: 'home', ink: 'teal', tears: [1],
-    people: [{ name: 'FairPay', logo: true }, { name: vi ? 'bạn' : 'you', you: true }],
+    id: 'home', ink: 'teal', crowd: true, people: [],
     top: vi ? 'Chia tiền chung' : 'Split expenses',
     headline: vi ? 'Ai nợ ai, nợ gì' : 'Who owes what', tone: 'settled',
     sub: vi ? 'rõ từng khoản' : 'clear to the last item',
@@ -393,7 +392,7 @@ export function homeCard(lang: OgLang): OgCardModel {
 export function missingCard(lang: OgLang): OgCardModel {
   const vi = lang === 'vi'
   return {
-    id: 'missing', ink: 'grey', icon: 'broken', people: [], tears: [0],
+    id: 'missing', ink: 'grey', icon: 'broken', people: [],
     top: vi ? 'Không mở được' : 'Nothing to show',
     headline: vi ? 'Link này không còn' : 'This link is gone', tone: 'neutral',
     sub: vi ? 'link sai hoặc khoản đã bị xoá' : 'wrong link, or it was deleted',
@@ -402,12 +401,15 @@ export function missingCard(lang: OgLang): OgCardModel {
   }
 }
 
+/** Raise this whenever the pictures are redrawn, and regenerate public/og-home.jpg (see its test). */
+export const OG_DESIGN = '2'
+
 /**
  * Chat apps keep a picture for as long as its address stays the same, so the
- * address has to change with anything the card shows.
+ * address has to change with anything the card shows, and with how it is drawn.
  */
 export function cardVersion(card: OgCardModel): string {
   let hash = 2166136261
-  for (const char of JSON.stringify(card)) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619)
+  for (const char of OG_DESIGN + JSON.stringify(card)) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619)
   return (hash >>> 0).toString(36)
 }

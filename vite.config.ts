@@ -159,10 +159,10 @@ const pwaPlugins = VitePWA({
                     cacheableResponse: { statuses: [0, 200] },
                 },
             },
-            // Generic images (extension-based URLs, e.g. OG images, third-party assets)
+            // Images with a fixed name (logo, illustrations, third-party): show the saved one, fetch the current one behind it
             {
                 urlPattern: /\.(png|jpg|jpeg|svg|gif|webp|avif|ico)$/i,
-                handler: 'CacheFirst',
+                handler: 'StaleWhileRevalidate',
                 options: {
                     cacheName: 'image-cache',
                     expiration: {

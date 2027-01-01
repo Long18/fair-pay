@@ -30,6 +30,8 @@ export default createShareHandler((url, base) => {
   const shortUrl = new URL(sharePath, base)
   const lang = searchParams.get('lang')
   if (lang) shortUrl.searchParams.set('lang', lang)
+  const shared = searchParams.get('v')
+  if (shared) shortUrl.searchParams.set('v', shared)
   return new Response(null, {
     status: 301,
     headers: {
