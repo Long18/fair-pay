@@ -12,7 +12,6 @@ import { supabaseClient } from '@/utility/supabaseClient';
 import { BankInfo } from '@/types/user-settings';
 import { resolveDevBankInfo } from '@/lib/bank/dev-preview-bank-settings';
 import { isAdmin } from '@/lib/rbac';
-import { fetchPayeePaymentInfo } from './payee-payment-info';
 
 interface UseBankSettingsReturn {
   bankInfo: BankInfo | null;
@@ -145,53 +144,6 @@ export function useBankSettings(): UseBankSettingsReturn {
     error,
     saveBankInfo,
     clearBankInfo,
-    isConfigured,
-  };
-}
-
-/**
- * Hook to fetch another user's bank settings (for payment)
- */
-export function usePayeeBankSettings(userId: string | undefined) {
-  const [bankInfo, setBankInfo] = useState<BankInfo | null>(null);
-  const [isLoading, setIsLoading] = useState(() => Boolean(userId));
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!userId) {
-      setBankInfo(null);
-      setIsLoading(false);
-      return;
-    }
-
-    const fetchPayeeBankInfo = async () => {
-      setIsLoading(true);
-      setError(null);
-      try {
-        const info = await fetchPayeePaymentInfo(userId);
-        const raw = info?.bank_info ?? null;
-        setBankInfo(resolveDevBankInfo(raw));
-      } catch (err) {
-        console.error('Error fetching payee bank settings:', err);
-        setError('Failed to load payee bank info');
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchPayeeBankInfo();
-  }, [userId]);
-
-  const isConfigured = Boolean(
-    bankInfo?.bank &&
-    bankInfo?.account &&
-    bankInfo?.accountName
-  );
-
-  return {
-    bankInfo,
-    isLoading,
-    error,
     isConfigured,
   };
 }

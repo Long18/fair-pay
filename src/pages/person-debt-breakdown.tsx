@@ -472,7 +472,7 @@ export const PersonDebtBreakdown = () => {
           totalIOwe={summary.total_i_owe}
           totalTheyOwe={summary.total_they_owe}
           counterpartyId={userId!}
-          onPaymentComplete={refetch}
+          onPaid={refetch}
           onMarkPaid={handleMarkPaid}
           claims={claims}
           onViewClaim={(claim) => openClaim(claim.id)}

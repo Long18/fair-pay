@@ -11,14 +11,16 @@ export function Perforation({ className }: { className?: string }) {
   return <div aria-hidden className={cn("brand-perforation", className)} />;
 }
 
-/** The receipt holding the top edge of a sheet. Lives inside a `Paper` with room above it. */
-export function PeekingReceipt({ mood = "open", className }: { mood?: Mood; className?: string }) {
+/** The receipt holding the top edge of a sheet. Lives inside a `Paper` with room above it. `away`: it ducked behind the sheet. */
+export function PeekingReceipt({ mood = "open", away = false, className }: { mood?: Mood; away?: boolean; className?: string }) {
   return (
     <span aria-hidden className={cn("pointer-events-none absolute bottom-full right-4 block w-[8.5rem] select-none md:right-10 md:w-[12rem]", className)}>
-      <span className="relative block aspect-[360/236]">
-        <BubbleFace who="peek" mood={mood} />
+      <span className="relative block aspect-[360/236] overflow-hidden">
+        <span className={cn("block size-full transition-transform duration-300 ease-in-out motion-reduce:transition-none", away && "translate-y-full")}>
+          <BubbleFace who="peek" mood={mood} />
+        </span>
       </span>
-      <img src="/assets/brand/bubble/hands.webp" alt="" draggable={false} className="absolute left-0 top-[calc(100%-0.6rem)] w-full md:top-[calc(100%-1rem)]" />
+      <img src="/assets/brand/bubble/hands.webp" alt="" draggable={false} className={cn("absolute left-0 top-[calc(100%-0.6rem)] w-full transition-opacity duration-200 motion-reduce:transition-none md:top-[calc(100%-1rem)]", away && "opacity-0")} />
     </span>
   );
 }

@@ -9,7 +9,6 @@ import { supabaseClient } from '@/utility/supabaseClient';
 import { MomoInfo } from '@/types/user-settings';
 import { resolveDevMomoInfo } from '@/lib/bank/dev-preview-bank-settings';
 import { isUserSettingsMomoInfoColumnMissing } from '@/lib/supabase/postgrest-errors';
-import { fetchPayeePaymentInfo } from './payee-payment-info';
 
 export type MomoSettingsErrorCode = 'schema_not_ready' | 'generic';
 
@@ -176,46 +175,4 @@ export async function uploadMomoQrImage(userId: string, file: File): Promise<str
 
   const { data } = supabaseClient.storage.from('payment-settings').getPublicUrl(filePath);
   return data.publicUrl;
-}
-
-export function usePayeeMomoInfo(userId: string | undefined) {
-  const [momoInfo, setMomoInfo] = useState<MomoInfo | null>(null);
-  const [isLoading, setIsLoading] = useState(() => Boolean(userId));
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!userId) {
-      setMomoInfo(null);
-      setIsLoading(false);
-      return;
-    }
-
-    const fetchPayeeMomo = async () => {
-      setIsLoading(true);
-      setError(null);
-      try {
-        const info = await fetchPayeePaymentInfo(userId);
-        const raw = info?.momo_info ?? null;
-        setMomoInfo(resolveDevMomoInfo(raw));
-      } catch (err) {
-        console.error('Error fetching payee MoMo settings:', err);
-        setError('Failed to load payee MoMo info');
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchPayeeMomo();
-  }, [userId]);
-
-  const isConfigured = Boolean(
-    momoInfo?.accountName?.trim() && momoInfo?.phone?.trim()
-  );
-
-  return {
-    momoInfo,
-    isLoading,
-    error,
-    isConfigured,
-  };
 }

@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { useGetIdentity, useGo } from "@refinedev/core";
 import { useTranslation } from "react-i18next";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -17,9 +16,8 @@ import type { PaymentClaim } from "@/components/debts/claims/types";
 import { useHaptics } from "@/hooks/use-haptics";
 import { formatCurrency } from "@/lib/locale-utils";
 import { cn } from "@/lib/utils";
-import type { ExpenseSplit } from "@/modules/expenses/types";
-import { usePayeeOnlinePaymentMethods } from "@/hooks/payment/use-payee-online-payment-methods";
-import { PaymentMethodDropdown } from "@/modules/payments/components/payment-method-dropdown";
+import { usePayWays } from "@/hooks/payment/use-pay-ways";
+import { PayHere } from "@/modules/payments/components/pay-here";
 import { buildDebtShareUrl } from "@/modules/debts/utils/share-url";
 import { Profile } from "@/modules/profile/types";
 import { SharePlatformPicker } from "@/components/share/share-platform-picker";
@@ -40,7 +38,8 @@ interface DebtBreakdownHeaderProps {
   totalIOwe: number;
   totalTheyOwe: number;
   counterpartyId: string;
-  onPaymentComplete?: () => void;
+  /** SePay saw the money arrive. */
+  onPaid?: () => void;
   /** One tap: the viewer says everything they owe is paid. */
   onMarkPaid?: () => void;
   /** Admins only: close every open item with this person at once. */
@@ -84,7 +83,7 @@ export function DebtBreakdownHeader({
   totalIOwe,
   totalTheyOwe,
   counterpartyId,
-  onPaymentComplete,
+  onPaid,
   onMarkPaid,
   onSettleAll,
   isSettlingAll = false,
@@ -108,36 +107,15 @@ export function DebtBreakdownHeader({
 
   const payeeId = paymentPayeeId ?? counterpartyId;
   const payeeName = paymentPayeeName ?? counterpartyName;
-  const { isLoading: isPaymentMethodsLoading, hasOnlineMethods } =
-    usePayeeOnlinePaymentMethods(payeeId, allowSepay);
-
-  const canPayOnline =
-    iOweThem &&
-    totalIOwe > 0 &&
-    !isPaymentMethodsLoading &&
-    !allWaiting &&
-    hasOnlineMethods;
+  const ways = usePayWays(payeeId);
+  const noWayToPay = ways.ready && !ways.bank && !ways.momo && !(allowSepay && ways.hasSepay);
+  const canPay = iOweThem && totalIOwe > 0 && netAmount > 0 && !allWaiting;
   const waiting = claims.filter((claim) => claim.status === "waiting");
   const incomingClaim = waiting.find((claim) => claim.from_id === counterpartyId);
   const outgoingClaim = waiting.find((claim) => claim.to_id === counterpartyId);
   const canMarkPaid = iOweThem && netAmount > 0 && !!onMarkPaid && !allWaiting;
   const canSettleAll = !iOweThem && totalTheyOwe > 0 && !!onSettleAll;
   const canRemind = !incomingClaim && !iOweThem && netAmount > 0 && !!onRemind;
-
-  const debtPaymentSplit = useMemo((): ExpenseSplit & {
-    profiles: { id: string; full_name: string };
-  } => ({
-    id: counterpartyId,
-    expense_id: counterpartyId,
-    user_id: null,
-    split_method: "equal",
-    split_value: null,
-    computed_amount: netAmount,
-    is_settled: false,
-    settled_amount: 0,
-    created_at: "",
-    profiles: { id: counterpartyId, full_name: counterpartyName },
-  }), [counterpartyId, counterpartyName, netAmount]);
 
   const getShareUrl = () => buildDebtShareUrl(
     {
@@ -227,24 +205,24 @@ export function DebtBreakdownHeader({
             </div>
           )}
 
-          <div className="mt-6 flex w-full max-w-md flex-wrap items-center justify-center gap-2">
-            {canPayOnline && (
-              <PaymentMethodDropdown
-                split={debtPaymentSplit}
+          <div className={cn("flex w-full max-w-md flex-wrap items-center justify-center gap-2", canPay ? "mt-3" : "mt-6")}>
+            {canPay && (
+              <PayHere
+                className="w-full basis-full"
                 payeeId={payeeId}
                 payeeName={payeeName}
-                allowSepay={allowSepay}
-                amountOverride={netAmount}
-                sepaySource={{ type: "DEBT", id: counterpartyId }}
-                paymentDescription={`FairPay debt: ${counterpartyName}`}
-                className={cn(primaryActionClass, canMarkPaid && "basis-full")}
-                onPaymentComplete={onPaymentComplete}
+                creditorName={counterpartyName}
+                amount={netAmount}
+                currency={currency}
+                note={`FairPay debt: ${counterpartyName}`}
+                sepay={allowSepay ? { type: "DEBT", id: counterpartyId, onPaid: () => onPaid?.() } : undefined}
+                onTransferred={() => onMarkPaid?.()}
               />
             )}
 
             {canMarkPaid && (
               <Button
-                variant={canPayOnline ? "outline" : "default"}
+                variant={noWayToPay ? "default" : "outline"}
                 className={primaryActionClass}
                 onClick={() => {
                   tap();

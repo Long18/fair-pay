@@ -69,6 +69,7 @@ import { usePaymentClaims } from "@/hooks/balance/use-payment-claims";
 import { onSettlementEvent } from "@/lib/settlement-events";
 import { getSplitRemaining } from "@/modules/payments/hooks/use-balance-calculation";
 import { currencyUnit } from "@/lib/format-utils";
+import { PayHere } from "@/modules/payments/components/pay-here";
 import { PageContainer } from "@/components/ui/page-container";
 
 // Helper to transform split data from RPC response
@@ -274,6 +275,7 @@ export const ExpenseShow = () => {
     [splits, isPaid, expense?.paid_by_user_id],
   );
   const openAmount = pieces.reduce((sum, piece) => sum + piece.share - piece.paid, 0);
+  const openPeople = pieces.filter((piece) => piece.share - piece.paid > 0.01).map((piece) => ({ id: piece.id, name: piece.name, amount: piece.share - piece.paid }));
   const everyonePaid = pieces.length > 0 && openAmount <= 0.01;
   // The receipt smiles for a moment when money comes in
   const [cheering, setCheering] = useState(false);
@@ -287,6 +289,11 @@ export const ExpenseShow = () => {
     const timer = setTimeout(() => setCheering(false), 1600);
     return () => clearTimeout(timer);
   }, [openAmount, loading]);
+  const findWaitingClaim = (splitId: string) =>
+    outgoing.find((claim) => claim.status === "waiting" && claim.items.some((item) => item.split_id === splitId));
+  const ownClaim = userSplit ? findWaitingClaim(userSplit.id) : undefined;
+  // There is one receipt on this page: it leaves the top edge to point at the pay button
+  const [receiptMoved, setReceiptMoved] = useState(false);
   const payerName = expense?.profiles?.full_name || "Unknown";
 
   // Check admin status
@@ -344,8 +351,6 @@ export const ExpenseShow = () => {
     if (sent) openClaim(sent.id);
     else openReportPaid({ creditorId: expense.paid_by_user_id, creditorName: payerName, splitIds: [split.id], only: true, offset: false });
   };
-  const findWaitingClaim = (splitId: string) =>
-    outgoing.find((claim) => claim.status === "waiting" && claim.items.some((item) => item.split_id === splitId));
 
   // Handle settle individual split
   const handleSettleSplit = async (amount: number) => {
@@ -584,7 +589,7 @@ export const ExpenseShow = () => {
       >
         {/* 1. One receipt: what it was, how much is in, who still owes */}
         <Paper className="mt-[3.75rem] pb-4 pt-6 md:mt-[5.25rem] md:pb-6 md:pt-8">
-          <PeekingReceipt mood={everyonePaid || cheering ? "happy" : "open"} />
+          <PeekingReceipt mood={everyonePaid || cheering ? "happy" : "open"} away={receiptMoved} />
           <ExpenseSummaryCard
             expense={expense}
             canEdit={canEdit}
@@ -604,6 +609,49 @@ export const ExpenseShow = () => {
             }
             onEdit={() => go({ to: `/expenses/edit/${expense.id}` })}
             onDelete={handleDelete}
+            guestPay={
+              !isLoadingIdentity && !identity?.id && openPeople.length > 0
+                ? {
+                    people: openPeople.length,
+                    amount: openAmount,
+                    pay: (
+                      <PayHere
+                        payeeId={payoutRecipient?.userId ?? expense.paid_by_user_id}
+                        payeeName={payoutRecipient?.fullName ?? payerName}
+                        creditorName={payerName}
+                        amount={0}
+                        currency={expense.currency}
+                        note={`FairPay: ${expense.id.slice(0, 8)}`}
+                        guest={{ expenseId: expense.id, people: openPeople }}
+                        onShow={setReceiptMoved}
+                      />
+                    ),
+                  }
+                : undefined
+            }
+            pay={
+              userIOwes > 0 && identity?.id ? (
+                <>
+                  {ownClaim ? null : (
+                    <PayHere
+                      payeeId={payoutRecipient?.userId ?? expense.paid_by_user_id}
+                      payeeName={payoutRecipient?.fullName ?? payerName}
+                      creditorName={payerName}
+                      amount={userIOwes}
+                      currency={expense.currency}
+                      note={`FairPay: ${expense.id.slice(0, 8)}`}
+                      onShow={setReceiptMoved}
+                      sepay={payoutRecipient?.usesModeratorPayout ? undefined : { type: "EXPENSE", id: expense.id, onPaid: () => { refetchExpense(); void fetchSplits(true); } }}
+                      onTransferred={() => handleMarkMySharePaid(userSplit)}
+                    />
+                  )}
+                  <Button variant="outline" className="mt-2 h-11 w-full rounded-2xl bg-card font-semibold" onClick={() => { tap(); handleMarkMySharePaid(userSplit); }}>
+                    <CheckCircle2Icon className="size-4" />
+                    {ownClaim ? t("claims.waitingShort") : t("debts.iPaid", "I paid")}
+                  </Button>
+                </>
+              ) : null
+            }
           >
             <ShareStrip pieces={pieces} currency={expense.currency} />
           </ExpenseSummaryCard>
@@ -703,20 +751,13 @@ export const ExpenseShow = () => {
                   <ExpenseSplitCard
                     split={split}
                     expense={expense}
-                    payoutRecipient={payoutRecipient}
                     isCurrentUser={isCurrentUserSplit}
-                    isPayer={isPayer}
                     paidTheBill={split.user_id === expense.paid_by_user_id}
                     canSettle={canSettle}
                     isSettling={settlingSplitId === split.id}
                     isLoan={isLoan}
                     onSettle={openSettleDialog}
-                    onMarkPaid={handleMarkMySharePaid}
                     isWaiting={!!findWaitingClaim(split.id)}
-                    onPaymentComplete={() => {
-                      refetchExpense();
-                      fetchSplits(true);
-                    }}
                   />
                 </motion.div>
               );

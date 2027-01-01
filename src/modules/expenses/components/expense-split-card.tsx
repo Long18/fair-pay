@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { PaidStamp } from "@/components/brand/paper";
-import { CheckCircle2Icon, Loader2Icon } from "@/components/ui/icons";
+import { Loader2Icon } from "@/components/ui/icons";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { getInitials, UserGroupStack } from "@/components/user-display";
-import { PaymentMethodDropdown } from "@/modules/payments/components/payment-method-dropdown";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatNumber } from "@/lib/locale-utils";
 import { getSplitRemaining } from "@/modules/payments/hooks/use-balance-calculation";
@@ -29,22 +28,13 @@ interface ExpenseSplitCardProps {
     currency: string;
     paid_by_user_id: string;
   };
-  payoutRecipient?: {
-    userId: string;
-    fullName: string;
-    usesModeratorPayout: boolean;
-  } | null;
   isCurrentUser: boolean;
-  isPayer: boolean;
   /** This row is the person who paid the bill: nothing to collect from them. */
   paidTheBill?: boolean;
   canSettle: boolean;
   isSettling: boolean;
   isLoan?: boolean;
   onSettle: (split: SplitWithProfile) => void;
-  onPaymentComplete: () => void;
-  /** Shown on the viewer's own unpaid share: one tap marks it paid. */
-  onMarkPaid?: (split: SplitWithProfile) => void;
   /** Reported as paid, the payer has not confirmed yet. */
   isWaiting?: boolean;
 }
@@ -52,28 +42,21 @@ interface ExpenseSplitCardProps {
 export const ExpenseSplitCard = ({
   split,
   expense,
-  payoutRecipient,
   isCurrentUser,
-  isPayer,
   paidTheBill = false,
   canSettle,
   isSettling,
   isLoan,
   onSettle,
-  onPaymentComplete,
-  onMarkPaid,
   isWaiting = false,
 }: ExpenseSplitCardProps) => {
   const { t } = useTranslation();
-  const { tap, success } = useHaptics();
+  const { success } = useHaptics();
 
   const settledAmount = split.settled_amount ?? 0;
   const remainingAmount = expense.is_payment || paidTheBill ? 0 : getSplitRemaining(split);
   const isSplitSettled = remainingAmount <= 0.01;
   const isPartiallySettled = !isSplitSettled && settledAmount > 0;
-  const canPayOnline = isCurrentUser && !isSplitSettled && !isPayer && !!split.user_id;
-  const canMarkPaid = canPayOnline && !!onMarkPaid;
-  const paymentRecipientId = payoutRecipient?.userId ?? expense.paid_by_user_id;
   // Stamp it only when it changes in front of the viewer, not on every visit
   const [wasSettled, setWasSettled] = useState(isSplitSettled);
   const [justPaid, setJustPaid] = useState(false);
@@ -94,7 +77,6 @@ export const ExpenseSplitCard = ({
           : isWaiting
             ? t("claims.waitingShort")
             : t("expenses.unpaid");
-  const hasOwnActions = canMarkPaid || canPayOnline;
 
   return (
     <div className="@container" data-slot="split-row">
@@ -141,34 +123,6 @@ export const ExpenseSplitCard = ({
             </Tooltip>
           ) : null}
         </div>
-
-        {/* The viewer's own share: two ways to close it, full width where space is short */}
-        {hasOwnActions && (
-          <div className="flex w-full flex-wrap gap-2 @lg:justify-end [&>*]:flex-1 @lg:[&>*]:flex-none">
-            {canMarkPaid && (
-              <Button
-                size="sm"
-                variant={isWaiting ? "secondary" : "outline"}
-                className="min-h-[44px] rounded-xl px-4 text-sm font-semibold"
-                onClick={() => { tap(); onMarkPaid?.(split); }}
-                disabled={isSettling}
-              >
-                <CheckCircle2Icon className="size-4" />
-                {isWaiting ? t("claims.waitingShort") : t("debts.iPaid", "I paid")}
-              </Button>
-            )}
-            {canPayOnline && (
-              <PaymentMethodDropdown
-                split={split}
-                payeeId={paymentRecipientId}
-                payeeName={payoutRecipient?.fullName}
-                allowSepay={!payoutRecipient?.usesModeratorPayout}
-                onPaymentComplete={onPaymentComplete}
-                className="rounded-xl px-4 text-sm font-semibold"
-              />
-            )}
-          </div>
-        )}
       </div>
     </div>
   );

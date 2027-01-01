@@ -10,7 +10,6 @@ import { useGetIdentity } from '@refinedev/core';
 import { Profile } from '@/modules/profile/types';
 import { supabaseClient } from '@/utility/supabaseClient';
 import { SepayConfig } from '@/types/user-settings';
-import { fetchPayeePaymentInfo } from './payee-payment-info';
 
 interface UseSepaySettingsReturn {
   sepayConfig: SepayConfig | null;
@@ -129,36 +128,4 @@ export function useSepaySettings(): UseSepaySettingsReturn {
     clearSepayConfig,
     isConfigured,
   };
-}
-
-/**
- * Hook to check if a payee has SePay configured.
- */
-export function usePayeeSepaySettings(userId: string | undefined) {
-  const [isConfigured, setIsConfigured] = useState(false);
-  const [isLoading, setIsLoading] = useState(() => Boolean(userId));
-
-  useEffect(() => {
-    if (!userId) {
-      setIsConfigured(false);
-      setIsLoading(false);
-      return;
-    }
-
-    const check = async () => {
-      setIsLoading(true);
-      try {
-        const config = (await fetchPayeePaymentInfo(userId))?.sepay_config;
-        setIsConfigured(Boolean(config?.bank_account_number && config?.bank_name));
-      } catch {
-        setIsConfigured(false);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    check();
-  }, [userId]);
-
-  return { isConfigured, isLoading };
 }

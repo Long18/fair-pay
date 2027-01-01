@@ -235,9 +235,9 @@ Includes: `session_started`, `nav_click`, `nav_back_clicked`, `cta_click`, `form
 | `debt_settle_failed` | active | `quick-settlement-dialog.tsx` | — |
 | `payment_options_opened` | active | `quick-settlement-dialog.tsx` | — |
 | `payment_method_selected` | active | `quick-settlement-dialog.tsx` | — |
-| `payment_qr_opened` | active | `vietqr-payment-dialog.tsx` | doc-missing |
-| `payment_momo_manual_opened` | active | `momo-manual-payment-dialog.tsx` | doc-missing |
-| `payment_momo_manual_claimed` | active | `momo-manual-payment-dialog.tsx` | doc-missing |
+| `payment_qr_opened` | active | `pay-here.tsx` | doc-missing |
+| `payment_momo_manual_opened` | unused | — | doc-missing |
+| `payment_momo_manual_claimed` | unused | — | doc-missing |
 
 ### Group flow
 

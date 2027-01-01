@@ -15,3 +15,15 @@ export async function fetchPayeePaymentInfo(userId: string): Promise<PayeePaymen
   if (error) throw new Error(error.message);
   return (data as PayeePaymentInfo | null) ?? null;
 }
+
+type ExpensePayeeInfo = Pick<PayeePaymentInfo, 'bank_info' | 'momo_info'> & { payee_name: string | null };
+
+/**
+ * The same for someone who only has the link to an expense. Asked by expense, never by person,
+ * and the server answers only while that expense still has an open share.
+ */
+export async function fetchExpensePayeeInfo(expenseId: string): Promise<ExpensePayeeInfo | null> {
+  const { data, error } = await supabaseClient.rpc('get_expense_payee_public' as never, { p_expense_id: expenseId } as never);
+  if (error) throw new Error(error.message);
+  return (data as ExpensePayeeInfo | null) ?? null;
+}

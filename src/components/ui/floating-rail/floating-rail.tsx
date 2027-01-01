@@ -3,6 +3,7 @@ import { useLocation } from "react-router";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { Z_FLOATING } from "@/lib/floating-tokens";
 import { cn } from "@/lib/utils";
+import { usePointing } from "@/modules/payments/components/pay-cue";
 import { isClear } from "./is-clear";
 import { setRail, useRail } from "./rail-store";
 
@@ -26,7 +27,11 @@ export function FloatingRail() {
   const greeting = useRef(true);
   const leaveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const show = () => setRail({ out: near.current || clear.current || greeting.current });
+  // The bubbles wait at the edge while the receipt points at the pay button
+  const pointing = usePointing();
+  const waits = useRef(pointing);
+  const show = () => setRail({ out: near.current || (!waits.current && (clear.current || greeting.current)) });
+  useEffect(() => { waits.current = pointing; show(); }, [pointing]);
 
   useEffect(() => {
     setRail({ node: ref.current });

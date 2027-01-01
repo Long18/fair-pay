@@ -45,7 +45,7 @@ Production schema is driven only by **new** files under [`supabase/migrations/`]
 
 **Migration:** `20261108120000_momo_manual_payment_claim.sql` — RPC for payer to assert “I have paid” on a debt (manual MoMo flow, not Sepay checkout).
 
-**Client:** [`use-momo-manual-payment-claim`](../src/hooks/payment/use-momo-manual-payment-claim.ts), [`momo-manual-payment-dialog`](../src/modules/payments/components/momo-manual-payment-dialog.tsx).
+**Client:** the app no longer calls this RPC. “I have paid” opens the slip in `src/components/debts/claims`, and the creditor confirms it.
 
 **Notifications:** New notification type for payee; routing in [`notification-navigation`](../src/modules/notifications/utils/notification-navigation.ts); journey event allowlist updated in [`allowed-events.ts`](../src/lib/journey-tracking/allowed-events.ts).
 
@@ -53,9 +53,9 @@ Confirmation of settlement remains in FairPay UI; agent/MCP surfaces must not ex
 
 ## Payment UI patterns
 
-- **Shared row:** [`payment-method-menu-item.tsx`](../src/modules/payments/components/payment-method-menu-item.tsx) — icon, label, optional badge; used in dropdown and bottom sheets.
-- **Method picker:** [`payment-method-dropdown.tsx`](../src/modules/payments/components/payment-method-dropdown.tsx) — composes menu items; avoid nested Radix `DropdownMenuTrigger` inside another trigger (use `asChild` on a single native/button trigger).
-- **Dialogs:** VietQR, Sepay, MoMo manual — open from debt breakdown / person debt views; payee methods from [`use-payee-online-payment-methods`](../src/hooks/payment/use-payee-online-payment-methods.ts).
+- **One way in:** [`pay-here.tsx`](../src/modules/payments/components/pay-here.tsx) is the only pay button (debt page, expense detail). It names the payee and the ways, and the receipt points at it until the viewer has used it ([`pay-cue.ts`](../src/modules/payments/components/pay-cue.ts)).
+- **One sheet:** [`pay-sheet.tsx`](../src/modules/payments/components/pay-sheet.tsx) holds the bank QR, MoMo QR and the numbers to copy; SePay opens its own dialog because it creates an order.
+- **Signed out:** an expense link asks `get_expense_payee_public(expense_id)`, which answers only while a share is open. Data hook: [`use-pay-ways.ts`](../src/hooks/payment/use-pay-ways.ts).
 
 ## Dev preview env vars
 
@@ -85,14 +85,13 @@ pnpm dev
 ```bash
 pnpm exec vitest run tests/lib/bank-dev-preview.test.ts
 pnpm exec vitest run tests/components/bank-settings-gating.test.tsx
-pnpm exec vitest run tests/hooks/use-momo-manual-payment-claim.test.ts
-pnpm exec vitest run src/hooks/payment/use-payee-online-payment-methods.test.ts
+pnpm exec vitest run src/modules/payments/components/__tests__/pay-here.test.tsx
 ```
 
 **Manual E2E**
 
 1. Payee: save MoMo receive settings (or enable bank preview env).
-2. Payer: open person debt breakdown → choose MoMo → scan/copy → **I have paid**.
+2. Payer: open person debt breakdown → press **Pay {name}** → MoMo → scan/copy → **I’ve sent it**.
 3. Payee: notification opens debt/context; confirm settlement in UI (not via agent).
 
 **Type-check**

@@ -79,6 +79,10 @@ interface ExpenseSummaryCardProps {
   everyonePaid: boolean;
   onEdit: () => void;
   onDelete: () => void;
+  /** How the viewer pays their share, inside the panel that says what it is. */
+  pay?: ReactNode;
+  /** Signed out: what is still open on the whole expense, and where to send it. */
+  guestPay?: { people: number; amount: number; pay: ReactNode };
   /** The strip of shares, between the amount and the viewer's own position. */
   children?: ReactNode;
 }
@@ -93,6 +97,8 @@ export const ExpenseSummaryCard = memo(({
   everyonePaid,
   onEdit,
   onDelete,
+  pay,
+  guestPay,
   children,
 }: ExpenseSummaryCardProps) => {
   const { t, i18n } = useTranslation();
@@ -267,8 +273,17 @@ export const ExpenseSummaryCard = memo(({
               {userPosition.netPosition > 0 ? "+" : userPosition.netPosition < 0 ? "-" : ""}
               {formatCurrency(Math.abs(userPosition.netPosition), expense.currency)}
             </p>
+            {pay && userPosition.iOwe > 0 ? <div className="w-full pb-1">{pay}</div> : null}
           </div>
         )}
+
+        {guestPay ? (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-0.5 rounded-2xl bg-status-error-bg px-4 py-3">
+            <p className="font-semibold">{t("payments.here.open", { count: guestPay.people })}</p>
+            <p className="whitespace-nowrap text-xl font-bold tabular-nums text-status-error-foreground md:text-2xl">{formatCurrency(guestPay.amount, expense.currency)}</p>
+            <div className="w-full pb-1">{guestPay.pay}</div>
+          </div>
+        ) : null}
 
         {/* Recurring Info - inline */}
         {recurringData && (

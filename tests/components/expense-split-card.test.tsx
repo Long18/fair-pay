@@ -150,7 +150,6 @@ describe('ExpenseSplitCard - Property Tests', () => {
           
           const isMobile = viewportWidth < 768;
           const isCurrentUser = true;
-          const isPayer = false;
           const canSettle = false;
 
           const { container } = render(
@@ -158,11 +157,9 @@ describe('ExpenseSplitCard - Property Tests', () => {
               split={split as any}
               expense={expense as any}
               isCurrentUser={isCurrentUser}
-              isPayer={isPayer}
               canSettle={canSettle}
               isSettling={false}
               onSettle={vi.fn()}
-              onPaymentComplete={vi.fn()}
             />,
             { wrapper: createWrapper() }
           );
@@ -302,11 +299,9 @@ describe('ExpenseSplitCard - Admin Button Visibility Property Tests', () => {
               split={split as any}
               expense={expense as any}
               isCurrentUser={isCurrentUser}
-              isPayer={isPayer}
               canSettle={canSettle}
               isSettling={false}
               onSettle={vi.fn()}
-              onPaymentComplete={vi.fn()}
             />,
             { wrapper: createWrapper() }
           );
@@ -428,11 +423,9 @@ describe('ExpenseSplitCard - Unit Tests for Admin Detection', () => {
         split={split}
         expense={expense}
         isCurrentUser={false}
-        isPayer={false}
         canSettle={true} // Admin can settle
         isSettling={false}
         onSettle={vi.fn()}
-        onPaymentComplete={vi.fn()}
       />,
       { wrapper: createWrapper() }
     );
@@ -456,11 +449,9 @@ describe('ExpenseSplitCard - Unit Tests for Admin Detection', () => {
         split={split}
         expense={expense}
         isCurrentUser={true}
-        isPayer={false}
         canSettle={false} // Regular user cannot settle
         isSettling={false}
         onSettle={vi.fn()}
-        onPaymentComplete={vi.fn()}
       />,
       { wrapper: createWrapper() }
     );
@@ -491,11 +482,9 @@ describe('ExpenseSplitCard - Unit Tests for Admin Detection', () => {
         split={split}
         expense={expense}
         isCurrentUser={false}
-        isPayer={false}
         canSettle={true}
         isSettling={false}
         onSettle={vi.fn()}
-        onPaymentComplete={vi.fn()}
       />,
       { wrapper: createWrapper() }
     );
@@ -513,11 +502,9 @@ describe('ExpenseSplitCard - Unit Tests for Admin Detection', () => {
         split={split}
         expense={expense}
         isCurrentUser={false}
-        isPayer={false}
         canSettle={false}
         isSettling={false}
         onSettle={vi.fn()}
-        onPaymentComplete={vi.fn()}
       />,
       { wrapper: createWrapper() }
     );
@@ -600,48 +587,20 @@ describe('ExpenseSplitCard - Unit Tests for Responsive Layout', () => {
     ...overrides,
   });
 
-  it('shows the actions of your own share once, without having to open the row', () => {
-    const onMarkPaid = vi.fn();
-    const split = createMockSplit();
-    const { getAllByRole } = render(
-      <ExpenseSplitCard
-        split={split}
-        expense={createMockExpense()}
-        isCurrentUser={true}
-        isPayer={false}
-        canSettle={false}
-        isSettling={false}
-        onSettle={vi.fn()}
-        onMarkPaid={onMarkPaid}
-        onPaymentComplete={vi.fn()}
-      />,
-      { wrapper: createWrapper() }
-    );
-
-    const paid = getAllByRole('button', { name: 'I paid' });
-    expect(paid).toHaveLength(1);
-    paid[0].click();
-    expect(onMarkPaid).toHaveBeenCalledWith(split);
-  });
-
-  it('stretches the actions over the full width and keeps them beside each other when there is room', () => {
-    const { getByRole } = render(
+  it('leaves paying your own share to the button in the summary', () => {
+    const { queryByRole } = render(
       <ExpenseSplitCard
         split={createMockSplit()}
         expense={createMockExpense()}
         isCurrentUser={true}
-        isPayer={false}
         canSettle={false}
         isSettling={false}
         onSettle={vi.fn()}
-        onMarkPaid={vi.fn()}
-        onPaymentComplete={vi.fn()}
       />,
       { wrapper: createWrapper() }
     );
 
-    const row = getByRole('button', { name: 'I paid' }).parentElement;
-    expect(row).toHaveClass('w-full', 'flex-wrap', '[&>*]:flex-1', '@lg:[&>*]:flex-none');
+    expect(queryByRole('button')).toBeNull();
   });
 
   it('should maintain consistent button spacing with gap-2', () => {
@@ -653,11 +612,9 @@ describe('ExpenseSplitCard - Unit Tests for Responsive Layout', () => {
         split={split}
         expense={expense}
         isCurrentUser={true}
-        isPayer={false}
         canSettle={false}
         isSettling={false}
         onSettle={vi.fn()}
-        onPaymentComplete={vi.fn()}
       />,
       { wrapper: createWrapper() }
     );
@@ -678,11 +635,9 @@ describe('ExpenseSplitCard - Unit Tests for Responsive Layout', () => {
         split={split}
         expense={expense}
         isCurrentUser={true}
-        isPayer={false}
         canSettle={false}
         isSettling={false}
         onSettle={vi.fn()}
-        onPaymentComplete={vi.fn()}
       />,
       { wrapper: createWrapper() }
     );
