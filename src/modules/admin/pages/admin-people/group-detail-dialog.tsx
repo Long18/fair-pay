@@ -36,7 +36,6 @@ import { useAdminTranslation } from "../../i18n";
 import type { GroupRow, GroupMemberWithProfile, GroupExpensePreview } from "./types";
 import { getErrorMessage, relationOne } from "./utils";
 import { UserSingleCombobox } from "./user-single-combobox";
-import { DetailRow } from "./detail-helpers";
 
 const EXPENSE_PREVIEW_LIMIT = 10;
 const TAB_TRIGGER_CLASS = "flex-none px-2.5 text-xs sm:text-sm";
@@ -207,20 +206,17 @@ export function GroupDetailPanel({
             {group.name?.[0]?.toUpperCase() ?? "?"}
           </AvatarFallback>
         </Avatar>
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-          <Badge variant="secondary" className="tabular-nums">
-            {tAdmin("people.membersCount", { count: members.length })}
-          </Badge>
-          <Badge variant="outline" className="font-mono tabular-nums">
-            {formatNumber(group.total_expenses)}
-          </Badge>
-          {group.is_archived && (
-            <Badge className="bg-[var(--status-warning-bg)] text-[var(--status-warning-foreground)]">
-              {tAdmin("status.archived")}
-            </Badge>
-          )}
+        <div className="min-w-0 flex-1">
+          <p className="text-xs text-muted-foreground">{tAdmin("people.totalExpenses")}</p>
+          <p className="font-mono text-lg font-semibold tabular-nums">{formatNumber(group.total_expenses)}</p>
         </div>
+        {group.is_archived && (
+          <Badge className="bg-[var(--status-warning-bg)] text-[var(--status-warning-foreground)]">
+            {tAdmin("status.archived")}
+          </Badge>
+        )}
       </div>
+      {group.description ? <p className="pb-3 text-sm text-muted-foreground">{group.description}</p> : null}
 
       <Tabs defaultValue="members" className="gap-3">
         <TabsList variant="underline" className="w-full justify-start overflow-x-auto scrollbar-none">
@@ -236,13 +232,6 @@ export function GroupDetailPanel({
         </TabsList>
 
         <TabsContent value="members" className="space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-muted-foreground">{tAdmin("people.membersCount", { count: members.length })}</span>
-            <Button size="sm" variant="outline" className="h-8" onClick={() => setAddMemberOpen(true)}>
-              <UserPlusIcon className="mr-1.5 h-4 w-4" />
-              {tAdmin("common.add")}
-            </Button>
-          </div>
           {loadingMembers ? (
             <div className="flex items-center justify-center py-6">
               <Loader2Icon className="h-5 w-5 animate-spin text-muted-foreground" />
@@ -262,13 +251,16 @@ export function GroupDetailPanel({
               ))}
             </div>
           )}
+          <Button size="sm" variant="outline" className="w-full" onClick={() => setAddMemberOpen(true)}>
+            <UserPlusIcon className="mr-1.5 h-4 w-4" />
+            {tAdmin("people.addMember")}
+          </Button>
         </TabsContent>
 
         <TabsContent value="expenses">
           <GroupExpensesList
             loading={loadingExpenses}
             expenses={expenses}
-            totalExpenses={group.total_expenses}
           />
         </TabsContent>
 
@@ -365,22 +357,17 @@ function GroupMemberRow({
 function GroupExpensesList({
   loading,
   expenses,
-  totalExpenses,
 }: {
   loading: boolean;
   expenses: Array<{ id: string; description: string; amount: number; expense_date: string; paid_by_name: string }>;
-  totalExpenses: number;
 }) {
   const { tAdmin } = useAdminTranslation();
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between text-sm">
-        <span className="text-muted-foreground">
-          {tAdmin("layout.people.recentExpenses", { count: EXPENSE_PREVIEW_LIMIT })}
-        </span>
-        <span className="font-mono font-medium tabular-nums">{formatNumber(totalExpenses)}</span>
-      </div>
+      <p className="text-sm text-muted-foreground">
+        {tAdmin("layout.people.recentExpenses", { count: EXPENSE_PREVIEW_LIMIT })}
+      </p>
       {loading ? (
         <div className="flex items-center justify-center py-6">
           <Loader2Icon className="h-5 w-5 animate-spin text-muted-foreground" />
@@ -416,40 +403,20 @@ function GroupSettingsSection({
   const { tAdmin } = useAdminTranslation();
 
   return (
-    <div className="space-y-3">
-      <div>
-        <p className="pb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          {tAdmin("layout.people.groupInfo")}
-        </p>
-        {group.description ? (
-          <DetailRow label={tAdmin("people.groupDescription")} value={group.description} />
-        ) : null}
-        <DetailRow label={tAdmin("people.creator")} value={group.creator_name} />
-        <DetailRow label={tAdmin("common.createdAt")} value={formatDate(group.created_at)} />
-        <DetailRow
-          label={tAdmin("people.totalExpenses")}
-          value={<span className="font-mono tabular-nums">{formatNumber(group.total_expenses)}</span>}
-        />
-        <DetailRow
-          label={tAdmin("common.status")}
-          value={group.is_archived ? tAdmin("status.archived") : tAdmin("status.active")}
-        />
-      </div>
-      <div className="flex flex-col gap-2 rounded-md border border-destructive/30 bg-destructive/[0.03] p-2.5 sm:flex-row sm:flex-wrap">
-        {onArchiveToggle && (
-          <Button size="sm" variant="outline" onClick={onArchiveToggle}>
-            {group.is_archived ? (
-              <><ArchiveRestoreIcon className="mr-2 h-4 w-4" />{tAdmin("people.restore")}</>
-            ) : (
-              <><ArchiveIcon className="mr-2 h-4 w-4" />{tAdmin("people.archive")}</>
-            )}
-          </Button>
-        )}
-        <Button size="sm" variant="destructive" onClick={onDelete}>
-          <Trash2Icon className="mr-2 h-4 w-4" />
-          {tAdmin("people.deleteGroup")}
+    <div className="flex flex-col gap-2 rounded-md border border-destructive/30 bg-destructive/[0.03] p-2.5 sm:flex-row sm:flex-wrap">
+      {onArchiveToggle && (
+        <Button size="sm" variant="outline" onClick={onArchiveToggle}>
+          {group.is_archived ? (
+            <><ArchiveRestoreIcon className="mr-2 h-4 w-4" />{tAdmin("people.restore")}</>
+          ) : (
+            <><ArchiveIcon className="mr-2 h-4 w-4" />{tAdmin("people.archive")}</>
+          )}
         </Button>
-      </div>
+      )}
+      <Button size="sm" variant="destructive" onClick={onDelete}>
+        <Trash2Icon className="mr-2 h-4 w-4" />
+        {tAdmin("people.deleteGroup")}
+      </Button>
     </div>
   );
 }

@@ -35,7 +35,7 @@ import {
   type PostCreateUserRef,
 } from "../../components/PostCreateConnectionsDialog";
 import { useAdminTranslation } from "../../i18n";
-import { formatSystemRole, PEOPLE_DEFAULT_PAGE_SIZE } from "./utils";
+import { formatSystemRole, peopleListOffset, HIDDEN_BESIDE_PANE, PEOPLE_DEFAULT_PAGE_SIZE, PEOPLE_TOOLBAR_CLASS } from "./utils";
 import { UserDetailPanel } from "./user-detail-dialog";
 import { DeleteConfirmDialog } from "./delete-confirm-dialog";
 import { MergeUserDialog } from "./merge-user-dialog";
@@ -51,6 +51,9 @@ import { PeoplePagination } from "./people-pagination";
 
 const SYSTEM_ROLES = ["admin", "moderator", "user"] as const;
 type SystemRole = (typeof SYSTEM_ROLES)[number];
+
+/** The open pane shows these, so the narrowed table leaves them out. */
+const IN_DETAIL_PANE = new Set(["deactivated_at", "journey_tracking_ignored", "created_at"]);
 
 export function UsersTab() {
   const { tAdmin } = useAdminTranslation();
@@ -199,8 +202,8 @@ export function UsersTab() {
       tAdmin,
       identityId: identity?.id,
       ...rowActions,
-    }),
-    [identity?.id, rowActions, tAdmin],
+    }).map((column) => (detailOpen && IN_DETAIL_PANE.has(column.id ?? "") ? { ...column, meta: HIDDEN_BESIDE_PANE } : column)),
+    [detailOpen, identity?.id, rowActions, tAdmin],
   );
 
   const [sorting, setSorting] = useState<SortingState>([{ id: "created_at", desc: true }]);
@@ -228,6 +231,7 @@ export function UsersTab() {
   const visibleUsers = reactTable.getRowModel().rows.map((row) => row.original);
   const { pageIndex, pageSize } = reactTable.getState().pagination;
   const userLabel = tAdmin("common.user");
+  const listOffset = peopleListOffset(roleFilter !== "all");
 
   const roleFilterContent = (
     <div className="space-y-1.5">
@@ -256,6 +260,7 @@ export function UsersTab() {
   const master = (
     <div className="flex min-w-0 flex-col gap-3">
       <AdminPageToolbar
+        className={PEOPLE_TOOLBAR_CLASS}
         search={search}
         onSearchChange={setSearch}
         searchPlaceholder={tAdmin("people.userSearchPlaceholder")}
@@ -269,8 +274,8 @@ export function UsersTab() {
               <NewRegistrationsPopover users={newRegistrations} onSelect={openDetail} />
             ) : null}
             <Button size="sm" className="h-10 sm:h-9" onClick={() => { tap(); setCreateDialogOpen(true); }}>
-              <PlusIcon className="mr-1.5 h-4 w-4" />
-              {tAdmin("people.createUserSubmit")}
+              <PlusIcon className="h-4 w-4 sm:mr-1.5" />
+              <span className="max-sm:sr-only">{tAdmin("people.createUserSubmit")}</span>
             </Button>
           </>
         }
@@ -298,20 +303,18 @@ export function UsersTab() {
         <>
           <PeopleTable
             table={reactTable}
-            offset={roleFilter !== "all" ? "17.75rem" : "15.5rem"}
+            offset={listOffset.wide}
             getRowId={(user) => user.id}
             emptyLabel={tAdmin("common.noData")}
             selectedId={detailOpen ? detailUser?.id : null}
             onRowClick={openDetail}
           />
-          <div className="md:hidden">
-            <UsersMobileList
-              users={visibleUsers}
-              identityId={identity?.id}
-              onCardClick={openDetail}
-              {...rowActions}
-            />
-          </div>
+          <UsersMobileList
+            users={visibleUsers}
+            offset={listOffset.phone}
+            identityId={identity?.id}
+            {...rowActions}
+          />
         </>
       )}
 
@@ -332,6 +335,7 @@ export function UsersTab() {
     <>
       <AdminMasterDetail
         id="people-users"
+        paneOffset="6rem"
         master={master}
         open={detailOpen && !!detailUser}
         onOpenChange={setDetailOpen}
@@ -358,6 +362,7 @@ export function UsersTab() {
         detail={
           detailUser ? (
             <UserDetailPanel
+              key={detailUser.id}
               user={detailUser}
               onSetPrimaryEmail={(emailId) => { void handleSetPrimaryEmail(detailUser, emailId); }}
               onAddEmail={(email, makePrimary) => handleAddEmail(detailUser, email, makePrimary)}

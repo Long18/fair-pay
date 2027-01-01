@@ -28,7 +28,6 @@ import type { Profile } from "@/modules/profile/types";
 import { AdminPageToolbar } from "../../components/AdminPageToolbar";
 import { AdminTableSkeleton } from "../../components/AdminTableSkeleton";
 import { AdminEmptyState } from "../../components/AdminEmptyState";
-import { AdminMobileCard, AdminMobileCards } from "../../components/AdminMobileCards";
 import { AdminMasterDetail } from "../../components/AdminMasterDetail";
 import { useAdminTranslation } from "../../i18n";
 import type { GroupRow, GroupListRecord } from "./types";
@@ -36,9 +35,10 @@ import { GroupDetailPanel } from "./group-detail-dialog";
 import { DeleteConfirmDialog } from "./delete-confirm-dialog";
 import { EditGroupDialog } from "./edit-group-dialog";
 import { CreateGroupSheet } from "./create-group-sheet";
+import { PeopleList } from "./people-list";
 import { PeopleTable } from "./people-table";
 import { PeoplePagination } from "./people-pagination";
-import { PEOPLE_DEFAULT_PAGE_SIZE } from "./utils";
+import { nameContains, peopleListOffset, HIDDEN_BESIDE_PANE, PEOPLE_DEFAULT_PAGE_SIZE, PEOPLE_TOOLBAR_CLASS } from "./utils";
 
 type GroupRowActionHandlers = {
   onViewDetail: (group: GroupRow) => void;
@@ -94,45 +94,49 @@ function GroupRowActions({
 function GroupsMobileList({
   groups,
   isArchiving,
+  offset,
   ...rowActions
-}: GroupRowActionHandlers & { groups: GroupRow[]; isArchiving: boolean }) {
+}: GroupRowActionHandlers & { groups: GroupRow[]; isArchiving: boolean; offset: string }) {
   const { tAdmin } = useAdminTranslation();
 
   return (
-    <AdminMobileCards
+    <PeopleList
       items={groups}
+      offset={offset}
       getKey={(group) => group.id}
-      renderItem={(group) => (
-        <AdminMobileCard
-          title={group.name}
-          description={group.description || tAdmin("people.createdBy", { name: group.creator_name, date: formatDate(group.created_at) })}
-          leading={
-            <Avatar className="h-10 w-10">
-              <AvatarImage src={group.avatar_url ?? undefined} alt={group.name} />
-              <AvatarFallback className="text-sm bg-primary/10 text-primary">
-                {group.name?.[0]?.toUpperCase() ?? "?"}
-              </AvatarFallback>
-            </Avatar>
-          }
-          badges={group.is_archived ? (
-            <Badge className="bg-[var(--status-warning-bg)] text-[var(--status-warning-foreground)] text-xs">
+      leading={(group) => (
+        <Avatar className="h-9 w-9">
+          <AvatarImage src={group.avatar_url ?? undefined} alt={group.name} />
+          <AvatarFallback className="text-sm bg-primary/10 text-primary">
+            {group.name?.[0]?.toUpperCase() ?? "?"}
+          </AvatarFallback>
+        </Avatar>
+      )}
+      title={(group) => (
+        <>
+          <span className="truncate">{group.name}</span>
+          {group.is_archived ? (
+            <Badge className="shrink-0 bg-[var(--status-warning-bg)] px-1.5 py-0 text-[10px] text-[var(--status-warning-foreground)]">
               {tAdmin("status.archived")}
             </Badge>
-          ) : undefined}
-          meta={[
-            { label: tAdmin("common.members"), value: group.member_count },
-            { label: tAdmin("people.totalExpenses"), value: <span className="font-mono tabular-nums">{formatNumber(group.total_expenses)}</span> },
-            { label: tAdmin("people.creator"), value: group.creator_name },
-            { label: tAdmin("common.createdAt"), value: formatDate(group.created_at) },
-          ]}
-          actions={<GroupRowActions group={group} isArchiving={isArchiving} {...rowActions} />}
-          onClick={() => rowActions.onViewDetail(group)}
-          ariaLabel={group.name}
-        />
+          ) : null}
+        </>
       )}
+      detail={(group) => group.description || tAdmin("people.createdBy", { name: group.creator_name, date: formatDate(group.created_at) })}
+      aside={(group) => (
+        <>
+          <span className="font-mono text-foreground">{formatNumber(group.total_expenses)}</span>
+          <span>{tAdmin("people.membersCount", { count: group.member_count })}</span>
+        </>
+      )}
+      actions={(group) => <GroupRowActions group={group} isArchiving={isArchiving} {...rowActions} />}
+      onOpen={rowActions.onViewDetail}
     />
   );
 }
+
+/** The open pane shows these, so the narrowed table leaves them out. */
+const IN_DETAIL_PANE = new Set(["creator", "total_expenses", "created_at"]);
 
 export function GroupsTab() {
   const { tAdmin } = useAdminTranslation();
@@ -166,7 +170,7 @@ export function GroupsTab() {
 
   const filters = useMemo<CrudFilters>(() => {
     const f: CrudFilters = [];
-    if (debouncedSearch) f.push({ field: "name", operator: "contains", value: debouncedSearch });
+    if (debouncedSearch.trim()) f.push(nameContains("name", debouncedSearch));
     return f;
   }, [debouncedSearch]);
 
@@ -179,7 +183,7 @@ export function GroupsTab() {
     onDelete: (group) => { warning(); setDeleteGroup(group); setDeleteDialogOpen(true); },
   }), [tap, warning]);
 
-  const columns = useMemo<ColumnDef<GroupRow>[]>(() => [
+  const columns = useMemo<ColumnDef<GroupRow>[]>(() => ([
     {
       id: "name", header: tAdmin("people.groupName"), accessorKey: "name", size: 220,
       cell: ({ row }) => (
@@ -236,7 +240,7 @@ export function GroupsTab() {
         <GroupRowActions group={row.original} isArchiving={isArchiving} compact {...rowActions} />
       ),
     },
-  ], [isArchiving, rowActions, tAdmin]);
+  ] satisfies ColumnDef<GroupRow>[]).map((column) => (detailOpen && IN_DETAIL_PANE.has(column.id) ? { ...column, meta: HIDDEN_BESIDE_PANE } : column)), [detailOpen, isArchiving, rowActions, tAdmin]);
 
   const table = useTable<GroupRow>({
     columns,
@@ -333,7 +337,11 @@ export function GroupsTab() {
     archiveToggleRef.current = handleArchiveToggle;
   }, [handleArchiveToggle]);
 
-  const clearFilters = useCallback(() => setSearch(""), []);
+  // Back to page 1 first: a narrower list can be shorter than this page, and the server rejects a page past the end.
+  const { setCurrentPage } = table.refineCore;
+  const changeSearch = (value: string) => { setCurrentPage(1); setSearch(value); };
+  const clearFilters = () => changeSearch("");
+  const listOffset = peopleListOffset(false);
   const hasActiveFilters = search !== "";
   const isTableLoading = table.refineCore.tableQuery.isLoading;
   const isEmptyResult = !isTableLoading && table.reactTable.getRowModel().rows.length === 0;
@@ -352,6 +360,7 @@ export function GroupsTab() {
         ),
         detail: (
           <GroupDetailPanel
+            key={detailGroup.id}
             group={detailGroup}
             onDelete={() => { setDetailOpen(false); rowActions.onDelete(detailGroup); }}
             onArchiveToggle={() => handleArchiveToggle(detailGroup)}
@@ -363,13 +372,14 @@ export function GroupsTab() {
   const master = (
     <div className="flex min-w-0 flex-col gap-3">
       <AdminPageToolbar
+        className={PEOPLE_TOOLBAR_CLASS}
         search={search}
-        onSearchChange={setSearch}
+        onSearchChange={changeSearch}
         searchPlaceholder={tAdmin("people.groupSearchPlaceholder")}
         actions={
           <Button size="sm" className="h-10 sm:h-9" onClick={() => { tap(); setCreateGroupOpen(true); }}>
-            <PlusIcon className="mr-1.5 h-4 w-4" />
-            {tAdmin("people.createGroupSubmit")}
+            <PlusIcon className="h-4 w-4 sm:mr-1.5" />
+            <span className="max-sm:sr-only">{tAdmin("people.createGroupSubmit")}</span>
           </Button>
         }
       />
@@ -387,15 +397,18 @@ export function GroupsTab() {
         <>
           <PeopleTable
             table={table.reactTable}
-            offset="15.5rem"
+            offset={listOffset.wide}
             getRowId={(group) => group.id}
             emptyLabel={tAdmin("common.noData")}
             selectedId={detailOpen ? detailGroup?.id : null}
             onRowClick={rowActions.onViewDetail}
           />
-          <div className="md:hidden">
-            <GroupsMobileList groups={visibleGroups} isArchiving={isArchiving} {...rowActions} />
-          </div>
+          <GroupsMobileList
+            groups={visibleGroups}
+            isArchiving={isArchiving}
+            offset={listOffset.phone}
+            {...rowActions}
+          />
         </>
       )}
       {!isTableLoading && visibleGroups.length > 0 && (
@@ -415,6 +428,7 @@ export function GroupsTab() {
     <>
       <AdminMasterDetail
         id="people-groups"
+        paneOffset="6rem"
         master={master}
         open={detailOpen && !!detailGroup}
         onOpenChange={setDetailOpen}

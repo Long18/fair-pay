@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { type ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
 import { UserAvatar, UserGroupStack } from "@/components/user-display";
@@ -7,6 +8,19 @@ import { formatSystemRole } from "./utils";
 import { UsersRowActions, type UsersRowActionHandlers } from "./users-row-actions";
 
 export const NEW_REG_DAYS = 7;
+
+/** Plain text for the usual state, a badge only for the exceptions worth spotting. */
+function Fact({
+  usual,
+  variant = "outline",
+  children,
+}: {
+  usual: boolean;
+  variant?: "default" | "secondary" | "outline";
+  children: ReactNode;
+}) {
+  return usual ? <span className="text-muted-foreground">{children}</span> : <Badge variant={variant}>{children}</Badge>;
+}
 
 type CreateUsersTabColumnsParams = UsersRowActionHandlers & {
   tAdmin: (key: string, options?: Record<string, unknown>) => string;
@@ -44,7 +58,7 @@ export function createUsersTabColumns({
         <div className="flex items-center gap-2 min-w-0">
           <span className="truncate">{row.original.full_name}</span>
           {row.original.deactivated_at ? (
-            <Badge variant="outline" className="shrink-0 text-[10px]">
+            <Badge variant="outline" className="shrink-0 text-[10px] xl:hidden">
               {tAdmin("people.accountDeactivated")}
             </Badge>
           ) : null}
@@ -59,12 +73,7 @@ export function createUsersTabColumns({
         const extra = (row.original.emails ?? []).filter((e) => !e.is_primary);
         return (
           <div className="space-y-0.5">
-            <div className="flex min-w-0 items-center gap-1.5">
-              <p className="truncate text-sm" translate="no">{row.original.email}</p>
-              <Badge variant="outline" className="h-4 shrink-0 px-1.5 py-0 text-[10px]">
-                {tAdmin("people.primaryEmail")}
-              </Badge>
-            </div>
+            <p className="truncate text-sm" translate="no">{row.original.email}</p>
             {extra.length > 0 && (
               <p className="text-xs text-muted-foreground/70 truncate" translate="no">
                 {tAdmin("layout.people.moreEmails", { count: extra.length })}
@@ -77,9 +86,9 @@ export function createUsersTabColumns({
     {
       id: "role", header: tAdmin("common.role"), accessorFn: (row) => row.role, size: 100,
       cell: ({ row }) => (
-        <Badge variant={row.original.role === "admin" ? "default" : "secondary"}>
+        <Fact usual={row.original.role === "user"} variant={row.original.role === "admin" ? "default" : "secondary"}>
           {formatSystemRole(row.original.role, tAdmin("common.user"))}
-        </Badge>
+        </Fact>
       ),
     },
     {
@@ -89,20 +98,20 @@ export function createUsersTabColumns({
       size: 120,
       meta: { className: "hidden xl:table-cell" },
       cell: ({ row }) => (
-        <Badge variant={row.original.deactivated_at ? "outline" : "secondary"}>
+        <Fact usual={!row.original.deactivated_at}>
           {row.original.deactivated_at
             ? tAdmin("people.accountDeactivated")
             : tAdmin("people.accountActive")}
-        </Badge>
+        </Fact>
       ),
     },
     {
       id: "journey_tracking_ignored", header: tAdmin("people.journeyTracking"), accessorFn: (row) => row.journey_tracking_ignored, size: 120,
       meta: { className: "hidden xl:table-cell" },
       cell: ({ row }) => (
-        <Badge variant={row.original.journey_tracking_ignored ? "outline" : "secondary"}>
+        <Fact usual={!row.original.journey_tracking_ignored}>
           {row.original.journey_tracking_ignored ? tAdmin("status.ignored") : tAdmin("status.tracked")}
-        </Badge>
+        </Fact>
       ),
     },
     {

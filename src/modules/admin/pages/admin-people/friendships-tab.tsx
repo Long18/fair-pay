@@ -25,52 +25,47 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
-  HeartHandshakeIcon,
   MoreHorizontalIcon,
   PencilIcon,
   PlusIcon,
 } from "@/components/ui/icons";
 import { formatDate } from "@/lib/locale-utils";
-import { matchesSearchFields } from "@/lib/search-utils";
 import type { Profile } from "@/modules/profile/types";
 import { AdminPageToolbar } from "../../components/AdminPageToolbar";
 import { AdminFilterChips } from "../../components/AdminFilterChips";
 import { AdminTableSkeleton } from "../../components/AdminTableSkeleton";
 import { AdminEmptyState } from "../../components/AdminEmptyState";
-import { AdminMobileCard, AdminMobileCards } from "../../components/AdminMobileCards";
 import { useAdminTranslation } from "../../i18n";
 import type { FriendshipRow, FriendshipListRecord } from "./types";
-import { getErrorMessage, relationOne, PEOPLE_DEFAULT_PAGE_SIZE } from "./utils";
+import { getErrorMessage, nameContains, peopleListOffset, relationOne, PEOPLE_DEFAULT_PAGE_SIZE, PEOPLE_TOOLBAR_CLASS } from "./utils";
 import { DeleteConfirmDialog } from "./delete-confirm-dialog";
 import { CreateFriendshipSheet } from "./create-friendship-sheet";
 import { EditFriendshipSheet } from "./edit-friendship-sheet";
 import { FRIENDSHIP_STATUS } from "./utils";
 import { FriendshipStatusBadge } from "./friendship-status-badge";
+import { PeopleList } from "./people-list";
 import { PeopleTable } from "./people-table";
 import { PeoplePagination } from "./people-pagination";
 
-/** Maps API records to rows and applies the client-side search; `total` is set only when searching. */
-function toFriendshipRows(records: FriendshipListRecord[], searchTerm: string, unknownLabel: string) {
-  const rows: FriendshipRow[] = records.map((f) => {
-    const userA = relationOne(f.user_a_profile);
-    const userB = relationOne(f.user_b_profile);
-    return {
-      id: f.id,
-      user_a_id: f.user_a,
-      user_a_name: userA?.full_name ?? unknownLabel,
-      user_a_avatar: userA?.avatar_url ?? null,
-      user_b_id: f.user_b,
-      user_b_name: userB?.full_name ?? unknownLabel,
-      user_b_avatar: userB?.avatar_url ?? null,
-      status: f.status,
-      created_at: f.created_at,
-    };
-  });
-  if (!searchTerm) return { rows, total: undefined };
-  const filtered = rows.filter((friendship) =>
-    matchesSearchFields(searchTerm, friendship.id, friendship.user_a_name, friendship.user_b_name),
-  );
-  return { rows: filtered, total: filtered.length };
+const FRIENDSHIP_SELECT =
+  "*, user_a_profile:profiles!friendships_user_a_fkey(full_name, avatar_url), user_b_profile:profiles!friendships_user_b_fkey(full_name, avatar_url)";
+/** Extra joins that only carry the name filter, so the shown profiles stay complete. */
+const MATCH_SELECT = ", match_a:profiles!friendships_user_a_fkey(id), match_b:profiles!friendships_user_b_fkey(id)";
+
+function toFriendshipRow(f: FriendshipListRecord, unknownLabel: string): FriendshipRow {
+  const userA = relationOne(f.user_a_profile);
+  const userB = relationOne(f.user_b_profile);
+  return {
+    id: f.id,
+    user_a_id: f.user_a,
+    user_a_name: userA?.full_name ?? unknownLabel,
+    user_a_avatar: userA?.avatar_url ?? null,
+    user_b_id: f.user_b,
+    user_b_name: userB?.full_name ?? unknownLabel,
+    user_b_avatar: userB?.avatar_url ?? null,
+    status: f.status,
+    created_at: f.created_at,
+  };
 }
 
 type FriendshipRowActionHandlers = {
@@ -177,29 +172,36 @@ function FriendshipDeleteDialog({
 
 function FriendshipsMobileList({
   friendships,
+  offset,
   ...rowActions
-}: FriendshipRowActionHandlers & { friendships: FriendshipRow[] }) {
-  const { tAdmin } = useAdminTranslation();
-
+}: FriendshipRowActionHandlers & { friendships: FriendshipRow[]; offset: string }) {
   return (
-    <AdminMobileCards
+    <PeopleList
       items={friendships}
+      offset={offset}
       getKey={(friendship) => friendship.id}
-      renderItem={(friendship) => (
-        <AdminMobileCard
-          title={`${friendship.user_a_name} - ${friendship.user_b_name}`}
-          description={<span className="font-mono text-xs">{friendship.id.slice(0, 8)}</span>}
-          leading={<HeartHandshakeIcon className="mt-1 h-5 w-5 text-primary" />}
-          badges={<FriendshipStatusBadge status={friendship.status} />}
-          meta={[
-            { label: tAdmin("people.userA"), value: friendship.user_a_name },
-            { label: tAdmin("people.userB"), value: friendship.user_b_name },
-            { label: tAdmin("common.status"), value: tAdmin(`status.${friendship.status}`) },
-            { label: tAdmin("common.createdAt"), value: formatDate(friendship.created_at) },
-          ]}
-          actions={<FriendshipRowActions friendship={friendship} {...rowActions} />}
-        />
+      leading={(friendship) => (
+        <span className="flex -space-x-2">
+          {[
+            [friendship.user_a_name, friendship.user_a_avatar],
+            [friendship.user_b_name, friendship.user_b_avatar],
+          ].map(([name, avatar], index) => (
+            <Avatar key={index} className="h-7 w-7 ring-2 ring-background">
+              <AvatarImage src={avatar ?? undefined} alt={name ?? ""} />
+              <AvatarFallback className="text-xs">{name?.[0]?.toUpperCase() ?? "?"}</AvatarFallback>
+            </Avatar>
+          ))}
+        </span>
       )}
+      title={(friendship) => <span className="truncate">{friendship.user_a_name}</span>}
+      detail={(friendship) => <span className="text-sm font-medium text-foreground">{friendship.user_b_name}</span>}
+      aside={(friendship) => (
+        <>
+          <FriendshipStatusBadge status={friendship.status} />
+          <span>{formatDate(friendship.created_at)}</span>
+        </>
+      )}
+      actions={(friendship) => <FriendshipRowActions friendship={friendship} {...rowActions} />}
     />
   );
 }
@@ -224,8 +226,21 @@ export function FriendshipsTab() {
   const filters = useMemo<CrudFilters>(() => {
     const f: CrudFilters = [];
     if (statusFilter !== "all") f.push({ field: "status", operator: "eq", value: statusFilter });
+    if (debouncedSearch.trim()) {
+      f.push(
+        nameContains("match_a.full_name", debouncedSearch),
+        nameContains("match_b.full_name", debouncedSearch),
+        {
+          operator: "or",
+          value: [
+            { field: "match_a", operator: "nnull", value: null },
+            { field: "match_b", operator: "nnull", value: null },
+          ],
+        },
+      );
+    }
     return f;
-  }, [statusFilter]);
+  }, [debouncedSearch, statusFilter]);
 
   // Columns are needed to build the table, but accepting needs the table's refetch.
   const acceptRef = useRef<(friendship: FriendshipRow) => Promise<void>>(async () => {});
@@ -279,19 +294,15 @@ export function FriendshipsTab() {
     initialState: { columnPinning: { right: ["actions"] } },
     refineCoreProps: {
       resource: "friendships",
-      meta: { select: "*, user_a_profile:profiles!friendships_user_a_fkey(full_name, avatar_url), user_b_profile:profiles!friendships_user_b_fkey(full_name, avatar_url)" },
+      meta: { select: debouncedSearch.trim() ? FRIENDSHIP_SELECT + MATCH_SELECT : FRIENDSHIP_SELECT },
       pagination: { pageSize: PEOPLE_DEFAULT_PAGE_SIZE },
       filters: { permanent: filters },
       sorters: { initial: [{ field: "created_at", order: "desc" }] },
       queryOptions: {
-        select: (data) => {
-          const { rows, total } = toFriendshipRows(
-            data.data as unknown as FriendshipListRecord[],
-            debouncedSearch.trim(),
-            tAdmin("common.unknown"),
-          );
-          return { ...data, data: rows, total: total ?? data.total };
-        },
+        select: (data) => ({
+          ...data,
+          data: (data.data as unknown as FriendshipListRecord[]).map((f) => toFriendshipRow(f, tAdmin("common.unknown"))),
+        }),
       },
     },
   });
@@ -323,8 +334,13 @@ export function FriendshipsTab() {
     acceptRef.current = handleAccept;
   }, [handleAccept]);
 
-  const clearFilters = useCallback(() => { setSearch(""); setStatusFilter("all"); }, []);
+  // Back to page 1 first: a narrower list can be shorter than this page, and the server rejects a page past the end.
+  const { setCurrentPage } = table.refineCore;
+  const changeSearch = (value: string) => { setCurrentPage(1); setSearch(value); };
+  const changeStatus = (value: string) => { setCurrentPage(1); setStatusFilter(value); };
+  const clearFilters = () => { changeSearch(""); setStatusFilter("all"); };
   const hasStatusFilter = statusFilter !== "all";
+  const listOffset = peopleListOffset(hasStatusFilter);
   const hasActiveFilters = search !== "" || hasStatusFilter;
   const isTableLoading = table.refineCore.tableQuery.isLoading;
   const isEmptyResult = !isTableLoading && table.reactTable.getRowModel().rows.length === 0;
@@ -334,29 +350,30 @@ export function FriendshipsTab() {
     <>
       <div className="flex min-w-0 flex-col gap-3">
         <AdminPageToolbar
+          className={PEOPLE_TOOLBAR_CLASS}
           search={search}
-          onSearchChange={setSearch}
+          onSearchChange={changeSearch}
           searchPlaceholder={tAdmin("people.friendshipSearchPlaceholder")}
           filterCount={hasStatusFilter ? 1 : 0}
           filterContent={
             <FriendshipStatusFilter
               value={statusFilter}
-              onChange={(value) => { tap(); setStatusFilter(value); setFilterOpen(false); }}
+              onChange={(value) => { tap(); changeStatus(value); setFilterOpen(false); }}
             />
           }
           filterOpen={filterOpen}
           onFilterOpenChange={setFilterOpen}
           actions={
             <Button size="sm" className="h-10 sm:h-9" onClick={() => { tap(); setCreateFriendshipOpen(true); }}>
-              <PlusIcon className="mr-1.5 h-4 w-4" />
-              {tAdmin("people.createFriendshipSubmit")}
+              <PlusIcon className="h-4 w-4 sm:mr-1.5" />
+              <span className="max-sm:sr-only">{tAdmin("people.createFriendshipSubmit")}</span>
             </Button>
           }
         />
         <AdminFilterChips
           filters={[
             ...(hasStatusFilter
-              ? [{ key: "status", label: tAdmin("people.statusFilter", { status: tAdmin(`status.${statusFilter}`) }), onRemove: () => { tap(); setStatusFilter("all"); } }]
+              ? [{ key: "status", label: tAdmin("people.statusFilter", { status: tAdmin(`status.${statusFilter}`) }), onRemove: () => { tap(); changeStatus("all"); } }]
               : []),
           ]}
           onClearAll={() => { tap(); clearFilters(); }}
@@ -375,13 +392,11 @@ export function FriendshipsTab() {
           <>
             <PeopleTable
               table={table.reactTable}
-              offset={hasStatusFilter ? "17.75rem" : "15.5rem"}
+              offset={listOffset.wide}
               getRowId={(friendship) => friendship.id}
               emptyLabel={tAdmin("common.noData")}
             />
-            <div className="md:hidden">
-              <FriendshipsMobileList friendships={visibleFriendships} {...rowActions} />
-            </div>
+            <FriendshipsMobileList friendships={visibleFriendships} offset={listOffset.phone} {...rowActions} />
           </>
         )}
         {!isTableLoading && visibleFriendships.length > 0 && (

@@ -1,10 +1,10 @@
-import { useMemo, useState, useCallback, useEffect } from "react";
+import { useMemo, useState, useCallback, useEffect, type ComponentType, type ReactNode } from "react";
 import { gooeyToast as toast } from "goey-toast";
 import { supabaseClient } from "@/utility/supabaseClient";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { UserAvatar, UserGroupStack } from "@/components/user-display";
+import { UserAvatar } from "@/components/user-display";
 import {
   Dialog,
   DialogContent,
@@ -15,7 +15,6 @@ import {
 } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   UsersIcon,
   Loader2Icon,
@@ -35,9 +34,6 @@ import { useAdminTranslation } from "../../i18n";
 import type { GroupMemberWithGroup } from "./types";
 import { formatSystemRole, getErrorMessage, relationOne } from "./utils";
 import { UserSingleCombobox } from "./user-single-combobox";
-import { DetailRow } from "./detail-helpers";
-
-const TAB_TRIGGER_CLASS = "flex-none px-2.5 text-xs sm:text-sm";
 
 /** Body of the user detail pane/sheet. Title, close and footer actions live in the parent shell. */
 export function UserDetailPanel({
@@ -203,81 +199,52 @@ export function UserDetailPanel({
 
   return (
     <>
-      <div className="flex items-center gap-3 pb-3">
-        <UserAvatar user={{ full_name: user.full_name, avatar_url: user.avatar_url }} size="lg" />
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-          <Badge variant={user.role === "admin" ? "default" : "secondary"}>
-            {formatSystemRole(user.role, tAdmin("common.user"))}
-          </Badge>
-          <Badge variant={user.deactivated_at ? "outline" : "secondary"}>
-            {user.deactivated_at ? tAdmin("people.accountDeactivated") : tAdmin("people.accountActive")}
-          </Badge>
-          <Badge variant={user.journey_tracking_ignored ? "outline" : "secondary"}>
-            {user.journey_tracking_ignored ? tAdmin("status.ignored") : tAdmin("status.tracked")}
-          </Badge>
-          <UserGroupStack userId={user.id} size="xs" />
-        </div>
-      </div>
-
-      <Tabs defaultValue="overview" className="gap-3">
-        <TabsList variant="underline" className="w-full justify-start overflow-x-auto scrollbar-none">
-          <TabsTrigger value="overview" className={TAB_TRIGGER_CLASS}>
-            {tAdmin("layout.people.overviewTab")}
-          </TabsTrigger>
-          <TabsTrigger value="emails" className={TAB_TRIGGER_CLASS}>
-            {tAdmin("layout.people.emailsTab", { count: emailRows.length })}
-          </TabsTrigger>
-          <TabsTrigger value="groups" className={TAB_TRIGGER_CLASS}>
-            {loadingGroups ? tAdmin("people.groupsLoading") : tAdmin("people.groupsWithCount", { count: groups.length })}
-          </TabsTrigger>
-          <TabsTrigger value="danger" className={TAB_TRIGGER_CLASS}>
-            {tAdmin("layout.people.dangerTab")}
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="overview" className="space-y-3">
-          <div>
-            <DetailRow
-              label={tAdmin("common.role")}
-              value={formatSystemRole(user.role, tAdmin("common.user"))}
-            />
-            <DetailRow
-              label={tAdmin("people.journeyTracking")}
-              value={user.journey_tracking_ignored ? tAdmin("status.ignored") : tAdmin("status.tracked")}
-            />
-            <DetailRow
-              label={tAdmin("people.accountStatus")}
-              value={user.deactivated_at ? tAdmin("people.accountDeactivated") : tAdmin("people.accountActive")}
-            />
-            {user.deactivated_at ? (
-              <DetailRow label={tAdmin("people.deactivateAccount")} value={formatDate(user.deactivated_at)} />
-            ) : null}
-            <DetailRow label={tAdmin("common.createdAt")} value={formatDate(user.created_at)} />
-            <DetailRow
-              label={tAdmin("layout.people.userId")}
-              value={<span className="break-all font-mono text-xs">{user.id}</span>}
-            />
-          </div>
-          <div className="space-y-2">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              {tAdmin("layout.people.quickActions")}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="outline" onClick={onToggleJourneyTracking}>
-                {user.journey_tracking_ignored
-                  ? <><EyeIcon className="mr-2 h-4 w-4" />{tAdmin("people.resumeTracking")}</>
-                  : <><EyeOffIcon className="mr-2 h-4 w-4" />{tAdmin("people.ignoreTracking")}</>}
-              </Button>
-              <Button size="sm" variant="outline" onClick={onToggleRole} disabled={isSelf}>
-                {user.role === "admin"
-                  ? <><ShieldOffIcon className="mr-2 h-4 w-4" />{tAdmin("people.demoteToUser")}</>
-                  : <><ShieldIcon className="mr-2 h-4 w-4" />{tAdmin("people.promoteToAdmin")}</>}
-              </Button>
+      <div className="space-y-4">
+        <div className="flex items-center gap-3">
+          <UserAvatar user={user} size="lg" />
+          <dl className="min-w-0 flex-1 space-y-0.5 text-xs">
+            <div className="flex gap-1.5">
+              <dt className="text-muted-foreground">{tAdmin("common.createdAt")}</dt>
+              <dd className="font-medium">{formatDate(user.created_at)}</dd>
             </div>
-          </div>
-        </TabsContent>
+            <div className="flex gap-1.5">
+              <dt className="shrink-0 text-muted-foreground">{tAdmin("layout.people.userId")}</dt>
+              <dd className="min-w-0 break-all font-mono">{user.id}</dd>
+            </div>
+          </dl>
+        </div>
 
-        <TabsContent value="emails" className="space-y-3">
+        <div className="divide-y rounded-md border">
+          <Setting
+            label={tAdmin("common.role")}
+            value={formatSystemRole(user.role, tAdmin("common.user"))}
+            action={user.role === "admin" ? tAdmin("people.demoteToUser") : tAdmin("people.promoteToAdmin")}
+            icon={user.role === "admin" ? ShieldOffIcon : ShieldIcon}
+            onAction={onToggleRole}
+            disabled={isSelf}
+          />
+          <Setting
+            label={tAdmin("people.journeyTracking")}
+            value={user.journey_tracking_ignored ? tAdmin("status.ignored") : tAdmin("status.tracked")}
+            action={user.journey_tracking_ignored ? tAdmin("people.resumeTracking") : tAdmin("people.ignoreTracking")}
+            icon={user.journey_tracking_ignored ? EyeIcon : EyeOffIcon}
+            onAction={onToggleJourneyTracking}
+          />
+          <Setting
+            label={tAdmin("people.accountStatus")}
+            value={
+              user.deactivated_at
+                ? `${tAdmin("people.accountDeactivated")} · ${formatDate(user.deactivated_at)}`
+                : tAdmin("people.accountActive")
+            }
+            action={user.deactivated_at ? tAdmin("people.reactivateAccount") : tAdmin("people.deactivateAccount")}
+            icon={user.deactivated_at ? ArchiveRestoreIcon : ArchiveIcon}
+            onAction={user.deactivated_at ? onReactivate : onDeactivate}
+            disabled={isSelf}
+          />
+        </div>
+
+        <Section title={tAdmin("layout.people.emailsTab", { count: emailRows.length })}>
           <div className="space-y-1.5">
             {emailRows.map((e) => (
               <div key={e.id} className="flex items-center justify-between gap-2 rounded-md border px-2.5 py-1.5">
@@ -318,13 +285,12 @@ export function UserDetailPanel({
               </div>
             ))}
           </div>
-          <div className="space-y-2 rounded-md border bg-muted/20 p-2.5">
-            <Label htmlFor="admin-add-email">{tAdmin("people.addEmail")}</Label>
+          <div className="space-y-2">
             <div className="flex gap-2">
               <Input
-                id="admin-add-email"
+                aria-label={tAdmin("people.addEmail")}
                 type="email"
-                placeholder="email@example.com"
+                placeholder={tAdmin("people.addEmail")}
                 value={newEmail}
                 onChange={(event) => setNewEmail(event.target.value)}
                 disabled={isAddingEmail}
@@ -341,7 +307,7 @@ export function UserDetailPanel({
                 {tAdmin("common.add")}
               </Button>
             </div>
-            {hasAttachedEmails ? (
+            {!newEmail ? null : hasAttachedEmails ? (
               <label className="flex items-center gap-2 text-sm">
                 <Checkbox
                   checked={makePrimary}
@@ -354,16 +320,17 @@ export function UserDetailPanel({
               <p className="text-xs text-muted-foreground">{tAdmin("people.addFirstEmailPrimaryHint")}</p>
             )}
           </div>
-        </TabsContent>
+        </Section>
 
-        <TabsContent value="groups" className="space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-muted-foreground">{tAdmin("people.groupsCount", { count: groups.length })}</span>
-            <Button size="sm" variant="outline" className="h-8" onClick={() => setAddGroupOpen(true)}>
-              <PlusIcon className="mr-1.5 h-4 w-4" />
+        <Section
+          title={loadingGroups ? tAdmin("people.groupsLoading") : tAdmin("people.groupsWithCount", { count: groups.length })}
+          action={
+            <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setAddGroupOpen(true)}>
+              <PlusIcon className="mr-1 h-3.5 w-3.5" />
               {tAdmin("people.addToGroup")}
             </Button>
-          </div>
+          }
+        >
           {loadingGroups ? (
             <div className="flex items-center justify-center py-6">
               <Loader2Icon className="h-5 w-5 animate-spin text-muted-foreground" />
@@ -398,33 +365,22 @@ export function UserDetailPanel({
               ))}
             </div>
           )}
-        </TabsContent>
+        </Section>
 
-        <TabsContent value="danger" className="space-y-3">
-          <p className="text-sm text-muted-foreground">{tAdmin("layout.people.dangerHint")}</p>
+        <Section title={tAdmin("layout.people.dangerTab")}>
+          <p className="text-xs text-muted-foreground">{tAdmin("layout.people.dangerHint")}</p>
           <div className="flex flex-col gap-2 rounded-md border border-destructive/30 bg-destructive/[0.03] p-2.5 sm:flex-row sm:flex-wrap">
             <Button size="sm" variant="outline" onClick={onMerge} disabled={isSelf}>
               <UsersIcon className="mr-2 h-4 w-4" />
               {tAdmin("people.mergeProfile")}
             </Button>
-            {user.deactivated_at ? (
-              <Button size="sm" variant="outline" onClick={onReactivate} disabled={isSelf}>
-                <ArchiveRestoreIcon className="mr-2 h-4 w-4" />
-                {tAdmin("people.reactivateAccount")}
-              </Button>
-            ) : (
-              <Button size="sm" variant="outline" onClick={onDeactivate} disabled={isSelf}>
-                <ArchiveIcon className="mr-2 h-4 w-4" />
-                {tAdmin("people.deactivateAccount")}
-              </Button>
-            )}
             <Button size="sm" variant="destructive" onClick={onDelete} disabled={isSelf}>
               <Trash2Icon className="mr-2 h-4 w-4" />
               {tAdmin("people.deleteUser")}
             </Button>
           </div>
-        </TabsContent>
-      </Tabs>
+        </Section>
+      </div>
 
       <Dialog open={addGroupOpen} onOpenChange={setAddGroupOpen}>
         <DialogContent className="sm:max-w-md">
@@ -454,5 +410,47 @@ export function UserDetailPanel({
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="space-y-2">
+      <div className="flex min-h-7 items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold">{title}</h3>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** A fact about the account with the one action that changes it. */
+function Setting({
+  label,
+  value,
+  action,
+  icon: Icon,
+  onAction,
+  disabled,
+}: {
+  label: string;
+  value: string;
+  action: string;
+  icon: ComponentType<{ className?: string }>;
+  onAction: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3 py-2 pl-3 pr-2">
+      <div className="min-w-0">
+        <p className="text-xs text-muted-foreground">{label}</p>
+        <p className="truncate text-sm font-medium">{value}</p>
+      </div>
+      <Button size="sm" variant="outline" className="h-8 shrink-0 text-xs" onClick={onAction} disabled={disabled}>
+        <Icon className="mr-1.5 h-3.5 w-3.5" />
+        {action}
+      </Button>
+    </div>
   );
 }

@@ -76,7 +76,7 @@ export function InviteUsersCard({
           </CardDescription>
         </div>
       </CardHeader>
-      <CardContent className="grid gap-0 p-0 lg:grid-cols-[360px_minmax(0,1fr)]">
+      <CardContent className="grid gap-0 p-0 last:pb-0 lg:grid-cols-[360px_minmax(0,1fr)]">
         <div className="space-y-3 border-b bg-muted/10 p-3 lg:border-b-0 lg:border-r">
           <div className="space-y-1.5">
             <Label htmlFor="invite-emails">{tAdmin("people.inviteRecipients")}</Label>
@@ -140,7 +140,7 @@ export function InviteUsersCard({
               <span className="truncate">{inviteEmails.length ? inviteEmails.join(", ") : "email@example.com"}</span>
             </div>
           </div>
-          <div className="h-[420px] p-3 lg:h-[calc(100dvh-var(--admin-nav-h)-15rem)] lg:min-h-[360px]">
+          <div className="h-[420px] p-3 lg:h-[calc(100dvh-var(--admin-nav-h)-16.5rem)] lg:min-h-[360px]">
             <div className="mx-auto h-full max-w-[640px] overflow-hidden rounded-2xl border bg-white shadow-xl ring-1 ring-slate-900/5">
               <div className="flex h-9 items-center justify-between border-b bg-slate-50 px-3">
                 <div className="flex items-center gap-1.5" aria-hidden="true">

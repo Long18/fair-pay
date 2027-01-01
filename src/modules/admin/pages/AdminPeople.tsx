@@ -44,6 +44,7 @@ export function AdminPeople() {
       onValueChange={handleTabChange}
       header={
         <AdminPageHeader
+          className="max-sm:flex-row max-sm:items-center"
           title={tAdmin("people.title")}
           description={tAdmin("people.subtitle")}
           actions={canViewTracking ? (

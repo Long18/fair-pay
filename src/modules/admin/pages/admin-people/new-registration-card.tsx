@@ -90,7 +90,7 @@ export function NewRegistrationsPopover({
           aria-label={tAdmin("layout.people.newRegistrationsAria", { count: users.length, days: NEW_REG_DAYS })}
         >
           <UserPlusIcon className="h-4 w-4 text-[var(--status-success-foreground)]" />
-          <span>{tAdmin("layout.people.newRegistrationsChip")}</span>
+          <span className="max-sm:hidden">{tAdmin("layout.people.newRegistrationsChip")}</span>
           <Badge
             variant="secondary"
             className="h-5 bg-[var(--status-success-bg)] px-1.5 text-xs tabular-nums text-[var(--status-success-foreground)]"

@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { AdminTableScroll } from "../../components/AdminTableScroll";
+import { useRowKeyboardNav } from "../../hooks/use-row-keyboard-nav";
 
 const INTERACTIVE_SELECTOR =
   "button, a, input, select, textarea, label, [role='menuitem'], [role='checkbox'], [role='combobox']";
@@ -70,6 +71,15 @@ export function PeopleTable<T>({
     };
   }, [data]);
 
+  useRowKeyboardNav({
+    enabled: !!selectedId && !!onRowClick,
+    rows: rows.map((row) => row.original),
+    getId: getRowId,
+    selectedId: selectedId ?? null,
+    onSelect: (row) => onRowClick?.(row),
+    containerRef: scrollRef,
+  });
+
   const handleRowClick = (event: MouseEvent<HTMLTableRowElement>, row: T) => {
     if (!onRowClick) return;
     const target = event.target as HTMLElement;
@@ -120,6 +130,7 @@ export function PeopleTable<T>({
               return (
                 <TableRow
                   key={id}
+                  data-row-id={id}
                   data-state={isSelected ? "selected" : undefined}
                   tabIndex={onRowClick ? 0 : undefined}
                   onClick={(event) => handleRowClick(event, row.original)}

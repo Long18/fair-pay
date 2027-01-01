@@ -2,81 +2,50 @@ import { Badge } from "@/components/ui/badge";
 import { UserAvatar } from "@/components/user-display";
 import { formatDate } from "@/lib/locale-utils";
 import type { AdminUserRow } from "../../types";
-import {
-  AdminMobileCard,
-  AdminMobileCards,
-} from "../../components/AdminMobileCards";
 import { useAdminTranslation } from "../../i18n";
+import { PeopleList } from "./people-list";
 import { formatSystemRole } from "./utils";
 import { UsersRowActions, type UsersRowActionHandlers } from "./users-row-actions";
 
 type UsersMobileListProps = UsersRowActionHandlers & {
   users: AdminUserRow[];
+  offset: string;
   identityId: string | undefined;
-  onCardClick: (user: AdminUserRow) => void;
 };
 
-export function UsersMobileList({
-  users,
-  identityId,
-  onCardClick,
-  onViewDetail,
-  onViewJourney,
-  onToggleJourneyTracking,
-  onEdit,
-  onMerge,
-  onDeactivate,
-  onReactivate,
-  onDelete,
-}: UsersMobileListProps) {
+export function UsersMobileList({ users, offset, identityId, ...rowActions }: UsersMobileListProps) {
   const { tAdmin } = useAdminTranslation();
 
   return (
-    <AdminMobileCards
+    <PeopleList
       items={users}
+      offset={offset}
       getKey={(user) => user.id}
-      renderItem={(user) => (
-        <AdminMobileCard
-          title={user.full_name}
-          description={user.email}
-          leading={
-            <UserAvatar
-              user={{ full_name: user.full_name, avatar_url: user.avatar_url }}
-              size="md"
-            />
-          }
-          badges={
-            <>
-              <Badge variant={user.role === "admin" ? "default" : "secondary"}>
-                {formatSystemRole(user.role, tAdmin("common.user"))}
-              </Badge>
-              <Badge variant={user.journey_tracking_ignored ? "outline" : "secondary"}>
-                {user.journey_tracking_ignored ? tAdmin("status.ignored") : tAdmin("status.tracked")}
-              </Badge>
-            </>
-          }
-          meta={[
-            { label: tAdmin("common.createdAt"), value: formatDate(user.created_at) },
-            { label: "ID", value: <span className="font-mono text-xs">{user.id.slice(0, 8)}</span> },
-          ]}
-          actions={
-            <UsersRowActions
-              user={user}
-              isSelf={identityId === user.id}
-              onViewDetail={onViewDetail}
-              onViewJourney={onViewJourney}
-              onToggleJourneyTracking={onToggleJourneyTracking}
-              onEdit={onEdit}
-              onMerge={onMerge}
-              onDeactivate={onDeactivate}
-              onReactivate={onReactivate}
-              onDelete={onDelete}
-            />
-          }
-          onClick={() => onCardClick(user)}
-          ariaLabel={user.full_name}
-        />
+      leading={(user) => <UserAvatar user={user} size="md" />}
+      title={(user) => (
+        <>
+          <span className="truncate">{user.full_name}</span>
+          {user.role !== "user" ? (
+            <Badge variant={user.role === "admin" ? "default" : "secondary"} className="shrink-0 px-1.5 py-0 text-[10px]">
+              {formatSystemRole(user.role, tAdmin("common.user"))}
+            </Badge>
+          ) : null}
+          {user.deactivated_at ? (
+            <Badge variant="outline" className="shrink-0 px-1.5 py-0 text-[10px]">
+              {tAdmin("people.accountDeactivated")}
+            </Badge>
+          ) : null}
+        </>
       )}
+      detail={(user) => <span translate="no">{user.email}</span>}
+      aside={(user) => (
+        <>
+          <span>{formatDate(user.created_at)}</span>
+          {user.journey_tracking_ignored ? <span>{tAdmin("status.ignored")}</span> : null}
+        </>
+      )}
+      actions={(user) => <UsersRowActions user={user} isSelf={identityId === user.id} {...rowActions} />}
+      onOpen={rowActions.onViewDetail}
     />
   );
 }
