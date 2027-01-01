@@ -21,6 +21,8 @@ const NOTIF_LABELS: Record<string, string> = {
   comment_reaction: 'Phản ứng bình luận',
   expense_comment: 'Bình luận chi phí',
   settlement_reminder: 'Nhắc thanh toán',
+  payout_nudge: 'Thêm tài khoản nhận tiền',
+  payout_ready: 'Trả tiền được rồi',
 }
 
 function joinAppUrl(appUrl: string, link: string): string {

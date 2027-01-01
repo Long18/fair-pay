@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useGetIdentity, useList } from "@refinedev/core";
+import { useQueryClient } from "@tanstack/react-query";
 import { useInstantUpdate } from "@/hooks/use-instant-mutation";
 import { supabaseClient } from "@/utility";
 import { Profile } from "@/modules/profile/types";
@@ -12,6 +13,7 @@ import { formatDistanceToNow } from "date-fns";
 
 export const useNotifications = () => {
   const { data: identity } = useGetIdentity<Profile>();
+  const queryClient = useQueryClient();
   const [unreadCount, setUnreadCount] = useState(0);
   const permissionRequested = useRef(false);
 
@@ -96,6 +98,8 @@ export const useNotifications = () => {
 
       // Refetch via ref to always use the latest React Query refetch function
       refetchRef.current();
+      // The page may be open on "no account yet"
+      if (raw.type === "payout_ready") void queryClient.invalidateQueries({ queryKey: ["pay-ways"] });
 
       // Browser notification when tab is not focused
       sendBrowserNotification(raw);

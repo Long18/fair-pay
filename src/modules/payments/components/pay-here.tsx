@@ -10,6 +10,7 @@ import { getBankByCode } from "@/lib/vietqr";
 import { cn } from "@/lib/utils";
 import { cueUsed, needsCue } from "./pay-cue";
 import { PayPointer } from "./pay-pointer";
+import { PayoutNudge } from "./payout-nudge";
 import { SepayPaymentDialog } from "./sepay-payment-dialog";
 import { PaySheet, type PayMethod, type PayPerson } from "./pay-sheet";
 
@@ -61,7 +62,7 @@ export function PayHere({ payeeId, payeeName: knownName, creditorName, amount, c
   if (!canPay) {
     // Not knowing is not the same as the payee having no account
     if (failed) return null;
-    return <p className={cn("mb-1 mt-2 text-pretty text-sm text-muted-foreground", className)}>{t(guest ? "payments.here.noneGuest" : "payments.here.none", { name: payeeName })}</p>;
+    return <PayoutNudge payeeId={payeeId} payeeName={payeeName} guest={!!guest} peek={!onShow} className={className} />;
   }
   const bankName = (bank?.bank && getBankByCode(bank.bank)?.shortName) || bank?.bank || "";
   const names = [...methods.map((method) => (method === "bank" ? bankName : "MoMo")), ...(canSepay ? ["SePay"] : [])];

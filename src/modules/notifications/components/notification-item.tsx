@@ -90,7 +90,7 @@ export const NotificationItem = ({
           <p className="text-sm text-foreground line-clamp-2 leading-snug">
             <span className="font-semibold">{actorName}</span>
             {" "}
-            <span className="text-muted-foreground">{notification.message}</span>
+            <span className="text-muted-foreground">{t(`notifications.messages.${notification.type}`, notification.message)}</span>
           </p>
           <div className="flex items-center gap-2 mt-1">
             <span

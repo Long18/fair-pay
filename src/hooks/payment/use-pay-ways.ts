@@ -6,6 +6,8 @@ import { fetchExpensePayeeInfo, fetchPayeePaymentInfo, type PayeePaymentInfo } f
 export function usePayWays(payeeId: string, guestExpenseId?: string) {
   const { data, isLoading, isError } = useQuery({
     queryKey: ["pay-ways", guestExpenseId ? "guest" : "user", guestExpenseId ?? payeeId],
+    // They may have just added an account because someone asked
+    staleTime: 0,
     queryFn: (): Promise<(Partial<PayeePaymentInfo> & { payee_name?: string | null }) | null> => (guestExpenseId ? fetchExpensePayeeInfo(guestExpenseId) : fetchPayeePaymentInfo(payeeId)),
   });
   const bank = resolveDevBankInfo(data?.bank_info ?? null);

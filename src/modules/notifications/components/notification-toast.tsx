@@ -45,7 +45,7 @@ export const NotificationToast = ({ notification }: NotificationToastProps) => {
         <p className="text-sm text-foreground leading-snug line-clamp-2">
           <span className="font-semibold">{actorName}</span>
           {" "}
-          <span className="text-muted-foreground">{notification.message}</span>
+          <span className="text-muted-foreground">{t(`notifications.messages.${notification.type}`, notification.message)}</span>
         </p>
         <p className="text-xs text-primary font-medium mt-1">{t("notifications.justNow", "Just now")}</p>
       </div>

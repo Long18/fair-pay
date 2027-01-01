@@ -40,6 +40,8 @@ const notificationMetaByType: Record<Notification["type"], NotificationMeta> = {
   comment_reaction: { icon: MessageSquareIcon, tone: "accent" },
   expense_comment: { icon: MessageSquareIcon, tone: "info" },
   settlement_reminder: { icon: HandCoinsIcon, tone: "warning" },
+  payout_nudge: { icon: HandCoinsIcon, tone: "warning" },
+  payout_ready: { icon: HandCoinsIcon, tone: "success" },
   recurring_due_reminder: { icon: BellIcon, tone: "warning" },
 };
 

@@ -15,7 +15,9 @@ export type NotificationType =
   | 'comment_reaction'
   | 'expense_comment'
   | 'recurring_due_reminder'
-  | 'settlement_reminder';
+  | 'settlement_reminder'
+  | 'payout_nudge'
+  | 'payout_ready';
 
 export interface Notification {
   id: string;

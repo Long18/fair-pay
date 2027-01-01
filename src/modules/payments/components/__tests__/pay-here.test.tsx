@@ -4,8 +4,10 @@ import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
 
-const rpc = vi.hoisted(() => vi.fn());
-vi.mock("@/utility/supabaseClient", () => ({ supabaseClient: { rpc } }));
+const { rpc, lastNudge } = vi.hoisted(() => ({ rpc: vi.fn(), lastNudge: vi.fn() }));
+vi.mock("@/utility/supabaseClient", () => ({
+  supabaseClient: { rpc, from: () => ({ select: () => ({ eq: () => ({ maybeSingle: lastNudge }) }) }) },
+}));
 vi.mock("@/lib/analytics/track", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/bank/dev-preview-bank-settings", () => ({ resolveDevBankInfo: (x: unknown) => x, resolveDevMomoInfo: (x: unknown) => x }));
 vi.mock("react-i18next", () => ({
@@ -35,15 +37,52 @@ async function show(info: object | null, props: Partial<ComponentProps<typeof Pa
 const open = () => fireEvent.click(screen.getByText(/payments\.here\.button/));
 
 describe("PayHere", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    lastNudge.mockResolvedValue({ data: null, error: null });
+  });
 
   it("names every way the payee can be paid", async () => {
     expect((await show({ bank_info, momo_info })).textContent).toMatch(/Vietcombank payments\.here\.or MoMo/);
   });
 
-  it("says so when the payee has not added any", async () => {
+  const nudgeButton = () => screen.getByRole<HTMLButtonElement>("button");
+
+  it("lets the debtor ask for an account when the payee has none, once", async () => {
     expect((await show({ bank_info: null, momo_info: null })).textContent).toContain("payments.here.none");
-    expect(screen.queryByRole("button")).toBeNull();
+    await waitFor(() => expect(nudgeButton().className).not.toContain("invisible"));
+    rpc.mockResolvedValue({ data: { success: true }, error: null });
+    fireEvent.click(nudgeButton());
+    await screen.findByText("payments.here.nudged Bảo");
+    expect(rpc).toHaveBeenLastCalledWith("nudge_payout_account", { p_payee_id: "p" });
+    expect(nudgeButton().disabled).toBe(true);
+  });
+
+  it.each([[2, true], [4, false]])("remembers a nudge from %i days ago: %s", async (days, asked) => {
+    lastNudge.mockResolvedValue({ data: { sent_at: new Date(Date.now() - days * 86_400_000).toISOString() }, error: null });
+    await show(null);
+    await waitFor(() => expect(nudgeButton().className).not.toContain("invisible"));
+    expect(nudgeButton().disabled).toBe(asked);
+  });
+
+  it("does not claim it asked when the payee has notifications off", async () => {
+    await show(null);
+    await waitFor(() => expect(nudgeButton().className).not.toContain("invisible"));
+    rpc.mockResolvedValue({ data: { success: false, reason: "muted" }, error: null });
+    fireEvent.click(nudgeButton());
+    await waitFor(() => expect(nudgeButton().disabled).toBe(false));
+    expect(screen.queryByText(/payments\.here\.nudged/)).toBeNull();
+  });
+
+  it("gives a signed-out visitor a message to send, and sends nothing itself", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    await show({ payee_name: "Long" }, { guest: { expenseId: "e1", people: [] } });
+    fireEvent.click(nudgeButton());
+    await waitFor(() => expect(writeText).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/askText Long .*\/settings\/momo$/)));
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("get_expense_payee_public", { p_expense_id: "e1" });
+    expect(lastNudge).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 
   it("does not claim the payee has no account when the question failed", async () => {
