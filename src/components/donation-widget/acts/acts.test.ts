@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ACTS } from "./acts";
 import { nextAct } from "./deck";
-import { ACTS_PER_VISIT, countAct, GAP_MS, keepQuiet, mayPerformOn, waitBeforeNext } from "./manners";
+import { route } from "./find-spot";
+import { OUTINGS_PER_VISIT, countOuting, GAP_MS, keepQuiet, mayPerformOn, waitBeforeNext } from "./manners";
 
 beforeEach(() => { localStorage.clear(); sessionStorage.clear(); });
 
@@ -16,6 +17,17 @@ describe("the order of acts", () => {
   });
 });
 
+describe("where the balloon goes", () => {
+  it("leaves its own corner and never stops twice in the same place", () => {
+    const places = [0, 400, 800, 1200].flatMap((x) => [100, 700].map((y) => ({ x, y })));
+    for (let i = 0; i < 50; i++) {
+      const stops = route(places, { x: 1240, y: 720 }, 3);
+      expect(new Set(stops).size).toBe(3);
+      expect(stops[0].x).toBeLessThan(800);
+    }
+  });
+});
+
 describe("when the balloon may perform", () => {
   it.each(["/", "/connections", "/reports", "/groups/show/1"])("plays on %s", (path) => expect(mayPerformOn(path)).toBe(true));
   it.each(["/admin", "/admin/users", "/debts/1", "/expenses/show/1", "/expenses/create", "/payments/1", "/login", "/groups/edit/1"])(
@@ -23,9 +35,9 @@ describe("when the balloon may perform", () => {
 
   it("waits between acts and stops after the last one of a visit", () => {
     expect(waitBeforeNext()).toBe(0);
-    countAct();
+    countOuting();
     expect(waitBeforeNext()).toBeGreaterThan(GAP_MS - 1000);
-    for (let i = 1; i < ACTS_PER_VISIT; i++) countAct();
+    for (let i = 1; i < OUTINGS_PER_VISIT; i++) countOuting();
     expect(waitBeforeNext()).toBe(Infinity);
   });
 

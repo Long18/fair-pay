@@ -1,14 +1,16 @@
 /** When the balloon may perform, and when it should leave people alone. */
 const DAY = 24 * 60 * 60 * 1000;
-const SNOOZE_KEY = "fairpay:balloon:quiet-until";
+const SNOOZE_KEY = "fairpay:balloon:rest-until";
 const VISIT_KEY = "fairpay:balloon:visit";
 
-/** Quiet time without touching the page before an act. */
-export const IDLE_MS = 12_000;
-export const ACTS_PER_VISIT = 2;
-export const GAP_MS = 90_000;
+/** Quiet time without touching the page before an outing. */
+export const IDLE_MS = 6_000;
+export const OUTINGS_PER_VISIT = 6;
+/** Places it goes to in one outing, with an act at each. */
+export const STOPS = 3;
+export const GAP_MS = 30_000;
 /** After someone has looked at the support panel. */
-export const QUIET_AFTER_OPEN = 14 * DAY;
+export const QUIET_AFTER_OPEN = DAY;
 /** After someone has flicked the balloon away. */
 export const QUIET_AFTER_FLICK = 30 * DAY;
 
@@ -28,7 +30,7 @@ function visit(): Visit {
   } catch { return { acts: 0, last: 0 }; }
 }
 
-export function countAct() {
+export function countOuting() {
   try { sessionStorage.setItem(VISIT_KEY, JSON.stringify({ acts: visit().acts + 1, last: Date.now() })); } catch { /* not counted */ }
 }
 
@@ -36,6 +38,6 @@ export function countAct() {
 export function waitBeforeNext(now = Date.now()): number {
   try { if (Number(localStorage.getItem(SNOOZE_KEY)) > now) return Infinity; } catch { /* no memory of it */ }
   const { acts, last } = visit();
-  if (acts >= ACTS_PER_VISIT) return Infinity;
+  if (acts >= OUTINGS_PER_VISIT) return Infinity;
   return Math.max(0, last + GAP_MS - now);
 }

@@ -37,7 +37,7 @@ function parseDonationAmount(amount?: string): number | null {
 export function DonationDialog({ open, onOpenChange, settings, arriving }: DonationDialogProps) {
   const { i18n, t } = useTranslation();
   const { tap } = useHaptics();
-  const currentLang = i18n.language as 'en' | 'vi';
+  const currentLang = i18n.language?.startsWith('vi') ? 'vi' : 'en';
   const [selectedBankId, setSelectedBankId] = useState<string>('');
   const [thanks, setThanks] = useState(0);
 

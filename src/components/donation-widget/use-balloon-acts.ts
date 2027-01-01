@@ -3,12 +3,12 @@ import { useLocation } from "react-router";
 import { RAIL, setRailOpen, useRail } from "@/components/ui/floating-rail";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import type { BalloonStage } from "./acts/stage";
-import { countAct, IDLE_MS, keepQuiet, mayPerformOn, QUIET_AFTER_FLICK, QUIET_AFTER_OPEN, waitBeforeNext } from "./acts/manners";
+import { countOuting, IDLE_MS, keepQuiet, mayPerformOn, QUIET_AFTER_FLICK, QUIET_AFTER_OPEN, STOPS, waitBeforeNext } from "./acts/manners";
 
 const ID = RAIL.support.id;
 const TYPING = 'input:not([type="checkbox"]):not([type="radio"]):not([type="button"]),textarea,[contenteditable="true"]';
 /** No room right now: look again after this long without a touch. */
-const TRY_AGAIN_MS = 20_000;
+const TRY_AGAIN_MS = 8_000;
 /** A press never waits longer than this for the burst to load. */
 const LOAD_PATIENCE_MS = 250;
 
@@ -85,16 +85,16 @@ export function useBalloonActs({ enabled, photo, lang }: { enabled: boolean; pho
       window.addEventListener("scroll", touch, { passive: true, once: true });
       window.addEventListener("pointerdown", touch, { once: true });
       try {
-        const [{ findSpot }, { BalloonStage: Stage }, { ACTS }, { nextAct }] = await Promise.all([import("./acts/find-spot"), loadStage(), import("./acts/acts"), import("./acts/deck")]);
-        const spot = over ? null : await findSpot(home(), () => over || touched);
+        const [{ findSpots }, { BalloonStage: Stage }, { ACTS }, { nextAct }] = await Promise.all([import("./acts/find-spot"), loadStage(), import("./acts/acts"), import("./acts/deck")]);
+        const spots = over ? [] : await findSpots(home(), STOPS, () => over || touched);
         if (over || touched || stage.current) return;
         // Nowhere to go without covering something: a small move in its own place instead
-        if (!spot) { setNudge((n) => n + 1); return; }
+        if (!spots.length) { setNudge((n) => n + 1); return; }
         scrolledFrom = window.scrollY;
         const made = build(Stage);
-        countAct();
+        countOuting();
         setAway(true);
-        await made.play(nextAct(ACTS), spot);
+        await made.play(() => nextAct(ACTS), spots);
         if (stage.current === made && !over) { stage.current = null; setAway(false); }
       } catch {
         // A chunk that will not load is no reason to bother anyone

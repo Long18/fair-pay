@@ -24,13 +24,13 @@ export function DonationWidget() {
   const { open } = useRail();
   const isDialogOpen = open === RAIL.support.id;
   const setIsDialogOpen = (next: boolean) => setRailOpen(RAIL.support.id, next);
-  const currentLang = i18n.language as 'en' | 'vi';
+  const currentLang = i18n.language?.startsWith('vi') ? 'vi' : 'en';
   const isAdmin = identity?.email === ADMIN_EMAIL;
 
   const avatarUrl = settings?.avatar_image_url ?? null;
   const picture = usePicture(avatarUrl);
   const shown = Boolean(settings) && !pathname.startsWith('/admin') && (settings?.is_enabled || isAdmin || shouldForceDonationWidgetVisible());
-  const { away, arriving, nudge, press } = useBalloonActs({ enabled: shown, photo: picture, lang: currentLang === 'vi' ? 'vi' : 'en' });
+  const { away, arriving, nudge, press } = useBalloonActs({ enabled: shown, photo: picture, lang: currentLang });
 
   // The panel belongs to the page it was opened on
   useEffect(() => () => setRailOpen(RAIL.support.id, false), [pathname]);

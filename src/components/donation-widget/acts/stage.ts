@@ -59,10 +59,13 @@ export class BalloonStage {
   private closed = false;
   private called = false;
   private limp = false;
+  private drifting = false;
+  /** Something came up under this spot: on to the next one. */
+  private blocked = false;
 
   constructor(private options: StageOptions) {
     const home = options.home();
-    this.spot = { ...home, fit: "wide" };
+    this.spot = { ...home, fit: "wide", words: -1 };
     this.x = spring(home.x);
     this.y = spring(home.y);
     const { root } = this;
@@ -89,19 +92,39 @@ export class BalloonStage {
     this.frameId = requestAnimationFrame(this.loop);
   }
 
-  /** Flies to the free spot, plays the act and comes home. Resolves when the balloon is back or gone. */
-  async play(act: Act, spot: Spot) {
+  /** Wanders from spot to spot with a new act at each, then comes home. Resolves when the balloon is back or gone. */
+  async play(nextAct: () => Act, spots: Spot[]) {
     this.performing = true;
-    this.spot = spot;
-    this.scale.to = 1; this.tilt.to = 0; this.length.to = 14;
-    this.go(spot.x, spot.y);
-    try {
-      await this.pause(0.95);
-      await act.play(this.actor());
-    } catch (reason) {
-      if (reason !== CALLED_OFF) throw reason;
+    for (const spot of spots) {
+      if (this.called || this.closed) break;
+      this.calm();
+      this.blocked = false;
+      this.spot = spot;
+      this.scale.to = 1; this.tilt.to = 0; this.length.to = 14;
+      try {
+        await this.drift();
+        await nextAct().play(this.actor());
+      } catch (reason) {
+        if (reason !== CALLED_OFF) throw reason;
+      }
     }
     if (!this.closed) await this.goHome();
+  }
+
+  /** An unhurried flight to the spot. It falls behind sideways, so the way there is an arc. */
+  private async drift() {
+    const { x, y, spot } = this;
+    const before = [x.pull, x.drag];
+    this.go(spot.x, spot.y);
+    x.pull = 7; x.drag = 4.8; y.pull = 12; y.drag = 5.4;
+    this.drifting = true;
+    try {
+      const until = this.time + 3;
+      while (this.time < until && Math.hypot(x.at - spot.x, y.at - spot.y) > 14) await this.pause(0.05);
+    } finally {
+      this.drifting = false;
+      [x.pull, x.drag] = [y.pull, y.drag] = before;
+    }
   }
 
   /** Calls the act off; `play` then brings the balloon home. */
@@ -140,7 +163,7 @@ export class BalloonStage {
     const until = this.time + seconds;
     while (this.time < until) {
       await new Promise((done) => setTimeout(done, Math.min(60, Math.max(8, (until - this.time) * 1000))));
-      if (this.called || this.closed) throw CALLED_OFF;
+      if (this.called || this.closed || this.blocked) throw CALLED_OFF;
       // Someone is holding the string: the act waits for them
       if (this.pulled) { await this.released(); throw CALLED_OFF; }
     }
@@ -156,16 +179,21 @@ export class BalloonStage {
 
   private async goHome() {
     this.performing = false;
-    this.hush(); this.letGo(); this.hang(null); this.worn.innerHTML = "";
-    this.trembling = 0; this.body.style.opacity = "1"; this.tilt.pull = 110;
+    this.calm();
     const home = this.options.home();
-    this.scale.to = RESTING_SIZE; this.flat.to = 1; this.tilt.to = -12; this.length.to = 10;
+    this.scale.to = RESTING_SIZE; this.tilt.to = -12; this.length.to = 10;
     this.go(home.x, home.y);
     for (let i = 0; i < 30 && !this.closed; i++) {
       await new Promise((done) => setTimeout(done, 40));
       if (Math.hypot(this.x.at - home.x, this.y.at - home.y) < 4) break;
     }
     if (!this.closed) this.destroy();
+  }
+
+  /** Drops everything the last act left on it. */
+  private calm() {
+    this.hush(); this.letGo(); this.hang(null); this.worn.innerHTML = "";
+    this.trembling = 0; this.body.style.opacity = "1"; this.tilt.pull = 110; this.flat.to = 1; this.limp = false;
   }
 
   private go(x: number, y: number) { this.x.to = x; this.y.to = y; }
@@ -182,7 +210,12 @@ export class BalloonStage {
     const reach = this.spot.fit !== "wide" ? 0.3 : phone ? 0.62 : 1;
     const raise = () => { this.spot = { ...this.spot, y: this.spot.y - 14 }; this.go(this.spot.x, this.spot.y); raised = true; };
     let raised = false;
-    const sideways = (dx: number) => this.spot.x + Math.min(dx * reach, phone ? (this.worn.innerHTML ? 2 : 50) : 100);
+    // Away from its words there is little room
+    const { words } = this.spot;
+    const sideways = (dx: number) => {
+      const away = Math.min(-words * dx * reach, phone ? (this.worn.innerHTML ? 2 : 50) : 100);
+      return Math.max(52, Math.min(window.innerWidth - 52, this.spot.x - words * away));
+    };
     const actor: Actor = {
       side: Math.random() < 0.5 ? -1 : 1,
       wait: (seconds) => this.pause(seconds),
@@ -219,12 +252,12 @@ export class BalloonStage {
         let turn = 0;
         this.tilt.pull = 300; this.length.at = this.length.to = 3; this.flat.to = 0.86;
         for (const [dx, dy, size] of [[-70, -10, 0.92], [-150, 14, 0.84], [-96, 26, 0.76], [-20, -8, 0.7], [-54, 10, 0.64]]) {
-          this.go(x + dx * reach, y + dy * reach); this.scale.to = size;
+          this.go(x - words * dx * reach, y + dy * reach); this.scale.to = size;
           if (size > 0.7) turn -= 180;
           this.tilt.to = turn; await this.pause(0.3);
         }
         this.tilt.at -= turn; this.tilt.to = 8; this.tilt.pull = 110; this.flat.to = 0.7; this.scale.to = 0.74;
-        this.spot = { ...this.spot, x: x - 30 * reach, y: y + 16 }; this.go(this.spot.x, this.spot.y);
+        this.spot = { ...this.spot, x: x + words * 30 * reach, y: y + 16 }; this.go(this.spot.x, this.spot.y);
         await this.pause(0.5); this.limp = true;
       },
       fly: (what, { x = 0, y = 0, dx = 0, dy = 0, seconds = 1, linger = false } = {}) =>
@@ -241,7 +274,7 @@ export class BalloonStage {
 
   /* ---------- drawing ---------- */
 
-  private bob = () => (this.performing ? Math.sin(this.time * 1.9) * 3.5 : 0);
+  private bob = () => (this.performing ? Math.sin(this.time * 1.9) * (this.drifting ? 9 : 3.5) : 0);
   private knot(): Point {
     const angle = ((this.tilt.at + this.lean) * Math.PI) / 180;
     const down = KNOT * this.scale.at * this.flat.at;
@@ -263,10 +296,10 @@ export class BalloonStage {
     }
     this.place();
     this.swing(dt);
-    if (this.performing && !this.pulled && !this.dragged && now - this.lastCheck > 700) {
+    if (this.performing && !this.pulled && !this.dragged && !this.drifting && now - this.lastCheck > 700) {
       this.lastCheck = now;
       // The page changed under it: a list finished loading, a toast came up
-      if (!stillFree(this.spot, this.root)) this.leave();
+      if (!stillFree(this.spot, this.root)) this.blocked = true;
     }
     this.frameId = requestAnimationFrame(this.loop);
   };
@@ -279,8 +312,15 @@ export class BalloonStage {
     const { at: flat } = this.flat;
     this.body.style.transform = `translate(${this.x.at + shake}px,${this.y.at + this.bob()}px) rotate(${this.tilt.at + tilt + this.lean}deg) scale(${size * (2 - flat) * (1 + rush)},${size * flat * (1 - rush)})`;
     if ("on" in this.words.dataset) {
-      const left = Math.max(10, this.x.at - this.words.offsetWidth - 46 * size - 8);
-      this.words.style.transform = `translate(${left}px,${this.y.at - this.words.offsetHeight / 2 + 4}px)`;
+      const { offsetWidth: w, offsetHeight: h } = this.words;
+      const gap = 46 * size + 8;
+      const x = this.x.at;
+      const fits = (side: number) => (side < 0 ? x - gap - w > 10 : x + gap + w < window.innerWidth - 10);
+      const side = [this.spot.words, -this.spot.words].find(fits);
+      // No room beside it on a narrow screen: above it
+      const left = side ? (side < 0 ? x - gap - w : x + gap) : Math.max(10, Math.min(window.innerWidth - 10 - w, x - w / 2));
+      this.words.dataset.side = side === 1 ? "right" : "left";
+      this.words.style.transform = `translate(${left}px,${side ? this.y.at - h / 2 + 4 : this.y.at - 62 * size - h}px)`;
     }
   }
 
