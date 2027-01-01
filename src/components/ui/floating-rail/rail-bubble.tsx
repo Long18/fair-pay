@@ -20,13 +20,15 @@ interface RailBubbleProps {
   staysWithPanel?: boolean;
   /** Opens a panel (rather than going to another page). */
   hasPanel?: boolean;
+  /** It is performing somewhere else on the page; only its place in the column is left. */
+  away?: boolean;
   badge?: ReactNode;
   children: ReactNode;
   className?: string;
   [data: `data-${string}`]: string | undefined;
 }
 
-export function RailBubble({ id, order, size, peek, label, onPress, staysWithPanel, hasPanel, badge, children, className, ...data }: RailBubbleProps) {
+export function RailBubble({ id, order, size, peek, label, onPress, staysWithPanel, hasPanel, away, badge, children, className, ...data }: RailBubbleProps) {
   const { node, out: railOut, hold, open } = useRail();
   const out = railOut || hold;
   const reducedMotion = useReducedMotion();
@@ -60,13 +62,13 @@ export function RailBubble({ id, order, size, peek, label, onPress, staysWithPan
       data-rail-bubble={id}
       className={cn(
         "group/bubble relative shrink-0 cursor-pointer touch-pan-y select-none rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-        open ? "pointer-events-none" : "pointer-events-auto",
+        open || away ? "pointer-events-none" : "pointer-events-auto",
         className,
       )}
       style={{ order, width: size, height: size }}
       initial={false}
-      animate={{ x, rotate: x === 0 ? 0 : -12, opacity: gone ? 0 : 1 }}
-      transition={reducedMotion ? { duration: 0 } : SPRING_GENTLE}
+      animate={{ x, rotate: x === 0 ? 0 : -12, opacity: gone || away ? 0 : 1 }}
+      transition={reducedMotion ? { duration: 0 } : away ? { ...SPRING_GENTLE, opacity: { duration: 0 } } : SPRING_GENTLE}
       onPanEnd={onPanEnd}
       onClick={() => {
         if (swiped.current) return;

@@ -3163,5 +3163,12 @@
       "description": "Trang bạn tìm không tồn tại hoặc đã được dời đi.",
       "backHome": "Về trang chủ"
     }
+  },
+  "donation": {
+    "caught": "Bắt được tôi rồi!",
+    "thanks": "Cảm ơn bạn!",
+    "poke1": "Ui da!",
+    "poke2": "Nhột quá",
+    "poke3": "Cho xin ly cà phê đi"
   }
 }

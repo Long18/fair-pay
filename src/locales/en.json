@@ -3167,5 +3167,12 @@
       "description": "The page you're looking for does not exist.",
       "backHome": "Back to homepage"
     }
+  },
+  "donation": {
+    "caught": "You caught me!",
+    "thanks": "Thank you!",
+    "poke1": "Ouch!",
+    "poke2": "That tickles",
+    "poke3": "Got a coffee for me?"
   }
 }

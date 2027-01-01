@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DonationSettings } from '@/types/donation';
 import { RAIL, RailPanel, RailPanelClose } from '@/components/ui/floating-rail';
-import { SupportBalloon } from './support-balloon';
+import { DonateBadge } from './donate-badge';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { generateVietQRDeeplink, findBankById, VIETQR_BANKS } from '@/lib/vietqr-banks';
@@ -15,6 +15,8 @@ interface DonationDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   settings: DonationSettings;
+  /** The picture is still on its way down to the panel. */
+  arriving?: boolean;
 }
 
 interface DetailRow {
@@ -32,11 +34,12 @@ function parseDonationAmount(amount?: string): number | null {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }
 
-export function DonationDialog({ open, onOpenChange, settings }: DonationDialogProps) {
+export function DonationDialog({ open, onOpenChange, settings, arriving }: DonationDialogProps) {
   const { i18n, t } = useTranslation();
   const { tap } = useHaptics();
   const currentLang = i18n.language as 'en' | 'vi';
   const [selectedBankId, setSelectedBankId] = useState<string>('');
+  const [thanks, setThanks] = useState(0);
 
   const donateMessage = settings.donate_message[currentLang] || settings.donate_message.en;
   const bankInfo = settings.bank_info;
@@ -118,6 +121,7 @@ export function DonationDialog({ open, onOpenChange, settings }: DonationDialogP
     tap();
     try {
       await navigator.clipboard.writeText(value);
+      setThanks((n) => n + 1);
       toast.success(
         t('settings.donation.copySuccess', '{{label}} copied', { label })
       );
@@ -152,15 +156,11 @@ export function DonationDialog({ open, onOpenChange, settings }: DonationDialogP
       title={title}
       description={donateMessage}
       className="md:bottom-6 md:max-h-[calc(100dvh-7rem)] md:w-[22.5rem]"
-      mascot={
-        <span className="pointer-events-none absolute -top-14 left-1/2 z-20 -ml-16 size-32">
-          <SupportBalloon photo={settings.avatar_image_url} floating />
-        </span>
-      }
+      mascot={<DonateBadge photo={settings.avatar_image_url} arriving={arriving} thanks={thanks} />}
     >
       <RailPanelClose className="absolute right-2 top-2" />
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-[inherit] px-5 pb-5 pt-[4.75rem]">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-[inherit] px-5 pb-5 pt-14">
         <header className="text-center">
           <p aria-hidden className="text-xl font-bold leading-tight [text-wrap:balance]">{title}</p>
           {donateMessage ? <p aria-hidden className="mt-1 text-sm leading-snug text-muted-foreground [text-wrap:pretty]">{donateMessage}</p> : null}
