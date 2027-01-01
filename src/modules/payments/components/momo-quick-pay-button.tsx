@@ -167,7 +167,7 @@ export function MomoQuickPayButton({
                       </p>
                     </div>
                     <Badge variant="destructive" className="ml-2">
-                      {formatNumber(split.computed_amount)} VND
+                      {formatNumber(split.computed_amount)} ₫
                     </Badge>
                   </div>
 

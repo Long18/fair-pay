@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { useReducedMotion } from '@/hooks/ui/use-reduced-motion';
 import { SPRING_DEFAULT } from '@/lib/animation';
 import { useTranslation } from 'react-i18next';
+import { currencyUnit } from "@/lib/format-utils";
 
 interface DebtStatusBadgeProps {
   status: 'owe' | 'owed' | 'settled' | 'pending';
@@ -59,7 +60,7 @@ export function DebtStatusBadge({
         {getLabel()}
         {amount !== undefined && currency && (
           <span className="ml-1 font-bold">
-            {formatNumber(Math.abs(amount))} {currency}
+            {formatNumber(Math.abs(amount))} {currencyUnit(currency)}
           </span>
         )}
       </Badge>

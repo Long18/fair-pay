@@ -51,6 +51,9 @@ export function StaggerChildren({
         return;
       }
 
+      // The page entrance already covers what is on screen.
+      if (el.getBoundingClientRect().top < window.innerHeight) return;
+
       const childElements = Array.from(el.children);
       if (childElements.length === 0) return;
 

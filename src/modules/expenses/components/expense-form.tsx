@@ -770,7 +770,7 @@ export const ExpenseForm = ({
                               "flex-1 flex items-center justify-center gap-1.5 h-9 rounded-lg border-2 text-sm font-medium cursor-pointer transition-colors",
                               field.value === method
                                 ? "border-primary bg-primary/10 text-primary"
-                                : "border-border bg-background hover:bg-accent"
+                                : "border-border bg-background hover:bg-muted"
                             )}
                           >
                             <input
@@ -817,7 +817,7 @@ export const ExpenseForm = ({
             <Button
               type="button"
               variant="ghost"
-              className="w-full justify-between h-auto py-3 px-4 hover:bg-accent"
+              className="w-full justify-between h-auto py-3 px-4 hover:bg-muted"
             >
               <span className="text-sm font-medium">{t("expenses.advancedOptions")}</span>
               <ChevronDownIcon

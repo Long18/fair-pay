@@ -11,6 +11,7 @@ import { PriorityLevel, getPriorityLabel, getPriorityColors } from '@/lib/priori
 import { motion, AnimatePresence } from 'framer-motion';
 import { useReducedMotion } from '@/hooks/ui/use-reduced-motion';
 import { SPRING_GENTLE, SPRING_DEFAULT, ENTRANCE_Y } from '@/lib/animation';
+import { currencyUnit } from "@/lib/format-utils";
 
 interface BalanceCardProps {
   amount: number;
@@ -134,7 +135,7 @@ export function BalanceCard({
             </div>
             <div className="flex items-center gap-2">
               <span className={cn('text-lg font-bold', colors.text)}>
-                {formatNumber(Math.abs(amount))} {currency}
+                {formatNumber(Math.abs(amount))} {currencyUnit(currency)}
               </span>
               {isExpandable && (
                 <ChevronDownIcon

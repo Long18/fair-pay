@@ -84,7 +84,7 @@ export function EntryDialog({ open, onOpenChange, entry, isSaving, onSave, onDel
                 onClick={() => setCategory(option)}
                 className={cn(
                   "min-h-9 rounded-full border px-3 text-sm transition-colors",
-                  category === option ? "border-primary bg-primary/10 font-medium text-primary" : "border-border hover:bg-accent",
+                  category === option ? "border-primary bg-primary/10 font-medium text-primary" : "border-border hover:bg-muted",
                 )}
               >
                 {t(`personalLedger.categories.${option}`, option)}

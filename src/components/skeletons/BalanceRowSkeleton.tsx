@@ -27,16 +27,6 @@ export function BalanceRowSkeleton({
       aria-label="Loading balances"
       className={cn(className)}
     >
-      {/* Toolbar skeleton */}
-      <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <Skeleton className="h-9 w-full rounded-md sm:max-w-sm" />
-        <div className="flex gap-1 rounded-md border border-border bg-muted/30 p-0.5">
-          <Skeleton className="h-8 w-14 rounded-sm" />
-          <Skeleton className="h-8 w-16 rounded-sm" />
-          <Skeleton className="h-8 w-20 rounded-sm" />
-        </div>
-      </div>
-
       {/* Mobile list */}
       <div className="divide-y divide-border md:hidden" aria-hidden>
         {Array.from({ length: count }).map((_, index) => (

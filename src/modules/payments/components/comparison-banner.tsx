@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { ChevronDownIcon, TrendingDownIcon } from "@/components/ui/icons";
 import { formatNumber } from "@/lib/locale-utils";
 import type { SimplifiedBalance } from "../hooks/use-simplified-balances";
+import { currencyUnit } from "@/lib/format-utils";
 
 interface ComparisonBannerProps {
   originalCount: number;
@@ -74,7 +75,7 @@ export function ComparisonBanner({
                 {t("debts.transactions", "transactions")}
               </span>
               <span>
-                {formatNumber(originalTotal)} {currency}
+                {formatNumber(originalTotal)} {currencyUnit(currency)}
               </span>
             </div>
             <div className="flex justify-between text-xs text-blue-800 dark:text-blue-200">
@@ -83,7 +84,7 @@ export function ComparisonBanner({
                 {t("debts.transactions", "transactions")}
               </span>
               <span>
-                {formatNumber(simplifiedTotal)} {currency}
+                {formatNumber(simplifiedTotal)} {currencyUnit(currency)}
               </span>
             </div>
           </div>

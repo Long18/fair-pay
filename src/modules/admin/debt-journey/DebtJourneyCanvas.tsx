@@ -86,7 +86,7 @@ const StageNode = memo(function StageNode({ data }: NodeProps<Node<StageNodeData
           disabled={!reachable.has(stage)}
           aria-pressed={isActive}
           onClick={() => onStage(stage)}
-          className="nopan flex h-11 w-full items-center gap-2 px-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring enabled:cursor-pointer enabled:hover:bg-accent/30"
+          className="nopan flex h-11 w-full items-center gap-2 px-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring enabled:cursor-pointer enabled:hover:bg-muted/30"
         >
           {width >= ICON_MIN_WIDTH ? (
             <Icon
@@ -115,7 +115,7 @@ const StageNode = memo(function StageNode({ data }: NodeProps<Node<StageNodeData
                   onClick={() => onPerson(track.person.id)}
                   className={cn(
                     "nopan flex h-10 w-full cursor-pointer items-center gap-2 px-3 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                    isPicked ? "bg-primary/10" : "hover:bg-accent/40",
+                    isPicked ? "bg-primary/10" : "hover:bg-muted/40",
                   )}
                 >
                   <UserAvatar

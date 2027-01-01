@@ -129,7 +129,7 @@ export function CreateRecurringDialog({
                       <Label
                         key={group.id}
                         htmlFor={`group-${group.id}`}
-                        className="flex items-center space-x-2 rounded-lg border p-3 hover:bg-accent cursor-pointer"
+                        className="flex items-center space-x-2 rounded-lg border p-3 hover:bg-muted cursor-pointer"
                       >
                         <RadioGroupItem value={`group:${group.id}`} id={`group-${group.id}`} />
                         <span className="flex-1">{group.name}</span>
@@ -158,7 +158,7 @@ export function CreateRecurringDialog({
                         <Label
                           key={friendship.id}
                           htmlFor={`friend-${friendship.id}`}
-                          className="flex items-center space-x-2 rounded-lg border p-3 hover:bg-accent cursor-pointer"
+                          className="flex items-center space-x-2 rounded-lg border p-3 hover:bg-muted cursor-pointer"
                         >
                           <RadioGroupItem value={`friend:${friendship.id}`} id={`friend-${friendship.id}`} />
                           <span className="flex-1">{friendName}</span>

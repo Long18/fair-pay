@@ -1,4 +1,5 @@
 import { useSyncExternalStore, type ReactNode } from "react";
+import { motion } from "framer-motion";
 import { useDefaultLayout } from "react-resizable-panels";
 import { Button } from "@/components/ui/button";
 import { XIcon } from "@/components/ui/icons";
@@ -7,6 +8,7 @@ import {
   ResizablePanel,
   ResizablePanelGroup,
 } from "@/components/ui/resizable";
+import { DISTANCE, DURATION_S, EASING, useReducedMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useAdminTranslation } from "../i18n";
 import {
@@ -84,6 +86,7 @@ export function AdminMasterDetail({
   paneOffset = "5.5rem",
 }: AdminMasterDetailProps) {
   const isWide = useIsWide();
+  const reducedMotion = useReducedMotion();
   const { tAdmin } = useAdminTranslation();
   const { defaultLayout, onLayoutChanged } = useDefaultLayout({
     id: `fairpay-admin-split-${id}`,
@@ -132,7 +135,10 @@ export function AdminMasterDetail({
             maxSize="55%"
             className="min-w-0"
           >
-            <aside
+            <motion.aside
+              initial={reducedMotion ? false : { opacity: 0, x: DISTANCE.pane }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: DURATION_S.fast, ease: EASING.out }}
               aria-label={typeof title === "string" ? title : undefined}
               className="flex h-[max(24rem,calc(100dvh-var(--admin-nav-h)-var(--admin-pane-offset)))] flex-col overflow-hidden rounded-lg border bg-card"
             >
@@ -157,7 +163,7 @@ export function AdminMasterDetail({
               >
                 {detail}
               </AdminDetailLayout>
-            </aside>
+            </motion.aside>
           </ResizablePanel>
         </>
       ) : null}

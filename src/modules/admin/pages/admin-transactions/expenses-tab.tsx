@@ -51,9 +51,11 @@ import { DeleteConfirmDialog } from "./shared-ui";
 import { ExpenseDetailFooter, ExpenseDetailPanel } from "./expense-detail-panel";
 import { FilterPopoverForm, type FilterField } from "./filter-form";
 import { RefineDataGrid, RefineDataGridPager } from "./refine-data-grid";
-import { DEFAULT_PAGE_SIZE, tableOffset } from "./grid-config";
+import { DEFAULT_PAGE_SIZE } from "./grid-config";
 import { getErrorMessage } from "./helpers";
 import type { ExpenseRecord, ExpenseRow, GroupOption } from "./types";
+import { currencyUnit } from "@/lib/format-utils";
+import { useCategoryName } from "@/components/spending/use-category-name";
 
 export function ExpensesTab({ moderatorMode }: { moderatorMode: boolean }) {
   const { tAdmin } = useAdminTranslation();
@@ -100,6 +102,7 @@ export function ExpensesTab({ moderatorMode }: { moderatorMode: boolean }) {
     setDetailOpen(true);
   }, [tap]);
 
+  const categoryName = useCategoryName();
   const columns = useMemo<ColumnDef<ExpenseRow>[]>(() => [
     { id: "description", header: tAdmin("transactions.expenses.description"), accessorKey: "description", size: 200 },
     {
@@ -112,7 +115,7 @@ export function ExpensesTab({ moderatorMode }: { moderatorMode: boolean }) {
             <span className={`inline-flex items-center justify-center h-5 w-5 rounded ${cat.bgColor}`}>
               <CatIcon size={12} className={cat.color} />
             </span>
-            <span className="text-sm">{cat.name}</span>
+            <span className="text-sm">{categoryName(cat.name)}</span>
           </div>
         );
       },
@@ -166,7 +169,7 @@ export function ExpensesTab({ moderatorMode }: { moderatorMode: boolean }) {
         </DropdownMenu>
       ),
     },
-  ], [moderatorMode, openDetail, tap, tAdmin, warning]);
+  ], [categoryName, moderatorMode, openDetail, tap, tAdmin, warning]);
 
   const table = useTable<ExpenseRow>({
     columns,
@@ -275,6 +278,9 @@ export function ExpensesTab({ moderatorMode }: { moderatorMode: boolean }) {
             canClear={hasActiveFilters}
           />
         }
+        meta={filterChips.length > 0 ? (
+          <AdminFilterChips filters={filterChips} onClearAll={clearFilters} className="shrink-0 flex-nowrap" />
+        ) : null}
         actions={
           <Button size="sm" onClick={() => { tap(); setCreateDialogOpen(true); }}>
             <PlusIcon className="mr-2 h-4 w-4" />
@@ -282,7 +288,7 @@ export function ExpensesTab({ moderatorMode }: { moderatorMode: boolean }) {
           </Button>
         }
       />
-      <AdminFilterChips filters={filterChips} onClearAll={clearFilters} />
+      <AdminFilterChips filters={filterChips} onClearAll={clearFilters} className="lg:hidden" />
       {isEmptyResult && hasActiveFilters ? (
         <Empty className="min-h-[200px] rounded-md border"><EmptyMedia variant="icon"><ReceiptIcon className="h-6 w-6" /></EmptyMedia><EmptyHeader><EmptyTitle>{tAdmin("transactions.expenses.noResultsTitle")}</EmptyTitle><EmptyDescription>{tAdmin("transactions.expenses.noResultsDescription")}</EmptyDescription></EmptyHeader><EmptyContent><Button variant="outline" size="sm" onClick={clearFilters}>{tAdmin("common.clearFilters")}</Button></EmptyContent></Empty>
       ) : (
@@ -292,7 +298,6 @@ export function ExpensesTab({ moderatorMode }: { moderatorMode: boolean }) {
               table={table}
               selectedId={isDetailVisible ? selectedExpense.id : null}
               onRowClick={openDetail}
-              offset={tableOffset(filterChips.length > 0)}
             />
             {visibleExpenses.length > 0 ? <RefineDataGridPager table={table} /> : null}
           </div>
@@ -316,9 +321,9 @@ export function ExpensesTab({ moderatorMode }: { moderatorMode: boolean }) {
                       ? <Badge className="gap-1"><CheckCircle2Icon className="size-3" aria-hidden="true" />{tAdmin("transactions.expenses.settled")}</Badge>
                       : <Badge variant="outline" className="gap-1"><ClockIcon className="size-3" aria-hidden="true" />{tAdmin("transactions.expenses.pending")}</Badge>}
                     meta={[
-                      { label: tAdmin("common.amount"), value: <span className="font-mono tabular-nums">{formatNumber(expense.amount)} {expense.currency}</span> },
+                      { label: tAdmin("common.amount"), value: <span className="font-mono tabular-nums">{formatNumber(expense.amount)} {currencyUnit(expense.currency)}</span> },
                       { label: tAdmin("common.group"), value: expense.group_name ?? tAdmin("context.friends") },
-                      { label: tAdmin("transactions.expenses.category"), value: cat.name },
+                      { label: tAdmin("transactions.expenses.category"), value: categoryName(cat.name) },
                       { label: tAdmin("layout.transactions.id"), value: <span className="font-mono text-xs">{expense.id.slice(0, 8)}</span> },
                     ]}
                     actions={

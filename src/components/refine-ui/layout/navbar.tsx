@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import {
   useLink,
@@ -13,7 +13,6 @@ import {
 } from "@refinedev/core";
 import { useIsMobile } from "@/hooks/ui/use-mobile";
 import { useScrolled } from "@/hooks/ui/use-scrolled";
-import { useNavChromeFloating } from "@/hooks/ui/use-nav-chrome-floating";
 import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
@@ -52,9 +51,7 @@ import {
   firstPaintChromeHeaderInitial,
   firstPaintChromeHeaderTransition,
   useFirstPaintNavigation,
-  useMotionRouteLoading,
   useReducedMotion,
-  NAV_CHROME_ROUTE_SNAP,
   NAV_CHROME_TRANSITION,
   navChromeVariants,
 } from "@/lib/motion";
@@ -80,16 +77,10 @@ import {
 export function NavBar() {
   const isMobile = useIsMobile();
   const scrolled = useScrolled(10);
-  const { routeLoading } = useMotionRouteLoading();
   const { t } = useTranslation();
   const reducedMotion = useReducedMotion();
   const firstPaint = useFirstPaintNavigation();
-  const chromeMode = useNavChromeFloating(scrolled, routeLoading, reducedMotion);
-  const chromeTransition = useMemo(() => {
-    if (reducedMotion) return { duration: 0 };
-    if (routeLoading) return NAV_CHROME_ROUTE_SNAP;
-    return NAV_CHROME_TRANSITION;
-  }, [reducedMotion, routeLoading]);
+  const chromeMode = scrolled ? "floating" : "docked";
 
   return (
     <motion.nav
@@ -98,9 +89,8 @@ export function NavBar() {
       }
       animate={reducedMotion ? "docked" : chromeMode}
       variants={navChromeVariants}
-      transition={chromeTransition}
+      transition={reducedMotion ? { duration: 0 } : NAV_CHROME_TRANSITION}
       style={{ top: 0, left: 0, right: 0 }}
-      data-fp-route-loading={routeLoading || undefined}
       className={cn(
         // Fixed positioning
         "fixed",
@@ -130,9 +120,6 @@ export function NavBar() {
         "ease-out",
         // Safe area for iOS
         "safe-area-inset-top",
-        routeLoading &&
-          !reducedMotion &&
-          "fp-nav-hud-loading",
         chromeMode === "floating"
           ? [
               "bg-background/60",
@@ -174,8 +161,6 @@ function NavLogo() {
   const go = useGo();
   const { tap } = useHaptics();
   const { t } = useTranslation();
-  const { routeLoading } = useMotionRouteLoading();
-  const reducedMotion = useReducedMotion();
 
   return (
     <button
@@ -194,10 +179,8 @@ function NavLogo() {
         "focus-visible:ring-primary",
         "focus-visible:ring-offset-2",
         "rounded-lg",
-        routeLoading && !reducedMotion && "scale-[0.98] opacity-95",
       )}
       aria-label={t("header.goHome", "Go to home")}
-      aria-busy={routeLoading}
     >
       <FairPayIcon className="h-10 w-10" />
       <span className="text-base md:text-lg font-bold">FairPay</span>
@@ -264,7 +247,7 @@ function NavItem({ item, isActive, onClick, showLabel = true }: NavItemProps) {
         "transition-all duration-200",
         isActive
           ? "bg-primary/10 text-primary"
-          : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+          : "text-muted-foreground hover:bg-muted hover:text-foreground"
       )}
       onClick={() => { tap(); onClick?.(); }}
     >
@@ -307,7 +290,7 @@ function NavActions() {
           <Button
             variant="ghost"
             size="icon"
-            className={cn("size-9", "rounded-full", "hover:bg-accent")}
+            className={cn("size-9", "rounded-full", "hover:bg-muted")}
             onClick={() => { tap(); setSearchOpen(true); }}
             aria-label={t("header.search")}
           >
@@ -321,12 +304,12 @@ function NavActions() {
 
       {/* Theme selector - hidden on very small screens */}
       <div className="hidden sm:block">
-        <ThemeSelector className="size-9 rounded-full hover:bg-accent" />
+        <ThemeSelector className="size-9 rounded-full hover:bg-muted" />
       </div>
 
       {/* Language toggle - hidden on mobile; match search/bell icon cluster */}
       {!isMobile && (
-        <LanguageToggle className="size-9 rounded-full hover:bg-accent" />
+        <LanguageToggle className="size-9 rounded-full hover:bg-muted" />
       )}
 
       {/* Notifications */}
@@ -386,7 +369,7 @@ function MobileNavMenu() {
             "flex md:hidden",
             "h-10 w-10",
             "rounded-lg",
-            "hover:bg-accent"
+            "hover:bg-muted"
           )}
           aria-label={t("header.openMenu", "Open navigation menu")}
           aria-expanded={open}
@@ -460,7 +443,7 @@ function MobileNavItem({ item, isActive, onClick }: MobileNavItemProps) {
         "transition-all duration-200",
         isActive
           ? "bg-primary/10 text-primary"
-          : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+          : "text-muted-foreground hover:bg-muted hover:text-foreground"
       )}
       onClick={() => { tap(); onClick(); }}
     >

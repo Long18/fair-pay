@@ -14,6 +14,7 @@ import { getCategoryMeta } from "@/modules/expenses/lib/categories";
 import { formatNumber } from "@/lib/locale-utils";
 
 import { SearchIcon, ReceiptIcon, UsersIcon, XIcon, CalendarIcon, UserIcon } from "@/components/ui/icons";
+import { currencyUnit } from "@/lib/format-utils";
 interface SearchModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -245,7 +246,7 @@ export const SearchModal = ({ open, onOpenChange }: SearchModalProps) => {
                         {result.metadata?.amount && (
                           <div className="text-sm font-medium">
                             {formatNumber(result.metadata.amount)}{" "}
-                            {result.metadata.currency}
+                            {currencyUnit(result.metadata.currency)}
                           </div>
                         )}
                       </button>

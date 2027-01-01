@@ -179,7 +179,7 @@ export const SimplifiedBalanceView = ({
               {iOwe.map((debt) => (
                 <div
                   key={debt.to_user_id}
-                  className="flex items-center flex-wrap justify-between gap-3 p-4 border rounded-lg hover:bg-accent/50 transition-colors"
+                  className="flex items-center flex-wrap justify-between gap-3 p-4 border rounded-lg hover:bg-muted/50 transition-colors"
                 >
                   <div className="flex items-center gap-3 flex-1">
                     <Avatar>

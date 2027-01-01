@@ -65,6 +65,8 @@ import { openClaim, openReportPaid } from "@/components/debts/claims/claim-event
 import { usePaymentClaims } from "@/hooks/balance/use-payment-claims";
 import { onSettlementEvent } from "@/lib/settlement-events";
 import { getSplitRemaining } from "@/modules/payments/hooks/use-balance-calculation";
+import { currencyUnit } from "@/lib/format-utils";
+import { PageContainer } from "@/components/ui/page-container";
 
 // Helper to transform split data from RPC response
 const transformSplitData = (data: any[]) =>
@@ -292,7 +294,7 @@ export const ExpenseShow = () => {
       track({ eventName: 'expense_settle_success', expenseId: expense?.id, resultStatus: 'success' });
       success();
       refetchExpense();
-      await fetchSplits();
+      await fetchSplits(true);
       setSettleAllDialogOpen(false);
       dispatchSettlementEvent();
     } catch (error: any) {
@@ -331,7 +333,7 @@ export const ExpenseShow = () => {
           ? t("expenses.partialSettleSuccess", {
               userName: selectedSplit.profiles?.full_name,
               amount: formatNumber(amount),
-              currency: expense.currency,
+              currency: currencyUnit(expense.currency),
               defaultValue: `Partial payment of ${formatNumber(amount)} ${expense.currency} from ${selectedSplit.profiles?.full_name} marked as received`,
             })
           : t("expenses.splitSettleSuccess", {
@@ -340,7 +342,7 @@ export const ExpenseShow = () => {
             })
       );
       success();
-      await fetchSplits();
+      await fetchSplits(true);
       setSettleSplitDialogOpen(false);
       setSelectedSplit(null);
       dispatchSettlementEvent();
@@ -466,7 +468,7 @@ export const ExpenseShow = () => {
   // Skeleton loading state
   if (isLoadingExpense || isLoadingSplits || !expense || loading) {
     return (
-      <div className="w-full max-w-4xl mx-auto px-4 md:px-6">
+      <PageContainer padding="none" variant="narrow">
         <Skeleton className="h-8 w-32 mb-4" />
         <div className="space-y-4">
           <Card className="rounded-xl">
@@ -501,12 +503,12 @@ export const ExpenseShow = () => {
             </CardContent>
           </Card>
         </div>
-      </div>
+      </PageContainer>
     );
   }
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 md:px-6 pb-20 md:pb-8">
+    <PageContainer padding="none" variant="narrow" className="pb-20 md:pb-8">
       {/* Breadcrumb Navigation */}
       <Breadcrumb className="mb-4 md:mb-6">
         <BreadcrumbList>
@@ -693,7 +695,7 @@ export const ExpenseShow = () => {
                         isWaiting={!!findWaitingClaim(split.id)}
                         onPaymentComplete={() => {
                           refetchExpense();
-                          fetchSplits();
+                          fetchSplits(true);
                         }}
                       />
                     </motion.div>
@@ -709,7 +711,7 @@ export const ExpenseShow = () => {
           <Card className="rounded-xl border shadow-sm">
             <button
               type="button"
-              className="w-full flex items-center justify-between p-4 md:px-6 hover:bg-accent/30 transition-colors rounded-xl"
+              className="w-full flex items-center justify-between p-4 md:px-6 hover:bg-muted/30 transition-colors rounded-xl"
               onClick={() => { tap(); setNotesOpen(!notesOpen); }}
               aria-expanded={notesOpen}
             >
@@ -763,7 +765,7 @@ export const ExpenseShow = () => {
           canEdit && (
             <button
               type="button"
-              className="w-full flex items-center justify-center gap-2 p-3 rounded-xl border border-dashed text-sm text-muted-foreground hover:text-foreground hover:border-primary/30 hover:bg-accent/20 transition-colors"
+              className="w-full flex items-center justify-center gap-2 p-3 rounded-xl border border-dashed text-sm text-muted-foreground hover:text-foreground hover:border-primary/30 hover:bg-muted/20 transition-colors"
               onClick={() => { tap(); track({ eventName: 'expense_edit_button_clicked', expenseId: expense?.id }); go({ to: `/expenses/edit/${expense.id}` }); }}
             >
               <FileTextIcon className="h-4 w-4" />
@@ -870,6 +872,6 @@ export const ExpenseShow = () => {
           }
         />
       </div>}
-    </div>
+    </PageContainer>
   );
 };

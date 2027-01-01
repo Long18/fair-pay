@@ -143,7 +143,7 @@ export function JourneyEventTimeline({
                 <article
                   className={cn(
                     "min-w-0 flex-1 rounded-lg border p-3 transition-colors",
-                    isSelected ? "border-primary bg-primary/5" : "border-border hover:bg-accent/30",
+                    isSelected ? "border-primary bg-primary/5" : "border-border hover:bg-muted/30",
                     onSelectEvent ? "cursor-pointer" : undefined,
                   )}
                   aria-current={isSelected ? "true" : undefined}

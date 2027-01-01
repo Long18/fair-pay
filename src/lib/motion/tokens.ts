@@ -14,12 +14,25 @@ import {
  * and `--animation-easing-*`.
  */
 export const DURATION_MS = {
+  /** Admin page and tab changes. */
+  micro: 100,
   fast: 150,
   normal: 200,
   slow: 300,
+  /** One-off highlight of a row that was just saved. */
+  flash: 900,
+} as const;
+
+/** Travel in px, shared by every small entrance. */
+export const DISTANCE = {
+  lift: 2,
+  rise: 8,
+  slide: 8,
+  pane: 12,
 } as const;
 
 export const DURATION_S = {
+  micro: DURATION_MS.micro / 1000,
   fast: DURATION_MS.fast / 1000,
   normal: DURATION_MS.normal / 1000,
   slow: DURATION_MS.slow / 1000,
@@ -88,6 +101,12 @@ export const SCROLL_SCRUB = {
   distance: 56,
   scrub: 0.85,
 } as const;
+
+/** Active background sliding between tabs, filters and bottom nav items. */
+export const PILL_TRANSITION: Transition = {
+  duration: DURATION_S.normal,
+  ease: EASING.out,
+};
 
 /** Skeleton → content cross-fade (uiux-motion §5.9). */
 export const CROSS_FADE_TRANSITION: Transition = {

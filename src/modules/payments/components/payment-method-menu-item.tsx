@@ -33,7 +33,7 @@ export function PaymentMethodMenuItem({
     <DropdownMenuItem
       onClick={onClick}
       disabled={disabled}
-      className="cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 focus:bg-accent"
+      className="cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 focus:bg-muted"
     >
       <div
         className={cn(

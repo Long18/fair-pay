@@ -3,6 +3,7 @@ import { formatNumber } from "@/lib/locale-utils";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
+import { currencyUnit } from "@/lib/format-utils";
 
 interface ExpenseAmountDisplayProps {
   expense: any;
@@ -99,7 +100,7 @@ export const ExpenseAmountDisplay = ({ expense, className, isLoan, borrowerName 
               {formatNumber(expense.amount)}
             </span>
             <span className="text-lg sm:text-xl font-semibold text-muted-foreground">
-              {expense.currency}
+              {currencyUnit(expense.currency)}
             </span>
           </div>
         </div>

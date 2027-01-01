@@ -98,6 +98,7 @@ export function AdminTabs({
     const groups = groupItems(visible);
     return (
       <Tabs
+        quick
         value={value}
         onValueChange={onValueChange}
         className={cn("gap-3", className)}
@@ -138,7 +139,7 @@ export function AdminTabs({
                         "shrink-0 flex-none gap-2",
                         "lg:justify-start lg:rounded-md lg:border-b-0 lg:px-3 lg:py-2",
                         "lg:data-[state=active]:bg-primary/10 lg:data-[state=active]:text-primary",
-                        "lg:hover:bg-accent/60"
+                        "lg:hover:bg-muted/60"
                       )}
                     >
                       {Icon ? <Icon className="h-4 w-4" /> : null}
@@ -157,6 +158,7 @@ export function AdminTabs({
 
   return (
     <Tabs
+      quick
       value={value}
       onValueChange={onValueChange}
       className={cn("gap-3", className)}

@@ -16,6 +16,7 @@ import type { Profile } from "@/modules/profile/types";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { cn } from "@/lib/utils";
 import { benchoTokenStyle } from "@/components/bencho";
+import { PILL_TRANSITION } from "@/lib/motion";
 import { FAB_BOTTOM_BASE_REM } from "@/lib/floating-tokens";
 
 const navItems = [
@@ -41,8 +42,6 @@ const profileNavItem = {
 } as const;
 
 const MOBILE_NAV_DRAWER_CLASS = "mobile-nav-drawer-open";
-
-const TAB_SPRING = { type: "spring" as const, stiffness: 420, damping: 32 };
 
 function subscribeMobileNavDrawer(onStoreChange: () => void) {
   const observer = new MutationObserver(onStoreChange);
@@ -92,7 +91,7 @@ function BottomNavTab({
           <motion.span
             layoutId="client-bottom-nav-pill"
             className="absolute inset-x-0.5 inset-y-0 rounded-[14px] bg-primary/12 dark:bg-primary/18"
-            transition={TAB_SPRING}
+            transition={PILL_TRANSITION}
             aria-hidden
           />
         )
@@ -106,7 +105,7 @@ function BottomNavTab({
                 scale: active ? 1 : 0.94,
               }
         }
-        transition={reducedMotion ? undefined : TAB_SPRING}
+        transition={reducedMotion ? undefined : PILL_TRANSITION}
       >
         <Icon
           className={cn(

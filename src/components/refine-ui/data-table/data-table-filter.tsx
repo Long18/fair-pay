@@ -56,7 +56,7 @@ export function DataTableFilterDropdown<TData>({
           variant="ghost"
           size="icon"
           className={cn(
-            "data-[state=open]:bg-accent",
+            "data-[state=open]:bg-muted",
             "w-5 h-5",
             {
               "text-primary": isFiltered,

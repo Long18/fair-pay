@@ -37,6 +37,13 @@ export interface PaymentStateBadgeProps
 const PaymentStateBadge = React.forwardRef<HTMLSpanElement, PaymentStateBadgeProps>(
   ({ className, state, size, percentage, ...props }, ref) => {
     const { t } = useTranslation();
+    // Pop once when a mounted badge changes state, never on first render.
+    const [shownState, setShownState] = React.useState(state);
+    const [changed, setChanged] = React.useState(false);
+    if (state !== shownState) {
+      setShownState(state);
+      setChanged(true);
+    }
 
     const getIcon = () => {
       switch (state) {
@@ -72,8 +79,16 @@ const PaymentStateBadge = React.forwardRef<HTMLSpanElement, PaymentStateBadgePro
 
     return (
       <span
+        key={state}
         ref={ref}
-        className={cn(paymentStateBadgeVariants({ state, size }), className)}
+        className={cn(
+          paymentStateBadgeVariants({ state, size }),
+          changed &&
+            "animate-in fade-in-0 zoom-in-90 duration-(--animation-duration-normal) ease-out",
+          className
+        )}
+        // Without this the pop replays when the row is moved or shown again
+        onAnimationEnd={() => setChanged(false)}
         {...props}
       >
         {getIcon()}

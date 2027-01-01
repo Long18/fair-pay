@@ -32,6 +32,7 @@ import { useEnhancedActivity } from "@/hooks/use-enhanced-activity";
 import { EnhancedActivityList } from "@/components/dashboard/activity/enhanced-activity-list";
 import { useHaptics } from "@/hooks/use-haptics";
 import { SharePlatformPicker } from "@/components/share/share-platform-picker";
+import { PageContainer } from "@/components/ui/page-container";
 
 export const FriendShow = () => {
   const { id } = useParams<{ id: string }>();
@@ -212,17 +213,17 @@ export const FriendShow = () => {
 
   if (isLoadingFriendship) {
     return (
-      <div className="container mx-auto px-4 py-8 max-w-4xl">
+      <PageContainer padding="none" variant="narrow">
         <div className="flex items-center justify-center h-64">
           <Loader2Icon size={32} className="animate-spin text-muted-foreground" />
         </div>
-      </div>
+      </PageContainer>
     );
   }
 
   if (!friendship || !friendProfile) {
     return (
-      <div className="container mx-auto px-4 py-8 max-w-4xl">
+      <PageContainer padding="none" variant="narrow">
         <Card className="rounded-xl">
           <CardContent className="p-8 text-center">
             <p className="text-muted-foreground">{t('friends.friendNotFound', 'Friend not found')}</p>
@@ -235,7 +236,7 @@ export const FriendShow = () => {
             </Button>
           </CardContent>
         </Card>
-      </div>
+      </PageContainer>
     );
   }
 
@@ -243,7 +244,7 @@ export const FriendShow = () => {
 
   return (
     <PullToRefresh onRefresh={handleRefresh}>
-      <div className="container mx-auto px-4 py-4 sm:py-8 max-w-4xl pb-20 sm:pb-8">
+      <PageContainer padding="none" variant="narrow" className="pb-20 sm:pb-8">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -327,7 +328,7 @@ export const FriendShow = () => {
                 {/* Friend Info */}
                 <div className="flex-1 text-center sm:text-left min-w-0">
                   <div className="flex flex-col sm:flex-row items-center sm:items-start gap-2 sm:gap-3 mb-2">
-                    <h1 className="text-2xl sm:text-3xl font-bold truncate max-w-full">{friendProfile.full_name}</h1>
+                    <h1 className="typography-page-title truncate max-w-full">{friendProfile.full_name}</h1>
                     <Badge variant="secondary" className="rounded-full">
                       {t('friends.friendsSince', {
                         date: formatDateShort(friendship.created_at),
@@ -485,7 +486,7 @@ export const FriendShow = () => {
             </Tabs>
           </motion.div>
         </motion.div>
-      </div>
+      </PageContainer>
     </PullToRefresh>
   );
 };

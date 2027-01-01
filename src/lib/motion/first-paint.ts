@@ -11,12 +11,17 @@ import { instantIfReduced } from "./reduced-motion";
 
 const NAVIGATION_ENTRY = "navigation" as const;
 
+const landingPath = typeof window === "undefined" ? "" : window.location.pathname;
+let leftLandingPage = false;
+
 /**
- * True on full page load / reload (not client-side route changes).
- * Uses Performance Navigation Timing — SPA navigations do not re-fire this entry.
+ * True on full page load / reload, until the first client-side route change.
+ * The navigation timing entry never changes, so leaving the landing page is tracked by path.
  */
 export function isFirstPaintNavigation(): boolean {
   if (typeof window === "undefined") return false;
+  if (window.location.pathname !== landingPath) leftLandingPage = true;
+  if (leftLandingPage) return false;
 
   const entries = performance.getEntriesByType(NAVIGATION_ENTRY);
   const nav = entries[0] as PerformanceNavigationTiming | undefined;

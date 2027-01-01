@@ -1,10 +1,11 @@
 import React from 'react';
 import { MomoSettings as MomoSettingsComponent } from '../components/momo-settings';
+import { PageContainer } from "@/components/ui/page-container";
 
 export const MomoSettingsPage = () => {
   return (
-    <div className="container mx-auto py-6 max-w-4xl">
+    <PageContainer padding="none" variant="narrow">
       <MomoSettingsComponent />
-    </div>
+    </PageContainer>
   );
 };

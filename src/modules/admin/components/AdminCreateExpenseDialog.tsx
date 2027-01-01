@@ -291,7 +291,7 @@ export function AdminCreateExpenseDialog({
                 className={`flex items-center gap-2 rounded-lg border-2 p-3 text-sm font-medium transition-colors ${
                   contextType === "group"
                     ? "border-primary bg-primary/5"
-                    : "border-muted hover:bg-accent"
+                    : "border-muted hover:bg-muted"
                 }`}
               >
                 <UsersIcon className="h-4 w-4" />
@@ -308,7 +308,7 @@ export function AdminCreateExpenseDialog({
                 className={`flex items-center gap-2 rounded-lg border-2 p-3 text-sm font-medium transition-colors ${
                   contextType === "friend"
                     ? "border-primary bg-primary/5"
-                    : "border-muted hover:bg-accent"
+                    : "border-muted hover:bg-muted"
                 }`}
               >
                 <UserIcon className="h-4 w-4" />

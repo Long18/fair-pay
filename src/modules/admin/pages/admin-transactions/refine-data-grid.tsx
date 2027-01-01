@@ -1,5 +1,5 @@
-import type { CSSProperties, KeyboardEvent, SyntheticEvent } from "react";
-import type { BaseRecord, HttpError } from "@refinedev/core";
+import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type SyntheticEvent } from "react";
+import type { BaseKey, BaseRecord, HttpError } from "@refinedev/core";
 import type { UseTableReturnType } from "@refinedev/react-table";
 import { flexRender, type Column } from "@tanstack/react-table";
 
@@ -27,6 +27,7 @@ import {
   ChevronsRightIcon,
 } from "@/components/ui/icons";
 import { useHaptics } from "@/hooks/use-haptics";
+import { DURATION_MS, useReducedMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { AdminTableScroll } from "../../components/AdminTableScroll";
 import { useAdminTranslation } from "../../i18n";
@@ -49,6 +50,31 @@ function columnStyle<TData>(column: Column<TData>): CSSProperties {
 
 function stopPropagation(event: SyntheticEvent) {
   event.stopPropagation();
+}
+
+/** Flashes a row whose content changed while it stayed on screen, such as one just saved. */
+function useFlashChangedRows(rows: BaseRecord[]) {
+  const bodyRef = useRef<HTMLTableSectionElement>(null);
+  const shown = useRef(new Map<BaseKey | undefined, string>());
+  const reducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    const next = new Map(rows.map((row) => [row.id, JSON.stringify(row)]));
+    rows.forEach((row, index) => {
+      const before = shown.current.get(row.id);
+      if (reducedMotion || before === undefined || before === next.get(row.id)) return;
+      bodyRef.current?.rows[index]?.animate(
+        [
+          { backgroundColor: "color-mix(in oklab, var(--primary) 18%, transparent)" },
+          { backgroundColor: "transparent" },
+        ],
+        { duration: DURATION_MS.flash, easing: "linear" }
+      );
+    });
+    shown.current = next;
+  }, [rows, reducedMotion]);
+
+  return bodyRef;
 }
 
 interface RefineDataGridProps<TData extends BaseRecord> {
@@ -74,7 +100,8 @@ export function RefineDataGrid<TData extends BaseRecord>({
   const { reactTable, refineCore } = table;
   const rows = reactTable.getRowModel().rows;
   const leafColumns = reactTable.getVisibleLeafColumns();
-  const isLoading = refineCore.tableQuery.isLoading;
+  const { isLoading, isPlaceholderData } = refineCore.tableQuery;
+  const bodyRef = useFlashChangedRows(reactTable.options.data);
   const skeletonCount = Math.min(Math.max(refineCore.pageSize, 1), MAX_SKELETON_ROWS);
 
   const handleRowKeyDown = (event: KeyboardEvent<HTMLTableRowElement>, row: TData) => {
@@ -111,7 +138,16 @@ export function RefineDataGrid<TData extends BaseRecord>({
             </TableRow>
           ))}
         </TableHeader>
-        <TableBody>
+        <TableBody
+          key={isLoading ? "loading" : "ready"}
+          ref={bodyRef}
+          aria-busy={isLoading || isPlaceholderData}
+          className={cn(
+            "transition-opacity duration-(--animation-duration-micro) ease-out",
+            !isLoading && "animate-in fade-in-0",
+            isPlaceholderData && "opacity-60"
+          )}
+        >
           {isLoading ? (
             Array.from({ length: skeletonCount }, (_, index) => (
               <TableRow key={`skeleton-${index}`} aria-hidden="true" className="hover:bg-transparent">

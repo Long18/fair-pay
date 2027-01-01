@@ -23,6 +23,7 @@ import {
 import { useAdminTranslation } from "../../i18n";
 import { DetailItem } from "./shared-ui";
 import type { ExpenseRow, ExpenseSplit } from "./types";
+import { useCategoryName } from "@/components/spending/use-category-name";
 
 function SettlementBadge({ settled, settledLabel, pendingLabel }: { settled: boolean; settledLabel: string; pendingLabel: string }) {
   return settled
@@ -143,6 +144,7 @@ export function ExpenseDetailPanel({
     });
   }, [expenseId, open, tAdmin]);
 
+  const categoryName = useCategoryName();
   const category = getCategoryMeta(expense.category);
   const CategoryIcon = category.icon;
   const paidCount = splits.filter((split) => split.is_settled).length;
@@ -173,7 +175,7 @@ export function ExpenseDetailPanel({
               <span className={`inline-flex items-center justify-center h-5 w-5 rounded ${category.bgColor}`}>
                 <CategoryIcon size={12} className={category.color} />
               </span>
-              <span>{category.name}</span>
+              <span>{categoryName(category.name)}</span>
             </div>
           } />
           <DetailItem label={tAdmin("transactions.expenses.date")} value={formatDate(expense.expense_date)} />

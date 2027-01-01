@@ -7,6 +7,7 @@ import { ArrowRightIcon } from "@/components/ui/icons";
 import { formatNumber } from "@/lib/locale-utils";
 import { cn } from "@/lib/utils";
 import type { SimplifiedBalance } from "../hooks/use-simplified-balances";
+import { currencyUnit } from "@/lib/format-utils";
 
 interface ComparisonViewProps {
   originalDebts: SimplifiedBalance[];
@@ -95,7 +96,7 @@ function DebtItem({
       </Avatar>
       <span className="truncate text-sm font-medium">{debt.to_user_name}</span>
       <span className="ml-auto shrink-0 text-sm font-semibold">
-        {formatNumber(debt.amount)} {currency}
+        {formatNumber(debt.amount)} {currencyUnit(currency)}
       </span>
     </li>
   );
@@ -160,7 +161,7 @@ export function ComparisonView({
           <div className="mt-3 flex justify-between border-t pt-3 text-xs text-muted-foreground">
             <span>{t("debts.totalTransferred", "Total transferred")}</span>
             <span className="font-medium">
-              {formatNumber(originalTotal)} {currency}
+              {formatNumber(originalTotal)} {currencyUnit(currency)}
             </span>
           </div>
         </CardContent>
@@ -202,7 +203,7 @@ export function ComparisonView({
           <div className="mt-3 flex justify-between border-t pt-3 text-xs text-muted-foreground">
             <span>{t("debts.totalTransferred", "Total transferred")}</span>
             <span className="font-medium">
-              {formatNumber(simplifiedTotal)} {currency}
+              {formatNumber(simplifiedTotal)} {currencyUnit(currency)}
             </span>
           </div>
         </CardContent>

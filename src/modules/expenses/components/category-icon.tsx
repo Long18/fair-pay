@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import { getCategoryMeta } from "../lib/categories";
+import { useCategoryName } from "@/components/spending/use-category-name";
 
 interface CategoryIconProps {
   category: string | null | undefined;
@@ -14,6 +15,7 @@ export const CategoryIcon = ({
   showLabel = false,
   className
 }: CategoryIconProps) => {
+  const categoryName = useCategoryName();
   const meta = getCategoryMeta(category);
   const Icon = meta.icon;
 
@@ -41,7 +43,7 @@ export const CategoryIcon = ({
         <Icon className={cn(sizeClasses[size], meta.color)} />
       </div>
       {showLabel && (
-        <span className="text-sm font-medium">{meta.name}</span>
+        <span className="text-sm font-medium">{categoryName(meta.name)}</span>
       )}
     </div>
   );

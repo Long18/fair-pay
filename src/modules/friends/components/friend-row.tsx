@@ -12,6 +12,7 @@ import { onButtonKeyDown } from "@/lib/a11y-keyboard";
 import { MoreVerticalIcon, Trash2Icon } from "@/components/ui/icons";
 import { motion } from "framer-motion";
 import { useHaptics } from "@/hooks/use-haptics";
+import { currencyUnit } from "@/lib/format-utils";
 
 const vndNumberFormatter = new Intl.NumberFormat("vi-VN");
 
@@ -87,7 +88,7 @@ export const FriendRow = ({
                 variant="secondary"
                 className={cn("shrink-0 hidden sm:flex", getBalanceColor(balance))}
               >
-                {formatBalance(balance)} {currency}
+                {formatBalance(balance)} {currencyUnit(currency)}
               </Badge>
             ) : undefined
           }

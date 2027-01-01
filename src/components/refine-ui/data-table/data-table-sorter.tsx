@@ -30,7 +30,7 @@ export function DataTableSorter<TData>({
       title={title}
       aria-label={title}
       {...props}
-      className={cn("data-[state=open]:bg-accent", "w-5 h-5", className)}
+      className={cn("data-[state=open]:bg-muted", "w-5 h-5", className)}
     >
       {column.getIsSorted() === "desc" ? (
         <ArrowDownIcon className={cn("text-primary", "!w-3", "!h-3")} />

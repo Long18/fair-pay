@@ -26,7 +26,7 @@ export function GroupSummaryCard({
   );
 
   return (
-    <div className="overflow-hidden rounded-2xl bg-gradient-to-br from-primary/90 to-primary text-primary-foreground shadow-lg">
+    <div className="overflow-hidden rounded-xl bg-gradient-to-br from-primary/90 to-primary text-primary-foreground shadow-lg">
       <div className="flex flex-col gap-3 p-5">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">

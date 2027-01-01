@@ -1,5 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { z } from "zod";
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
@@ -37,9 +39,9 @@ import { cn } from "@/lib/utils";
 import { gooeyToast as toast } from "goey-toast";
 import { supabaseClient } from "@/utility/supabaseClient";
 
-const groupSchema = z.object({
-  name: z.string().min(1, "Group name is required").max(100, "Name is too long"),
-  description: z.string().max(500, "Description is too long").optional(),
+const createGroupSchema = (t: TFunction) => z.object({
+  name: z.string().min(1, t("groups.form.nameRequired")).max(100, t("groups.form.nameTooLong")),
+  description: z.string().max(500, t("groups.form.descriptionTooLong")).optional(),
   simplify_debts: z.boolean().optional(),
   member_ids: z.array(z.string().uuid()).optional(),
   avatar_url: z.string().optional(),
@@ -84,9 +86,10 @@ export const GroupForm = ({
     defaultValues?.avatar_url || null
   );
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { t } = useTranslation();
 
   const form = useForm<GroupFormValues>({
-    resolver: zodResolver(groupSchema),
+    resolver: zodResolver(createGroupSchema(t)),
     defaultValues: {
       name: defaultValues?.name || "",
       description: defaultValues?.description || "",
@@ -125,16 +128,16 @@ export const GroupForm = ({
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      toast.error("Please select an image file");
+      toast.error(t("groups.form.imageOnly"));
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      toast.error("File size must be less than 5MB");
+      toast.error(t("groups.form.imageTooBig"));
       return;
     }
 
     if (!currentUserId) {
-      toast.error("You must be logged in to upload an avatar");
+      toast.error(t("groups.form.signInAgain"));
       return;
     }
 
@@ -161,10 +164,10 @@ export const GroupForm = ({
 
       form.setValue("avatar_url", publicUrl);
       setAvatarPreview(publicUrl);
-      toast.success("Avatar uploaded");
+      toast.success(t("groups.form.avatarUploaded"));
     } catch (error) {
       console.error("Group avatar upload error:", error);
-      toast.error("Failed to upload avatar");
+      toast.error(t("groups.form.avatarFailed"));
       setAvatarPreview(defaultValues?.avatar_url || null);
     } finally {
       setIsUploadingAvatar(false);
@@ -181,7 +184,7 @@ export const GroupForm = ({
             <CardHeader className="pb-4">
               <div className="flex items-center gap-2">
                 <FileTextIcon className="h-5 w-5 text-primary" />
-                <CardTitle className="text-lg">Basic Information</CardTitle>
+                <CardTitle className="text-lg">{t("groups.form.basicInfo")}</CardTitle>
               </div>
             </CardHeader>
             <CardContent className="space-y-5">
@@ -225,14 +228,14 @@ export const GroupForm = ({
                   <FormItem>
                     <div className="flex items-center justify-between">
                       <FormLabel className="font-semibold">
-                        Group Name <span className="text-destructive">*</span>
+                        {t("groups.groupName")} <span className="text-destructive">*</span>
                       </FormLabel>
                       <span className="text-xs text-muted-foreground">
                         {nameValue?.length || 0}/100
                       </span>
                     </div>
                     <FormControl>
-                      <Input placeholder="e.g., Weekend Trip, Roommates" {...field} />
+                      <Input placeholder={t("groups.form.namePlaceholder")} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -244,10 +247,10 @@ export const GroupForm = ({
                 name="description"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="font-semibold">Description</FormLabel>
+                    <FormLabel className="font-semibold">{t("groups.description")}</FormLabel>
                     <FormControl>
                       <Textarea
-                        placeholder="What's this group for?"
+                        placeholder={t("groups.form.descriptionPlaceholder")}
                         className="resize-none min-h-[80px]"
                         rows={3}
                         {...field}
@@ -265,7 +268,7 @@ export const GroupForm = ({
             <CardHeader className="pb-4">
               <div className="flex items-center gap-2">
                 <SparklesIcon className="h-5 w-5 text-primary" />
-                <CardTitle className="text-lg">Settings</CardTitle>
+                <CardTitle className="text-lg">{t("groups.form.settings")}</CardTitle>
               </div>
             </CardHeader>
             <CardContent>
@@ -274,11 +277,11 @@ export const GroupForm = ({
                 name="simplify_debts"
                 render={({ field }) => (
                   <FormItem>
-                    <div className="flex items-center justify-between gap-4 rounded-lg border p-4 bg-accent/30">
+                    <div className="flex items-center justify-between gap-4 rounded-lg border p-4 bg-muted/30">
                       <div className="space-y-1 flex-1">
                         <div className="flex items-center gap-2">
                           <FormLabel className="font-semibold cursor-pointer">
-                            Simplify Debts
+                            {t("groups.form.simplify")}
                           </FormLabel>
                           <Tooltip>
                             <TooltipTrigger asChild>
@@ -286,15 +289,13 @@ export const GroupForm = ({
                             </TooltipTrigger>
                             <TooltipContent className="max-w-xs">
                               <p className="text-xs">
-                                Minimizes transactions needed to settle debts.
-                                E.g., if A owes B and B owes C the same amount,
-                                A pays C directly instead.
+                                {t("groups.form.simplifyHelp")}
                               </p>
                             </TooltipContent>
                           </Tooltip>
                         </div>
                         <FormDescription className="text-xs">
-                          Reduce the number of payments needed to settle up
+                          {t("groups.form.simplifyHint")}
                         </FormDescription>
                       </div>
                       <FormControl>
@@ -316,16 +317,16 @@ export const GroupForm = ({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <UsersIcon className="h-5 w-5 text-primary" />
-                  <CardTitle className="text-lg">Members</CardTitle>
+                  <CardTitle className="text-lg">{t("groups.members")}</CardTitle>
                 </div>
                 {selectedMemberIds.length > 0 && (
                   <Badge variant="secondary" className="text-sm px-3 py-1">
-                    {selectedMemberIds.length} {selectedMemberIds.length === 1 ? "member" : "members"}
+                    {t("groups.membersCount", { count: selectedMemberIds.length })}
                   </Badge>
                 )}
               </div>
               <CardDescription>
-                Add friends to your group. You can add more later.
+                {t("groups.form.membersHint")}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -334,7 +335,7 @@ export const GroupForm = ({
                 <div className="space-y-3">
                   <FormLabel className="text-sm font-medium flex items-center gap-2">
                     <UsersIcon className="h-4 w-4" />
-                    Current Members
+                    {t("groups.form.currentMembers")}
                     <Badge variant="outline" className="ml-1 text-xs">
                       {existingMembers.length}
                     </Badge>
@@ -358,14 +359,14 @@ export const GroupForm = ({
                           {member.full_name}
                         </span>
                         {member.id === currentUserId && (
-                          <Badge variant="secondary" className="text-xs shrink-0">You</Badge>
+                          <Badge variant="secondary" className="text-xs shrink-0">{t("common.you")}</Badge>
                         )}
                         <Badge
                           variant={member.role === "admin" ? "default" : "outline"}
                           className="text-xs shrink-0"
                         >
                           {member.role === "admin" && <StarIcon className="h-3 w-3 mr-1" />}
-                          {member.role === "admin" ? "Admin" : "Member"}
+                          {member.role === "admin" ? t("groups.form.roleAdmin") : t("groups.form.roleMember")}
                         </Badge>
                       </div>
                     ))}
@@ -378,14 +379,14 @@ export const GroupForm = ({
                   <div className="space-y-2">
                     <FormLabel className="text-sm font-medium flex items-center gap-2">
                       <UserPlusIcon className="h-4 w-4" />
-                      Add Members
+                      {t("groups.addMember")}
                     </FormLabel>
                     <MemberCombobox
                       members={availableMembers}
                       selectedIds={selectedMemberIds}
                       onSelect={handleAddMember}
-                      placeholder="Search and add members..."
-                      emptyMessage="All friends are already added"
+                      placeholder={t("groups.form.memberSearch")}
+                      emptyMessage={t("groups.form.allAdded")}
                       currentUserId={currentUserId}
                     />
                   </div>
@@ -406,13 +407,13 @@ export const GroupForm = ({
                           </Avatar>
                           <span className="text-sm">{member.full_name}</span>
                           {member.id === currentUserId && (
-                            <span className="text-xs text-muted-foreground">(You)</span>
+                            <span className="text-xs text-muted-foreground">({t("common.you")})</span>
                           )}
                           <button
                             type="button"
                             onClick={() => handleRemoveMember(member.id)}
                             className="ml-1 hover:bg-destructive/20 rounded-full p-0.5 transition-colors"
-                            aria-label={`Remove ${member.full_name}`}
+                            aria-label={t("groups.form.removeMember", { name: member.full_name })}
                           >
                             <XIcon className="h-3.5 w-3.5 text-muted-foreground hover:text-destructive" />
                           </button>
@@ -424,8 +425,8 @@ export const GroupForm = ({
               ) : (
                 <div className="text-center py-6 border-2 border-dashed rounded-lg bg-muted/30">
                   <UsersIcon className="h-8 w-8 mx-auto mb-2 text-muted-foreground opacity-50" />
-                  <p className="text-sm text-muted-foreground">No friends available</p>
-                  <p className="text-xs text-muted-foreground">Add friends first to create a group</p>
+                  <p className="text-sm text-muted-foreground">{t("groups.form.noFriends")}</p>
+                  <p className="text-xs text-muted-foreground">{t("groups.form.noFriendsHint")}</p>
                 </div>
               )}
             </CardContent>
@@ -441,14 +442,14 @@ export const GroupForm = ({
               {isLoading ? (
                 <>
                   <Loader2Icon className="h-4 w-4 mr-2 animate-spin" />
-                  Saving...
+                  {t("groups.form.saving")}
                 </>
               ) : (
-                "Save Group"
+                t("groups.form.save")
               )}
             </Button>
             <p className="text-xs text-muted-foreground">
-              You'll be automatically added as an admin
+              {t("groups.form.youAreAdmin")}
             </p>
           </div>
         </form>

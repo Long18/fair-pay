@@ -124,7 +124,7 @@ export const ProfileHeader = ({
           <div className="flex flex-1 min-w-0 flex-col gap-4 sm:mt-14 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0 pb-2 text-center sm:text-left sm:pb-0">
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
-              <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground truncate">
+              <h1 className="typography-page-title text-foreground truncate">
                 {profile.full_name}
               </h1>
             </div>

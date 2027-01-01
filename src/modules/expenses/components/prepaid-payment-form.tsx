@@ -12,6 +12,7 @@ import {
   formatCoveragePeriod,
 } from '../utils/prepaid-calculations';
 import { dateUtils } from '@/lib/date-utils';
+import { currencyUnit } from "@/lib/format-utils";
 
 interface Member {
   id: string;
@@ -125,7 +126,7 @@ export function PrepaidPaymentForm({
           {t('recurring.prepaid.periodAmount', 'Amount per period')}
         </p>
         <p className="text-lg font-semibold">
-          {formatNumber(periodAmount)} {currency}
+          {formatNumber(periodAmount)} {currencyUnit(currency)}
         </p>
       </div>
 
@@ -178,7 +179,7 @@ export function PrepaidPaymentForm({
         </Label>
         <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
           <p className="text-2xl font-bold text-primary">
-            {formatNumber(totalAmount)} {currency}
+            {formatNumber(totalAmount)} {currencyUnit(currency)}
           </p>
         </div>
       </div>

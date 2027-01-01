@@ -15,7 +15,7 @@ import { useHaptics } from "@/hooks/use-haptics";
 import { useAdminTranslation } from "../i18n";
 import { FilterPopoverForm } from "../pages/admin-transactions/filter-form";
 import { RefineDataGrid, RefineDataGridPager } from "../pages/admin-transactions/refine-data-grid";
-import { DEFAULT_PAGE_SIZE, tableOffset } from "../pages/admin-transactions/grid-config";
+import { DEFAULT_PAGE_SIZE } from "../pages/admin-transactions/grid-config";
 import { TypeBadge, ReadStatusBadge } from "./admin-notifications/badges";
 import {
   CreateNotificationDialog,
@@ -310,6 +310,9 @@ export function AdminNotifications() {
             canClear={hasActiveFilters}
           />
         }
+        meta={filterChips.length > 0 ? (
+          <AdminFilterChips filters={filterChips} onClearAll={clearFilters} className="shrink-0 flex-nowrap" />
+        ) : null}
         actions={
           <Button
             size="sm"
@@ -324,7 +327,7 @@ export function AdminNotifications() {
           </Button>
         }
       />
-      <AdminFilterChips filters={filterChips} onClearAll={clearFilters} />
+      <AdminFilterChips filters={filterChips} onClearAll={clearFilters} className="lg:hidden" />
 
       {isEmptyResult ? (
         <NotificationsEmptyState hasActiveFilters={hasActiveFilters} onClearFilters={clearFilters} />
@@ -335,7 +338,6 @@ export function AdminNotifications() {
               table={table}
               selectedId={isDetailVisible ? selectedNotification.id : null}
               onRowClick={openDetail}
-              offset={tableOffset(filterChips.length > 0)}
             />
             {visibleNotifications.length > 0 ? <RefineDataGridPager table={table} /> : null}
           </div>

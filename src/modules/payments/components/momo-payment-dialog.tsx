@@ -185,7 +185,7 @@ export function MomoPaymentDialog({
           {/* Amount Display */}
           <div className="text-center py-2">
             <p className="text-2xl font-bold">
-              {formatNumber(amount)} VND
+              {formatNumber(amount)} ₫
             </p>
           </div>
 

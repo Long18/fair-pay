@@ -1,10 +1,11 @@
 import React from 'react';
 import { BankSettings as BankSettingsComponent } from '../components/bank-settings';
+import { PageContainer } from "@/components/ui/page-container";
 
 export const BankSettingsPage = () => {
   return (
-    <div className="container mx-auto py-6 max-w-4xl">
+    <PageContainer padding="none" variant="narrow">
       <BankSettingsComponent />
-    </div>
+    </PageContainer>
   );
 };

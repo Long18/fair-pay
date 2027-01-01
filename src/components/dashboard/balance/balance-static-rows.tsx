@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next";
-import { motion, type Variants } from "framer-motion";
 import {
   TableCell,
 } from "@/components/ui/table";
@@ -176,7 +175,6 @@ export function BalanceStaticMobileRow({
 
 interface BalanceStaticDesktopRowProps extends BalanceStaticRowProps {
   index: number;
-  rowVariants?: Variants;
 }
 
 export function BalanceStaticDesktopRow({
@@ -187,7 +185,6 @@ export function BalanceStaticDesktopRow({
   lastDateLabel,
   onOpenProfile,
   index,
-  rowVariants,
 }: BalanceStaticDesktopRowProps) {
   const { t } = useTranslation();
   const amountValue = Number(
@@ -198,14 +195,12 @@ export function BalanceStaticDesktopRow({
     : getOweStatusColors("owed");
 
   return (
-    <motion.tr
+    <tr
       role="button"
       tabIndex={disabled ? -1 : 0}
       aria-label={t("dashboard.openBalanceProfile", "Open profile for {{name}}", {
         name: balance.counterparty_name,
       })}
-      variants={rowVariants}
-      custom={index}
       className={cn(
         "cursor-pointer [&_td]:py-1.5",
         BALANCE_TABLE_ROW_BASE,
@@ -309,6 +304,6 @@ export function BalanceStaticDesktopRow({
           </span>
         )}
       </TableCell>
-    </motion.tr>
+    </tr>
   );
 }

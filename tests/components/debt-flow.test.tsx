@@ -56,8 +56,8 @@ describe("unpaid expenses behind a balance", () => {
     ]);
     expect(screen.queryByText("Expense 1")).toBeNull();
     expect(screen.getByText("Expense 4")).toBeInTheDocument();
-    expect(screen.getByText(/^-50.000 VND$/)).toBeInTheDocument();
-    expect(screen.getByText(/^\+50.000 VND$/)).toBeInTheDocument();
+    expect(screen.getByText(/^-50.000 ₫$/)).toBeInTheDocument();
+    expect(screen.getByText(/^\+50.000 ₫$/)).toBeInTheDocument();
   });
 
   it("shows at most five rows", () => {
@@ -81,7 +81,7 @@ describe("debt row formatting", () => {
     expect(formatExpenseDay("2026-12-19", "en", now)).toBe("Dec 19");
   });
   it("shortens VND only", () => {
-    expect(formatCompactAmount(1100000, "VND")).toBe("1.100.000đ");
+    expect(formatCompactAmount(1100000, "VND")).toBe("1.100.000₫");
     expect(formatCompactAmount(12, "USD")).toBe("12 USD");
   });
 });

@@ -62,8 +62,8 @@ export function ThemeSelect() {
             "text-sm",
             "font-normal",
             "text-foreground",
-            "hover:bg-accent",
-            "hover:text-accent-foreground",
+            "hover:bg-muted",
+            "hover:text-foreground",
             "focus-visible:outline-none",
             "focus-visible:ring-2",
             "focus-visible:ring-ring"

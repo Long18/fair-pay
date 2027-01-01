@@ -41,7 +41,7 @@ export function DebtJourneyStory({ player, text }: { player: JourneyPlayer; text
               className={cn(
                 "h-9 shrink-0 cursor-pointer rounded-full border px-3 text-xs transition-colors",
                 FOCUS_RING,
-                visit.id === visitId ? "border-primary bg-primary/10 text-primary" : "border-border bg-card hover:bg-accent/40",
+                visit.id === visitId ? "border-primary bg-primary/10 text-primary" : "border-border bg-card hover:bg-muted/40",
               )}
             >
               {text.when(visit.started_at)}
@@ -68,7 +68,7 @@ export function DebtJourneyStory({ player, text }: { player: JourneyPlayer; text
                 className={cn(
                   "flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 text-left text-sm transition-colors",
                   FOCUS_RING,
-                  position === index ? "bg-primary/10" : "hover:bg-accent/30",
+                  position === index ? "bg-primary/10" : "hover:bg-muted/30",
                   !step.seen && "text-muted-foreground",
                 )}
               >

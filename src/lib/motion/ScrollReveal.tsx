@@ -77,8 +77,8 @@ export function ScrollReveal({
       };
 
       if (alreadyVisible) {
+        // The page entrance already covers what is on screen.
         setSkipHiddenStyle(true);
-        gsap.fromTo(el, from, to);
         return;
       }
 

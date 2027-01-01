@@ -1,9 +1,10 @@
 import { Pay2SSettings } from '../components/pay2s-settings';
+import { PageContainer } from "@/components/ui/page-container";
 
 export const Pay2SSettingsPage = () => {
   return (
-    <div className="container mx-auto py-6 max-w-4xl">
+    <PageContainer padding="none" variant="narrow">
       <Pay2SSettings />
-    </div>
+    </PageContainer>
   );
 };

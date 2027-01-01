@@ -5,14 +5,14 @@ import type { CSSProperties } from "react";
  * on each component root so nothing leaks into global scope.
  */
 export const benchoTokenStyle = {
-  "--bg": "hsl(var(--background))",
-  "--board": "hsl(var(--background))",
-  "--card": "hsl(var(--card))",
-  "--fill-on": "hsl(var(--foreground))",
-  "--fill-slab": "hsl(var(--card))",
+  "--bg": "var(--background)",
+  "--board": "var(--background)",
+  "--card": "var(--card)",
+  "--fill-on": "var(--foreground)",
+  "--fill-slab": "var(--card)",
   "--fill-on-rgb": "var(--foreground-rgb, 10 10 10)",
   "--ink-rgb": "var(--foreground-rgb, 10 10 10)",
   "--font-ui": "var(--font-sans)",
-  "--ink": "hsl(var(--foreground))",
-  "--pane-edge": "hsl(var(--border))",
+  "--ink": "var(--foreground)",
+  "--pane-edge": "var(--border)",
 } as CSSProperties;

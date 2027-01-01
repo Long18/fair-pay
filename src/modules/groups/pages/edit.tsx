@@ -109,7 +109,7 @@ export const GroupEdit = () => {
 
   const handleSubmit = (values: GroupFormValues) => {
     if (!group?.id) {
-      toast.error("Group not found");
+      toast.error(t("groups.form.notFound"));
       return;
     }
 
@@ -124,11 +124,11 @@ export const GroupEdit = () => {
       {
         onSuccess: () => {
           success();
-          toast.success("Group updated successfully");
+          toast.success(t("groups.form.updatedToast"));
           go({ to: `/groups/show/${group.id}` });
         },
         onError: (error) => {
-          toast.error(`Failed to update group: ${error.message}`);
+          toast.error(t("groups.form.updateFailed", { message: error.message }));
           setIsSubmitting(false);
         },
       }
@@ -150,9 +150,9 @@ export const GroupEdit = () => {
       <PageContainer padding="none" variant="narrow">
         <PageContent>
           <div className="text-center py-16 space-y-3">
-            <p className="text-lg font-medium text-muted-foreground">Group not found</p>
+            <p className="text-lg font-medium text-muted-foreground">{t("groups.form.notFound")}</p>
             <Button variant="outline" onClick={() => { tap(); go({ to: "/groups" }); }}>
-              Back to Groups
+              {t("groups.form.back")}
             </Button>
           </div>
         </PageContent>

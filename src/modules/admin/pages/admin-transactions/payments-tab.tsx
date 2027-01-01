@@ -47,7 +47,7 @@ import { PaymentDetailFooter, PaymentDetailPanel } from "./payment-detail-panel"
 import { CreatePaymentDialog, EditPaymentDialog } from "./payment-form-dialogs";
 import { FilterPopoverForm, type FilterField } from "./filter-form";
 import { RefineDataGrid, RefineDataGridPager } from "./refine-data-grid";
-import { DEFAULT_PAGE_SIZE, tableOffset } from "./grid-config";
+import { DEFAULT_PAGE_SIZE } from "./grid-config";
 import { relationOne } from "./helpers";
 import type {
   GroupOption,
@@ -56,6 +56,7 @@ import type {
   PaymentRow,
   ProfileOption,
 } from "./types";
+import { currencyUnit } from "@/lib/format-utils";
 
 export function PaymentsTab({ moderatorMode }: { moderatorMode: boolean }) {
   const { tAdmin } = useAdminTranslation();
@@ -228,7 +229,7 @@ export function PaymentsTab({ moderatorMode }: { moderatorMode: boolean }) {
     deleteMutation.mutate(
       { resource: "payments", id: deletePayment.id },
       {
-        onSuccess: () => { toast.success(tAdmin("transactions.payments.deleted", { amount: formatNumber(deletePayment.amount), currency: deletePayment.currency })); setDeleteDialogOpen(false); setDeletePayment(null); setIsDeleting(false); table.refineCore.tableQuery.refetch(); },
+        onSuccess: () => { toast.success(tAdmin("transactions.payments.deleted", { amount: formatNumber(deletePayment.amount), currency: currencyUnit(deletePayment.currency) })); setDeleteDialogOpen(false); setDeletePayment(null); setIsDeleting(false); table.refineCore.tableQuery.refetch(); },
         onError: (error) => { toast.error(tAdmin("common.errorWithMessage", { message: error.message })); setIsDeleting(false); },
       },
     );
@@ -337,6 +338,9 @@ export function PaymentsTab({ moderatorMode }: { moderatorMode: boolean }) {
             canClear={hasActiveFilters}
           />
         }
+        meta={filterChips.length > 0 ? (
+          <AdminFilterChips filters={filterChips} onClearAll={clearFilters} className="shrink-0 flex-nowrap" />
+        ) : null}
         actions={
           <Button size="sm" onClick={() => { tap(); setCreateDialogOpen(true); }}>
             <PlusIcon className="mr-2 h-4 w-4" />
@@ -344,7 +348,7 @@ export function PaymentsTab({ moderatorMode }: { moderatorMode: boolean }) {
           </Button>
         }
       />
-      <AdminFilterChips filters={filterChips} onClearAll={clearFilters} />
+      <AdminFilterChips filters={filterChips} onClearAll={clearFilters} className="lg:hidden" />
       {isEmptyResult && hasActiveFilters ? (
         <Empty className="min-h-[200px] rounded-md border"><EmptyMedia variant="icon"><CreditCardIcon className="h-6 w-6" /></EmptyMedia><EmptyHeader><EmptyTitle>{tAdmin("transactions.payments.noResultsTitle")}</EmptyTitle><EmptyDescription>{tAdmin("transactions.payments.noResultsDescription")}</EmptyDescription></EmptyHeader><EmptyContent><Button variant="outline" size="sm" onClick={clearFilters}>{tAdmin("common.clearFilters")}</Button></EmptyContent></Empty>
       ) : (
@@ -354,7 +358,6 @@ export function PaymentsTab({ moderatorMode }: { moderatorMode: boolean }) {
               table={table}
               selectedId={isDetailVisible ? selectedPayment.id : null}
               onRowClick={openDetail}
-              offset={tableOffset(filterChips.length > 0)}
             />
             {visiblePayments.length > 0 ? <RefineDataGridPager table={table} /> : null}
           </div>
@@ -373,7 +376,7 @@ export function PaymentsTab({ moderatorMode }: { moderatorMode: boolean }) {
                     </Badge>
                   }
                   meta={[
-                    { label: tAdmin("common.amount"), value: <span className="font-mono tabular-nums">{formatNumber(payment.amount)} {payment.currency}</span> },
+                    { label: tAdmin("common.amount"), value: <span className="font-mono tabular-nums">{formatNumber(payment.amount)} {currencyUnit(payment.currency)}</span> },
                     { label: tAdmin("transactions.expenses.context"), value: payment.group_name ?? payment.friendship_name ?? tAdmin("context.friends") },
                     { label: tAdmin("transactions.payments.note"), value: payment.note || "—" },
                     { label: tAdmin("layout.transactions.id"), value: <span className="font-mono text-xs">{payment.id.slice(0, 8)}</span> },

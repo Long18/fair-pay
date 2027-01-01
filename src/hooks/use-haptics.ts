@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { type HapticInput } from "web-haptics";
 import { useWebHaptics } from "web-haptics/react";
 
@@ -67,15 +67,19 @@ export function useHaptics() {
     [trigger]
   );
 
-  return {
-    tap: () => emit(),
-    success: () => emit("success", { minIntervalMs: 60 }),
-    warning: () => emit("nudge", { minIntervalMs: 60 }),
-    error: () => emit("nudge", { minIntervalMs: 60 }),
-    dropdownOpen: () => emit("selection", { minIntervalMs: 60 }),
-    dropdownSelect: () => emit("light", { minIntervalMs: 60 }),
-    dropdownClose: () => emit("selection", { minIntervalMs: 60 }),
-    themeTransition: (durationMs = DEFAULT_THEME_TRANSITION_DURATION) =>
-      emit(createThemeTransitionPattern(durationMs), { force: true }),
-  };
+  // Stable identities: callers list these in memo deps (an unstable one resets table paging).
+  return useMemo(
+    () => ({
+      tap: () => emit(),
+      success: () => emit("success", { minIntervalMs: 60 }),
+      warning: () => emit("nudge", { minIntervalMs: 60 }),
+      error: () => emit("nudge", { minIntervalMs: 60 }),
+      dropdownOpen: () => emit("selection", { minIntervalMs: 60 }),
+      dropdownSelect: () => emit("light", { minIntervalMs: 60 }),
+      dropdownClose: () => emit("selection", { minIntervalMs: 60 }),
+      themeTransition: (durationMs = DEFAULT_THEME_TRANSITION_DURATION) =>
+        emit(createThemeTransitionPattern(durationMs), { force: true }),
+    }),
+    [emit]
+  );
 }

@@ -26,12 +26,10 @@ import {
   BALANCE_TABLE_GLASS_PANEL,
   BALANCE_TABLE_GLASS_PANEL_WITH_NOTCH,
 } from "@/components/dashboard/balance/balance-table-surface";
-import { AnimatePresence, motion } from "framer-motion";
-import { ScrollRevealStack, StorySection } from "@/lib/motion";
+import { motion } from "framer-motion";
+import { DISTANCE, DURATION_S, EASING, useReducedMotion } from "@/lib/motion";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ensureScrollTrigger } from "@/lib/motion/gsap-scroll";
-import { FloatingDecoration } from "@/components/ui/floating-decoration";
-import { CoinShape, ChartLineShape, CircleShape, HexagonShape, WalletShape } from "@/components/ui/decorative-shapes";
 import { GuestLandingHero } from "@/components/landing";
 import { useDashboardParallelLoad } from "@/hooks/dashboard/use-dashboard-parallel-load";
 
@@ -44,7 +42,6 @@ export const Dashboard = () => {
     "dashboard-history-view",
     "transactions"
   );
-  const [loading, setLoading] = useState(true);
   const visibilityDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastRefetchTimeRef = useRef<number>(0);
 
@@ -53,14 +50,9 @@ export const Dashboard = () => {
   });
 
   const tabOrder = ["balances", "activity", "history"] as const;
-  const currentIndex = tabOrder.indexOf(activeTab);
-  const prevIndexRef = useRef(currentIndex);
-  const directionRef = useRef(0);
-
-  useEffect(() => {
-    directionRef.current = currentIndex > prevIndexRef.current ? 1 : -1;
-    prevIndexRef.current = currentIndex;
-  }, [currentIndex]);
+  // Side the next tab slides in from; 0 until the first tab change, so a fresh page does not slide
+  const [direction, setDirection] = useState(0);
+  const reducedMotion = useReducedMotion();
 
   // Active debts (no history) — only fetch once we have an authenticated identity
   const { data: debts = [], isLoading: debtsLoading, refetch: refetchDebts, error: debtsError } = useAggregatedDebts({
@@ -130,20 +122,13 @@ export const Dashboard = () => {
   }, [identity?.id]);
 
   useEffect(() => {
-    // Show dashboard shell immediately so Balances can paint row skeletons
-    // while Supabase debts load (instead of blocking on DashboardLoadingBeam).
-    const timer = setTimeout(() => setLoading(false), 150);
-    return () => clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
-    if (loading || debtsLoading || activitiesLoading) return;
+    if (debtsLoading || activitiesLoading) return;
     ensureScrollTrigger();
     const id = requestAnimationFrame(() => {
       ScrollTrigger.refresh();
     });
     return () => cancelAnimationFrame(id);
-  }, [loading, activeTab, debtsLoading, activitiesLoading]);
+  }, [activeTab, debtsLoading, activitiesLoading]);
 
   // The hook reports "not loading" for a moment before the first request starts
   const [debtsRequested, setDebtsRequested] = useState(false);
@@ -196,7 +181,8 @@ export const Dashboard = () => {
     }));
   }, [debts]);
 
-  if (loading) {
+  // Until the session is known this could still be a guest
+  if (identityLoading) {
     return <DashboardLoadingBeam />;
   }
 
@@ -215,29 +201,9 @@ export const Dashboard = () => {
       <PageContainer padding="none" variant="default">
 
           <PageContent
-            className="relative dashboard-story-scroll"
+            className="relative"
           >
-            {/* Floating Decorations */}
-            <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-              <FloatingDecoration speed="slow" top="10%" right="5%" opacity={0.06} delay={0}>
-                <CoinShape size={40} className="text-primary" />
-              </FloatingDecoration>
-              <FloatingDecoration speed="medium" top="30%" left="3%" opacity={0.05} delay={1.5}>
-                <ChartLineShape size={48} className="text-primary" />
-              </FloatingDecoration>
-              <FloatingDecoration speed="fast" top="55%" right="8%" opacity={0.04} delay={0.8}>
-                <CircleShape size={32} className="text-primary" />
-              </FloatingDecoration>
-              <FloatingDecoration speed="slow" top="75%" left="6%" opacity={0.07} delay={2}>
-                <HexagonShape size={36} className="text-primary" />
-              </FloatingDecoration>
-              <FloatingDecoration speed="medium" top="85%" right="12%" opacity={0.05} delay={1}>
-                <WalletShape size={44} className="text-primary" />
-              </FloatingDecoration>
-            </div>
-
-            <StorySection tight className="flex flex-col justify-start gap-4">
-            {/* Tab Switcher — above fold; shell + brand curtain handle first paint */}
+            <section className="flex min-w-0 flex-col gap-4 pt-4 pb-8">
             <Tabs
               variant="pill"
               value={activeTab}
@@ -252,6 +218,7 @@ export const Dashboard = () => {
                   step_name: tab,
                   properties: { tab },
                 });
+                setDirection(tabOrder.indexOf(tab) > tabOrder.indexOf(activeTab) ? 1 : -1);
                 setActiveTab(tab);
               }}
               className="gap-4"
@@ -275,7 +242,7 @@ export const Dashboard = () => {
                         aria-label={tab.label}
                         className="min-h-9 gap-1 rounded-md px-1.5 text-[10px] focus-visible:ring-offset-0 sm:min-h-10 sm:gap-1.5 sm:px-2 sm:text-xs"
                       >
-                        <Icon className="size-3.5 shrink-0 sm:size-4" />
+                        <Icon className="hidden shrink-0 sm:block sm:size-4" />
                         <span className="truncate">{tab.label}</span>
                         {tab.count > 0 && (
                           <span className="ml-0.5 shrink-0 rounded-full bg-primary/10 px-1 py-0 text-[9px] leading-4 text-primary tabular-nums sm:px-1.5 sm:text-[10px]">
@@ -291,13 +258,15 @@ export const Dashboard = () => {
 
             {/* Tab Content */}
             <div className="mt-2 sm:mt-3">
-              <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={activeTab}
-                  initial={{ opacity: 0, x: directionRef.current > 0 ? 20 : -20 }}
+                  initial={
+                    direction === 0 || reducedMotion
+                      ? false
+                      : { opacity: 0, x: direction * DISTANCE.slide }
+                  }
                   animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: directionRef.current > 0 ? -20 : 20 }}
-                  transition={{ duration: 0.25, ease: "easeInOut" }}
+                  transition={{ duration: DURATION_S.normal, ease: EASING.out }}
                   className="space-y-4"
                 >
                   {activeTab === "balances" && (
@@ -308,7 +277,6 @@ export const Dashboard = () => {
                           {t('dashboard.errorLoadingDebts', 'Failed to load debts. Please try again.')}
                         </div>
                       ) : (
-                      <ScrollRevealStack direction="up" parallax parallaxDistance={40}>
                       <section
                         className={BALANCE_TABLE_GLASS_PANEL_WITH_NOTCH}
                         aria-label={t("balances.title", "Balances")}
@@ -331,13 +299,11 @@ export const Dashboard = () => {
                           ) : null}
                         />
                       </section>
-                      </ScrollRevealStack>
                       )}
                     </div>
                   )}
 
                   {activeTab === "activity" && (
-                    <ScrollRevealStack direction="up" parallax>
                     <section
                       className={BALANCE_TABLE_GLASS_PANEL_WITH_NOTCH}
                       aria-label={t("dashboard.recentActivity", "Recent Activity")}
@@ -358,11 +324,9 @@ export const Dashboard = () => {
                         pageSize={10}
                       />
                     </section>
-                    </ScrollRevealStack>
                   )}
 
                   {activeTab === "history" && (
-                    <ScrollRevealStack direction="up" parallax>
                     <Tabs
                       variant="pill"
                       value={historyView}
@@ -412,13 +376,11 @@ export const Dashboard = () => {
                         </section>
                       </TabsContent>
                     </Tabs>
-                    </ScrollRevealStack>
                   )}
                 </motion.div>
-              </AnimatePresence>
             </div>
 
-            </StorySection>
+            </section>
           </PageContent>
         </PageContainer>
 

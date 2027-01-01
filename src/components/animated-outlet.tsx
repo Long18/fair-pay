@@ -1,64 +1,35 @@
 import { useLocation, Outlet } from "react-router";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import {
-  ROUTE_TRANSITION,
-  shellEnterInitial,
-  shellEnterTransition,
+  DISTANCE,
+  DURATION_S,
+  EASING,
+  isFirstPaintNavigation,
   useReducedMotion,
-  useMotionRouteLoading,
 } from "@/lib/motion";
 
 /**
- * Animated page transition wrapper around react-router's <Outlet />.
- * In-app nav: header HUD while loading, then page slides up (no full-screen veil on route change).
+ * Page transition around react-router's <Outlet />: the new page shows at once and fades in.
+ * `quick` is the admin version, shorter and without movement.
  */
-export function AnimatedOutlet() {
+export function AnimatedOutlet({ quick = false }: { quick?: boolean }) {
   const { pathname } = useLocation();
   const reducedMotion = useReducedMotion();
-  const { routeLoading } = useMotionRouteLoading();
-  const transition = reducedMotion
-    ? shellEnterTransition(true)
-    : {
-        duration: ROUTE_TRANSITION.duration,
-        ease: ROUTE_TRANSITION.ease,
-      };
-  const shellInitial = shellEnterInitial(reducedMotion);
-  const routeEnter = {
-    opacity: 0,
-    y: ROUTE_TRANSITION.enterY,
-    scale: ROUTE_TRANSITION.enterScale,
-  };
-  const routeLand = { opacity: 1, y: 0, scale: 1 };
-
-  const enterTarget =
-    reducedMotion || shellInitial === false
-      ? routeLand
-      : routeLoading
-        ? routeEnter
-        : routeLand;
+  // On a cold load the layout shell plays its own entrance.
+  const skipEnter = isFirstPaintNavigation() || reducedMotion;
 
   return (
-    <AnimatePresence mode="popLayout" initial={false}>
-      <motion.div
-        key={pathname}
-        initial={
-          shellInitial === false
-            ? false
-            : reducedMotion
-              ? { opacity: shellInitial.opacity, y: shellInitial.y }
-              : routeEnter
-        }
-        animate={enterTarget}
-        exit={
-          reducedMotion
-            ? { opacity: 1, y: 0, scale: 1 }
-            : { opacity: 1, y: 0, scale: 1 }
-        }
-        transition={transition}
-        style={{ width: "100%" }}
-      >
-        <Outlet />
-      </motion.div>
-    </AnimatePresence>
+    <motion.div
+      key={pathname}
+      initial={skipEnter ? false : { opacity: 0, y: quick ? 0 : DISTANCE.rise }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{
+        duration: quick ? DURATION_S.micro : DURATION_S.normal,
+        ease: EASING.out,
+      }}
+      style={{ width: "100%" }}
+    >
+      <Outlet />
+    </motion.div>
   );
 }

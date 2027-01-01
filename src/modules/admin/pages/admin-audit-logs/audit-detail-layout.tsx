@@ -49,8 +49,8 @@ export function AuditEntityList({ children, className }: { children: ReactNode; 
 
 /** Row-style link affordance (chevron + border on hover) */
 export const auditEntityLinkRowClass =
-  "group flex w-full min-w-0 items-center gap-3 rounded-lg border border-border/80 bg-background px-3 py-2.5 text-left transition-colors hover:border-primary/40 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "group flex w-full min-w-0 items-center gap-3 rounded-lg border border-border/80 bg-background px-3 py-2.5 text-left transition-colors hover:border-primary/40 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /** Compact chip for inline field values */
 export const auditEntityLinkChipClass =
-  "group inline-flex max-w-[16rem] min-w-0 items-center gap-2 rounded-full border border-border bg-muted/30 px-2.5 py-1 text-left transition-colors hover:border-primary/45 hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "group inline-flex max-w-[16rem] min-w-0 items-center gap-2 rounded-full border border-border bg-muted/30 px-2.5 py-1 text-left transition-colors hover:border-primary/45 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";

@@ -15,7 +15,7 @@ export function NotificationPreviewCard({ detail, onActivate, onDismiss }: Props
     <div
       className={cn(
         "relative w-[min(100vw-2rem,24rem)] rounded-xl border border-border/60 bg-popover p-3 shadow-lg",
-        "transition-colors hover:bg-accent/50",
+        "transition-colors hover:bg-muted/50",
       )}
     >
       <button

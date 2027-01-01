@@ -61,6 +61,7 @@ import {
 } from "@/components/ui/icons";
 import { CalendarExportMenu } from "@/components/calendar/calendar-export-menu";
 import { useHaptics } from '@/hooks/use-haptics';
+import { currencyUnit } from "@/lib/format-utils";
 
 interface RecurringExpenseCardProps {
   recurring: RecurringExpense;
@@ -261,7 +262,7 @@ export function RecurringExpenseCard({ recurring, onUpdate, onEdit, compact = fa
                 {member?.full_name || 'Unknown'}
               </span>
               <span className="text-xs font-medium ml-2">
-                {formatNumber(split.computed_amount)} {template.currency}
+                {formatNumber(split.computed_amount)} {currencyUnit(template.currency)}
               </span>
             </div>
           );
@@ -421,7 +422,7 @@ export function RecurringExpenseCard({ recurring, onUpdate, onEdit, compact = fa
         <CardContent className="space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-2xl font-bold">
-              {formatNumber(template.amount)} {template.currency}
+              {formatNumber(template.amount)} {currencyUnit(template.currency)}
             </span>
             <Badge variant="outline">
               {getFrequencyDescription(recurring.frequency, recurring.interval)}

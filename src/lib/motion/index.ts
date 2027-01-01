@@ -25,10 +25,6 @@ export {
   type ScrollRevealStackProps,
 } from "./ScrollRevealStack";
 export {
-  MotionRouteLoadingProvider,
-  useMotionRouteLoading,
-} from "./motion-route-loading";
-export {
   StaggerChildren,
   type StaggerChildrenProps,
   type StaggerChildrenDirection,
@@ -54,8 +50,6 @@ export { StorySection, type StorySectionProps } from "./StorySection";
 export { PRELOADER_SHELL, ROUTE_TRANSITION } from "./preloader-shell.tokens";
 export { MotionRouteCoordinator } from "./MotionRouteCoordinator";
 export {
-  NAV_CHROME_ROUTE_SNAP,
-  NAV_CHROME_ROUTE_SNAP_MS,
   NAV_CHROME_TRANSITION,
   navChromeVariants,
 } from "./nav-chrome";

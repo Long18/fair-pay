@@ -146,7 +146,7 @@ export const FriendExpenseLayout: React.FC<FriendExpenseLayoutProps> = ({
 
       {/* Amount hero */}
       <div
-        className="relative rounded-2xl overflow-hidden border border-border/40 shadow-sm"
+        className="relative rounded-xl overflow-hidden border border-border/40 shadow-sm"
         style={{
           backgroundImage: `url(${amountHeroBg})`,
           backgroundSize: "cover",

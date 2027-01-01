@@ -2,7 +2,7 @@ import { type HTMLMotionProps, motion } from "framer-motion";
 import { cva, type VariantProps } from "class-variance-authority";
 import * as React from "react";
 
-import { SPRING_GENTLE } from "@/lib/animation";
+import { DISTANCE, DURATION_S, EASING } from "@/lib/motion";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { cn } from "@/lib/utils";
 
@@ -13,7 +13,7 @@ const cardVariants = cva(
       elevation: {
         flat: "",
         elevated: "shadow-sm",
-        interactive: "shadow-sm transition-shadow hover:shadow-md",
+        interactive: "shadow-sm",
       },
     },
     defaultVariants: {
@@ -25,7 +25,7 @@ const cardVariants = cva(
 interface CardProps
   extends HTMLMotionProps<"div">,
     VariantProps<typeof cardVariants> {
-  /** Lift + shadow on hover (uses elevation `interactive` when set). */
+  /** Lift on hover (uses elevation `interactive` when set). */
   interactive?: boolean;
   /** List-in-card layout: vertical padding on shell, header/content px tuned in children. */
   flushList?: boolean;
@@ -44,8 +44,8 @@ function Card({
   const motionProps =
     interactive && !reducedMotion
       ? {
-          whileHover: { y: -2, boxShadow: "0 8px 24px rgba(0,0,0,0.12)" },
-          transition: SPRING_GENTLE,
+          whileHover: { y: -DISTANCE.lift },
+          transition: { duration: DURATION_S.fast, ease: EASING.out },
         }
       : {};
 

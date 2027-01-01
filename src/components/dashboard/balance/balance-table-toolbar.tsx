@@ -6,6 +6,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { SearchIcon, XIcon } from "@/components/ui/icons";
 import { useHaptics } from "@/hooks/use-haptics";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
+import { PILL_TRANSITION } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import {
   BalanceTotalsStrip,
@@ -31,7 +32,6 @@ interface BalanceTableToolbarProps {
   summaryAction?: ReactNode;
 }
 
-const FILTER_SPRING = { type: "spring" as const, stiffness: 420, damping: 32 };
 
 export function BalanceTableToolbar({
   searchQuery,
@@ -146,7 +146,7 @@ export function BalanceTableToolbar({
                     <motion.span
                       layoutId="balance-filter-pill"
                       className="absolute inset-0 rounded-md bg-background shadow-none ring-1 ring-border/60"
-                      transition={FILTER_SPRING}
+                      transition={PILL_TRANSITION}
                       aria-hidden
                     />
                   )

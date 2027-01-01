@@ -39,7 +39,7 @@ export function AdminMobileCards<T>({
   }
 
   return (
-    <div className={cn("grid gap-3", className)}>
+    <div className={cn("grid grid-cols-1 gap-3", className)}>
       {items.map((item, index) => (
         <div key={getKey(item)}>{renderItem(item, index)}</div>
       ))}
@@ -89,7 +89,7 @@ export function AdminMobileCard({
       onKeyDown={handleKeyDown}
       className={cn(
         "rounded-lg border bg-card p-4 shadow-sm transition-colors",
-        onClick && "cursor-pointer hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        onClick && "cursor-pointer hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         className,
       )}
     >

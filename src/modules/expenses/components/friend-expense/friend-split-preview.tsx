@@ -84,7 +84,7 @@ export const FriendSplitPreview: React.FC<FriendSplitPreviewProps> = ({
   return (
     <div
       className={cn(
-        "rounded-2xl border backdrop-blur p-4 shadow-sm",
+        "rounded-xl border backdrop-blur p-4 shadow-sm",
         isLoan
           ? "border-amber-400/40 bg-amber-50/40 dark:bg-amber-950/20"
           : "border-border/60 bg-card/80",

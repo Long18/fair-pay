@@ -219,7 +219,7 @@ export const ChatThread = memo(function ChatThread({
             type="button"
             onClick={scrollToBottom}
             aria-label={t("aiChat.scrollToLatest")}
-            className="flex items-center gap-1.5 rounded-full border bg-background/95 px-3 py-1.5 text-xs font-medium text-foreground shadow-md backdrop-blur-sm transition-all hover:bg-accent"
+            className="flex items-center gap-1.5 rounded-full border bg-background/95 px-3 py-1.5 text-xs font-medium text-foreground shadow-md backdrop-blur-sm transition-all hover:bg-muted"
           >
             <ArrowDownIcon size={12} />
             {t("aiChat.scrollToLatest")}

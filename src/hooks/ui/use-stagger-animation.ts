@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
-import { STAGGER_MAX_CLIENT } from "@/lib/motion";
+import { DURATION_S, EASING, STAGGER_MAX_CLIENT } from "@/lib/motion";
 import type { Variants } from "framer-motion";
 
 export interface StaggerAnimationOptions {
@@ -23,10 +23,10 @@ export function useStaggerAnimation(
   const reducedMotion = useReducedMotion();
 
   const {
-    staggerDelay = 0.05,
-    rowDuration = 0.3,
+    staggerDelay = 0,
+    rowDuration = DURATION_S.fast,
     maxStaggerCount = STAGGER_MAX_CLIENT,
-    yOffset = 12,
+    yOffset = 0,
   } = options;
 
   const animationKey = useMemo(() => {
@@ -67,7 +67,7 @@ export function useStaggerAnimation(
             // Explicit delay so nested motion.tr (inside TableBody) still queues
             // even when staggerChildren cannot reach them through non-motion wrappers.
             delay: skipMotion ? 0 : cappedIndex * staggerDelay,
-            ease: [0.25, 0.1, 0.25, 1],
+            ease: EASING.out,
           },
         };
       },

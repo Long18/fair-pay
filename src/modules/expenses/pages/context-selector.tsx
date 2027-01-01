@@ -139,13 +139,11 @@ export const ExpenseContextSelector = () => {
           type: "group",
           name: g.name,
           subtitle:
-            count != null
-              ? `Group · ${count} ${count === 1 ? "member" : "members"}`
-              : "Group",
+            count != null ? t("groups.membersCount", { count }) : "",
         };
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [groupMembersData]
+    [groupMembersData, t]
   );
 
   // Normalize friendships into unified option shape
@@ -157,13 +155,13 @@ export const ExpenseContextSelector = () => {
         return {
           id: f.id,
           type: "friend",
-          name: profile?.full_name ?? "Friend",
+          name: profile?.full_name ?? t("common.friend"),
           avatarUrl: profile?.avatar_url ?? undefined,
-          subtitle: "Friend · One-on-one",
+          subtitle: t("expenses.context.oneOnOne"),
         };
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [friendshipsQuery.data, identity?.id]
+    [friendshipsQuery.data, identity?.id, t]
   );
 
   const allOptions = useMemo(
@@ -272,28 +270,27 @@ export const ExpenseContextSelector = () => {
       <ResponsiveDialog
         open={true}
         onOpenChange={handleClose}
-        title="Where would you like to add this expense?"
-        description="Select the group or friend to share this expense with"
+        title={t("expenses.context.title")}
+        description={t("expenses.context.description")}
         className="max-w-md"
       >
         <div className="flex flex-col items-center gap-4 py-8 text-center">
           <div className="space-y-1">
             <p className="text-sm font-medium">
-              Create a group or add a friend first
+              {t("expenses.context.emptyTitle")}
             </p>
             <p className="text-xs text-muted-foreground max-w-xs">
-              FairPay needs a group or friend to know who should split the
-              expense.
+              {t("expenses.context.emptyHint")}
             </p>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={handleCreateGroup}>
               <UsersIcon className="mr-1.5 size-4" />
-              Create group
+              {t("groups.createGroup")}
             </Button>
             <Button variant="outline" size="sm" onClick={handleAddFriend}>
               <UserPlusIcon className="mr-1.5 size-4" />
-              Add friend
+              {t("expenses.context.addFriend")}
             </Button>
           </div>
         </div>
@@ -305,8 +302,8 @@ export const ExpenseContextSelector = () => {
     <ResponsiveDialog
       open={true}
       onOpenChange={handleClose}
-      title="Where would you like to add this expense?"
-      description="Select the group or friend to share this expense with"
+      title={t("expenses.context.title")}
+      description={t("expenses.context.description")}
     >
       <div className="flex flex-col gap-0 pt-4">
         {/* Unified search */}
@@ -316,14 +313,14 @@ export const ExpenseContextSelector = () => {
             className="pl-9 pr-9"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search friends or groups..."
+            placeholder={t("expenses.context.search")}
           />
           {search && (
             <button
               type="button"
               onClick={() => setSearch("")}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-              aria-label="Clear search"
+              aria-label={t("common.clear")}
             >
               <X className="size-4" />
             </button>
@@ -335,9 +332,9 @@ export const ExpenseContextSelector = () => {
           {/* No results */}
           {trimmedSearch && filteredOptions.length === 0 && (
             <div className="py-8 text-center">
-              <p className="text-sm font-medium">No results found</p>
+              <p className="text-sm font-medium">{t("expenses.context.noResults")}</p>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Try a different keyword
+                {t("expenses.context.noResultsHint")}
               </p>
             </div>
           )}
@@ -347,7 +344,7 @@ export const ExpenseContextSelector = () => {
             <div className="mb-2">
               <div className="flex items-center justify-between px-1 pb-1.5">
                 <span className="text-xs font-medium text-muted-foreground">
-                  Recent
+                  {t("expenses.context.recent")}
                 </span>
                 {hasMoreRecents && (
                   <button
@@ -355,7 +352,7 @@ export const ExpenseContextSelector = () => {
                     onClick={() => setShowAllRecents(true)}
                     className="text-xs text-primary hover:underline"
                   >
-                    See all
+                    {t("expenses.context.seeAll")}
                   </button>
                 )}
               </div>
@@ -380,7 +377,7 @@ export const ExpenseContextSelector = () => {
             <div>
               {!trimmedSearch && (
                 <p className="px-1 pb-1.5 text-xs font-medium text-muted-foreground">
-                  All groups & friends
+                  {t("expenses.context.all")}
                 </p>
               )}
               <ItemGroup>
@@ -412,7 +409,7 @@ export const ExpenseContextSelector = () => {
               onClick={handleCreateGroup}
             >
               <UsersIcon className="mr-1.5 size-3.5" />
-              Create group
+              {t("groups.createGroup")}
             </Button>
             <Button
               variant="outline"
@@ -421,7 +418,7 @@ export const ExpenseContextSelector = () => {
               onClick={handleAddFriend}
             >
               <UserPlusIcon className="mr-1.5 size-3.5" />
-              Add friend
+              {t("expenses.context.addFriend")}
             </Button>
           </div>
         </div>

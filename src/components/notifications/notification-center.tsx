@@ -185,7 +185,7 @@ export function NotificationCenter({ open, onOpenChange }: NotificationCenterPro
                           exit={{ opacity: 0, x: 20 }}
                           transition={{ ...SPRING_DEFAULT, delay: index * STAGGER_DELAY }}
                           whileHover={reducedMotion ? undefined : { scale: 1.01 }}
-                          className="p-3 rounded-lg border hover:bg-accent cursor-pointer transition-colors"
+                          className="p-3 rounded-lg border hover:bg-muted cursor-pointer transition-colors"
                           role="button"
                           tabIndex={0}
                           onClick={handleNotificationClick}

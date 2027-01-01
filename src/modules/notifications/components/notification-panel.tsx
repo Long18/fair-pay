@@ -94,7 +94,7 @@ export const NotificationPanel = () => {
       variant="ghost"
       size="icon"
       ripple={false}
-      className="relative size-9 overflow-visible rounded-full hover:bg-accent"
+      className="relative size-9 overflow-visible rounded-full hover:bg-muted"
       data-onboarding-target="notification-panel"
       aria-label={`${t("notifications.title", "Notifications")}${unreadCount > 0 ? ` (${unreadCount})` : ""}`}
     >

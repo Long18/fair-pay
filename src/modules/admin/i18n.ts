@@ -2085,7 +2085,7 @@ export const adminTranslations = {
         sendUndone: "Đã hủy gửi. Các email chưa gửi vẫn ở trong outbox.",
         sentManyPartial: "Đã gửi {{sent}}/{{total}} ({{failed}} lỗi)",
         staggerHint: "Các lần gửi cách nhau 60–90 giây để server nhận ít khả năng gắn cờ domain như spam tức thì.",
-        developerToolsTitle: "Developer Tools",
+        developerToolsTitle: "Công cụ nội bộ",
         developerToolsSubtitle: "Công cụ nội bộ và tài liệu API",
         debtTab: "Nhắc nợ",
         tabs: {

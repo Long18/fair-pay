@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { ContactUs } from "@/components/dashboard/legal/ContactUs";
 import { buildBreadcrumbSchema, injectJsonLd } from "@/lib/seo";
+import { PageContainer } from "@/components/ui/page-container";
 
 export const ContactPage = () => {
   const { t } = useTranslation();
@@ -28,9 +29,9 @@ export const ContactPage = () => {
   }, [t]);
 
   return (
-    <div className="container mx-auto py-6 px-4 max-w-4xl">
+    <PageContainer padding="none" variant="narrow">
       <h1 className="sr-only">Contact FairPay Support</h1>
       <ContactUs />
-    </div>
+    </PageContainer>
   );
 };

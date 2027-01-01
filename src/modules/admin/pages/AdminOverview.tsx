@@ -5,7 +5,6 @@ import { useAdminStats } from "./admin-overview/hooks";
 import { OverviewStatCards } from "./admin-overview/stat-cards";
 import { OverviewTrendsCard } from "./admin-overview/trends-card";
 import { OverviewRecentActivityCard } from "./admin-overview/recent-activity-card";
-import { MotionPageShell, ScrollReveal } from "@/lib/motion";
 
 export function AdminOverview() {
   const { tAdmin, locale } = useAdminTranslation();
@@ -14,13 +13,13 @@ export function AdminOverview() {
   const { data: stats, isLoading: statsLoading } = useAdminStats();
 
   return (
-    <MotionPageShell loading={statsLoading} className="space-y-4">
+    <div className="flex min-w-0 flex-1 flex-col space-y-4">
       <AdminPageHeader
         title={tAdmin("overview.title")}
         description={tAdmin("overview.subtitle")}
       />
 
-      <ScrollReveal direction="up">
+      <div>
         <OverviewStatCards stats={stats} loading={statsLoading} />
 
         {showAdminOnlyWidgets && (
@@ -29,7 +28,7 @@ export function AdminOverview() {
             <OverviewRecentActivityCard enabled={showAdminOnlyWidgets} />
           </div>
         )}
-      </ScrollReveal>
-    </MotionPageShell>
+      </div>
+    </div>
   );
 }

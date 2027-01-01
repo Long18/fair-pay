@@ -52,7 +52,7 @@ export function DashboardActionsList({ disabled = false }: DashboardActionsListP
                   initial={reducedMotion ? false : { opacity: 0, y: ENTRANCE_Y }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={reducedMotion ? undefined : { ...SPRING_GENTLE, delay: i * STAGGER_DELAY }}
-                  className="group flex items-center justify-between p-4 rounded-xl border bg-card hover:bg-accent/50 hover:border-primary/50 transition-all duration-200 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-card disabled:hover:border-border"
+                  className="group flex items-center justify-between p-4 rounded-xl border bg-card hover:bg-muted/50 hover:border-primary/50 transition-all duration-200 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-card disabled:hover:border-border"
                 >
                   <div className="flex items-center gap-4">
                     <div className="h-12 w-12 rounded-full bg-background border flex items-center justify-center text-muted-foreground group-hover:text-primary transition-colors">

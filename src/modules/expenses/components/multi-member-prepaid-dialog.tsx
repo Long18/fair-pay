@@ -18,6 +18,7 @@ import { formatNumber } from '@/lib/locale-utils';
 import { useMemberPrepaid } from '../hooks/use-member-prepaid';
 import { useMemberPrepaidInfo } from '../hooks/use-member-prepaid-info';
 import type { MemberPrepaidInput } from '../types/prepaid';
+import { currencyUnit } from "@/lib/format-utils";
 
 interface Member {
   id: string;
@@ -215,7 +216,7 @@ export function MultiMemberPrepaidDialog({
                         </Label>
                         <div className="h-9 px-3 border rounded-lg flex items-center bg-muted/50">
                           <span className="font-semibold text-sm">
-                            {formatNumber(amount)} {currency}
+                            {formatNumber(amount)} {currencyUnit(currency)}
                           </span>
                         </div>
                       </div>
@@ -228,7 +229,7 @@ export function MultiMemberPrepaidDialog({
                       'Monthly share: {{amount}} {{currency}}',
                       {
                         amount: formatNumber(monthlyShare),
-                        currency,
+                        currency: currencyUnit(currency),
                       }
                     )}
                   </p>
@@ -271,7 +272,7 @@ export function MultiMemberPrepaidDialog({
                   </span>
                 </div>
                 <span className="text-2xl font-bold text-primary">
-                  {formatNumber(totalAmount)} {currency}
+                  {formatNumber(totalAmount)} {currencyUnit(currency)}
                 </span>
               </div>
               <p className="text-sm text-muted-foreground">

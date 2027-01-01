@@ -310,7 +310,7 @@ export const CommentInput = memo(({
                       <button
                         key={s.id}
                         type="button"
-                        className="w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded-md hover:bg-accent transition-colors cursor-pointer"
+                        className="w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded-md hover:bg-muted transition-colors cursor-pointer"
                         onClick={() => insertMention(s.id, s.label)}
                       >
                         {s.icon}
@@ -335,7 +335,7 @@ export const CommentInput = memo(({
                           <button
                             key={p.id}
                             type="button"
-                            className="w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded-md hover:bg-accent transition-colors cursor-pointer"
+                            className="w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded-md hover:bg-muted transition-colors cursor-pointer"
                             onClick={() => insertMention(p.id, p.full_name)}
                           >
                             <Avatar className="h-5 w-5">
@@ -361,7 +361,7 @@ export const CommentInput = memo(({
                           <button
                             key={f.id}
                             type="button"
-                            className="w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded-md hover:bg-accent transition-colors cursor-pointer"
+                            className="w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded-md hover:bg-muted transition-colors cursor-pointer"
                             onClick={() => insertMention(f.id, f.full_name)}
                           >
                             <Avatar className="h-5 w-5">

@@ -158,7 +158,7 @@
     "tabsLabel": "Dashboard sections",
     "yourNetBalance": "Your Net Balance",
     "activeBalances": "Active Balances",
-    "recentActivity": "Recent Activity",
+    "recentActivity": "Activity",
     "quickActions": "Quick Actions",
     "closeMenu": "Close menu",
     "addExpense": "Add Expense",
@@ -568,6 +568,43 @@
       "members": "Members",
       "recurring": "Recurring",
       "recurringExpenses": "Recurring Expenses"
+    },
+    "createNew": "Create new group",
+    "createDescription": "Create a group to share expenses with friends",
+    "form": {
+      "signInAgain": "Your account could not be loaded. Please sign in again.",
+      "createdToast": "Group created",
+      "createFailed": "Failed to create group: {{message}}",
+      "updatedToast": "Group updated",
+      "updateFailed": "Failed to update group: {{message}}",
+      "notFound": "Group not found",
+      "back": "Back to groups",
+      "basicInfo": "Basic information",
+      "namePlaceholder": "e.g., Weekend trip, Roommates",
+      "descriptionPlaceholder": "What's this group for?",
+      "settings": "Settings",
+      "simplify": "Simplify debts",
+      "simplifyHelp": "If A owes B and B owes C the same amount, A pays C directly.",
+      "simplifyHint": "Fewer payments to settle up",
+      "membersHint": "Add friends to your group. You can add more later.",
+      "currentMembers": "Current members",
+      "memberSearch": "Search and add members…",
+      "allAdded": "All friends are already added",
+      "noFriends": "No friends yet",
+      "noFriendsHint": "You can create the group now and add friends later.",
+      "saving": "Saving…",
+      "youAreAdmin": "You'll be added as an admin",
+      "nameRequired": "Group name is required",
+      "nameTooLong": "Name is too long",
+      "descriptionTooLong": "Description is too long",
+      "imageOnly": "Please select an image file",
+      "imageTooBig": "File size must be less than 5MB",
+      "avatarUploaded": "Photo uploaded",
+      "avatarFailed": "Failed to upload photo",
+      "roleAdmin": "Admin",
+      "roleMember": "Member",
+      "removeMember": "Remove {{name}}",
+      "save": "Save group"
     }
   },
   "connections": {
@@ -803,6 +840,20 @@
         "paid_by_user_id": "Paid by",
         "comment": "Comment"
       }
+    },
+    "context": {
+      "title": "Who is this expense with?",
+      "description": "Choose the group or friend to split it with",
+      "emptyTitle": "Create a group or add a friend first",
+      "emptyHint": "FairPay needs to know who shares the expense.",
+      "addFriend": "Add friend",
+      "search": "Search friends or groups…",
+      "noResults": "No results",
+      "noResultsHint": "Try another name",
+      "recent": "Recent",
+      "seeAll": "See all",
+      "all": "All groups and friends",
+      "oneOnOne": "Just the two of you"
     }
   },
   "recurring": {

@@ -89,7 +89,7 @@ export function AuditLogTable({
               data-row-id={entry.id}
               data-state={selected ? "selected" : undefined}
               aria-selected={selected}
-              className="group cursor-pointer border-b transition-colors hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=selected]:bg-primary/[0.07]"
+              className="group cursor-pointer border-b transition-colors hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=selected]:bg-primary/[0.07]"
               role="button"
               tabIndex={0}
               onClick={() => onSelect(entry)}

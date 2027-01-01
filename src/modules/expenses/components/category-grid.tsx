@@ -2,6 +2,7 @@ import React from "react";
 import { cn } from "@/lib/utils";
 import { useHaptics } from "@/hooks/use-haptics";
 import { EXPENSE_CATEGORIES, getCategoryMeta } from "../lib/categories";
+import { useCategoryName } from "@/components/spending/use-category-name";
 
 interface CategoryGridProps {
   value?: string;
@@ -15,6 +16,7 @@ export const CategoryGrid: React.FC<CategoryGridProps> = ({
   className,
 }) => {
   const { tap } = useHaptics();
+  const categoryName = useCategoryName();
   return (
     <div
       className={cn(
@@ -34,7 +36,7 @@ export const CategoryGrid: React.FC<CategoryGridProps> = ({
             onClick={() => { tap(); onChange(category); }}
             className={cn(
               "flex min-w-0 w-full flex-col items-center justify-center rounded-lg border-2 p-2 transition-all sm:p-3",
-              "hover:bg-accent hover:border-accent-foreground/20",
+              "hover:bg-muted hover:border-accent-foreground/20",
               "focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2",
               isSelected
                 ? "border-primary bg-primary/10 text-primary"
@@ -56,7 +58,7 @@ export const CategoryGrid: React.FC<CategoryGridProps> = ({
               />
             </div>
             <span className="w-full min-w-0 px-0.5 text-center text-[10px] font-medium leading-tight line-clamp-2 sm:text-xs">
-              {meta.name}
+              {categoryName(meta.name)}
             </span>
           </button>
         );

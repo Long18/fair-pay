@@ -7,6 +7,7 @@ import { HistoryIcon, CalendarIcon, BanknoteIcon } from '@/components/ui/icons';
 import { formatNumber } from '@/lib/locale-utils';
 import { usePrepaidPayments, PrepaidPaymentWithCreator } from '../hooks/use-prepaid-payments';
 import { formatCoveragePeriod } from '../utils/prepaid-calculations';
+import { currencyUnit } from "@/lib/format-utils";
 
 interface PrepaidPaymentHistoryProps {
   recurringExpenseId: string;
@@ -79,7 +80,7 @@ export function PrepaidPaymentHistory({
               {t('recurring.prepaid.totalPrepaid', 'Total prepaid')}
             </p>
             <p className="font-semibold text-primary">
-              {formatNumber(totalPrepaidAmount)} {currency}
+              {formatNumber(totalPrepaidAmount)} {currencyUnit(currency)}
             </p>
           </div>
         </div>
@@ -136,7 +137,7 @@ function PrepaidPaymentItem({
         <div className="text-right">
           <div className="flex items-center gap-1 font-semibold">
             <BanknoteIcon className="h-3 w-3 text-primary" />
-            <span>{formatNumber(payment.amount)} {currency}</span>
+            <span>{formatNumber(payment.amount)} {currencyUnit(currency)}</span>
           </div>
         </div>
       </div>

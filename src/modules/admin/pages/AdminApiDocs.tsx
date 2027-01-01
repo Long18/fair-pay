@@ -93,7 +93,7 @@ export function AdminApiDocs({ embedded = false }: { embedded?: boolean }) {
               "flex items-center gap-1.5 text-[11px] rounded-full px-2.5 py-1 border transition-colors",
               filters.showAll
                 ? "bg-primary/10 text-primary border-primary/20"
-                : "text-muted-foreground border-border hover:bg-accent"
+                : "text-muted-foreground border-border hover:bg-muted"
             )}
           >
             <FilterIcon className="w-3 h-3" />
@@ -113,7 +113,7 @@ export function AdminApiDocs({ embedded = false }: { embedded?: boolean }) {
                 "text-[11px] rounded-full px-2.5 py-1 border transition-colors",
                 category === c
                   ? "bg-primary text-primary-foreground border-primary"
-                  : "text-muted-foreground border-border hover:bg-accent"
+                  : "text-muted-foreground border-border hover:bg-muted"
               )}
             >
               {categoryLabel(t, c)}

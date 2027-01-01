@@ -69,7 +69,7 @@ export const FriendLoanSection: React.FC<FriendLoanSectionProps> = ({
   return (
     <div
       className={cn(
-        "rounded-2xl border-2 shadow-sm overflow-hidden transition-colors",
+        "rounded-xl border-2 shadow-sm overflow-hidden transition-colors",
         isLoan
           ? "border-amber-400/50 bg-amber-50/30 dark:bg-amber-950/20"
           : "border-border/50 bg-card/50",

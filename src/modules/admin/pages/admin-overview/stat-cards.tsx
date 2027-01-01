@@ -1,4 +1,3 @@
-import { motion } from "framer-motion";
 import { Card } from "@/components/ui/card";
 import {
   UsersIcon,
@@ -9,8 +8,8 @@ import {
   ArrowUpIcon,
   ArrowDownIcon,
 } from "@/components/ui/icons";
-import { useStaggerAnimation } from "@/hooks/ui/use-stagger-animation";
 import { formatNumber } from "@/lib/locale-utils";
+import { cn } from "@/lib/utils";
 import { themeIntentTones, type ThemeIntent } from "@/lib/theme-intents";
 import type { AdminStats } from "../../types";
 import { useAdminTranslation } from "../../i18n";
@@ -19,7 +18,7 @@ import { calcTrendPercent } from "./hooks";
 const STAT_CARDS = [
   { key: "totalUsers", labelKey: "overview.totalUsers", icon: UsersIcon, tone: "brand" as ThemeIntent },
   { key: "totalGroups", labelKey: "overview.totalGroups", icon: GroupIcon, tone: "chart2" as ThemeIntent },
-  { key: "totalExpenses", labelKey: "overview.totalExpenses", icon: ReceiptIcon, tone: "accent" as ThemeIntent },
+  { key: "totalExpenses", labelKey: "overview.totalExpenses", icon: ReceiptIcon, tone: "info" as ThemeIntent },
   { key: "totalPayments", labelKey: "overview.totalPayments", icon: CreditCardIcon, tone: "success" as ThemeIntent },
   { key: "activeUsersLast7Days", labelKey: "overview.activeUsers7d", icon: ActivityIcon, tone: "chart5" as ThemeIntent },
 ] as const;
@@ -87,26 +86,23 @@ export function OverviewStatCards({
   loading: boolean;
 }) {
   const { tAdmin } = useAdminTranslation();
-  const { containerVariants, rowVariants, animationKey } = useStaggerAnimation([...STAT_CARDS]);
 
   return (
-    <motion.div
-      className="grid grid-cols-2 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 viewport-transition-grid"
-      variants={containerVariants}
-      initial="hidden"
-      animate="visible"
-      key={animationKey}
+    <div
+      className={cn(
+        "grid grid-cols-2 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 viewport-transition-grid",
+        !loading && "animate-in fade-in-0 duration-(--animation-duration-fast) ease-out"
+      )}
       aria-label={tAdmin("overview.keyMetrics")}
     >
       {loading
         ? STAT_CARDS.map((card) => <StatCardSkeleton key={card.key} />)
-        : STAT_CARDS.map((card, index) => {
+        : STAT_CARDS.map((card) => {
             const Icon = card.icon;
             const value = stats?.[card.key] ?? 0;
             const trendPercent = stats ? trendFor(card.key, stats) : 0;
             return (
-              <motion.div key={card.key} variants={rowVariants} custom={index}>
-                <Card className="gap-0 p-3 transition-shadow hover:shadow-sm">
+                <Card key={card.key} className="gap-0 p-3 transition-shadow hover:shadow-sm">
                   <div className="flex items-center gap-2.5">
                     <div
                       className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${themeIntentTones[card.tone].surface} ${themeIntentTones[card.tone].icon}`}
@@ -126,9 +122,8 @@ export function OverviewStatCards({
                     </div>
                   </div>
                 </Card>
-              </motion.div>
             );
           })}
-    </motion.div>
+    </div>
   );
 }

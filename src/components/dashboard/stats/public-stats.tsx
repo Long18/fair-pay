@@ -23,7 +23,7 @@ export const PublicStatsComponent = ({ stats }: PublicStatsProps) => {
       rawValue: stats.total_users,
       formatter: formatNumber,
       icon: "👥",
-      color: "text-accent",
+      color: "text-status-info-foreground",
     },
     {
       label: "Groups",

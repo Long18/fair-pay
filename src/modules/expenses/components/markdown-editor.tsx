@@ -148,7 +148,7 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
                     variant="ghost"
                     size="sm"
                     onClick={() => { tap(); action.action(); }}
-                    className="h-8 px-2 hover:bg-accent"
+                    className="h-8 px-2 hover:bg-muted"
                     disabled={isPreview}
                   >
                     {action.icon}
@@ -168,7 +168,7 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
           variant="ghost"
           size="sm"
           onClick={() => { tap(); setIsPreview(!isPreview); }}
-          className="h-8 px-3 gap-2 hover:bg-accent"
+          className="h-8 px-3 gap-2 hover:bg-muted"
         >
           {isPreview ? (
             <>
@@ -216,7 +216,7 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
               className={cn(
                 "absolute bottom-2 right-2 text-xs",
                 value.length > maxLength * 0.9
-                  ? "text-warning"
+                  ? "text-status-warning"
                   : value.length >= maxLength
                   ? "text-destructive"
                   : "text-muted-foreground"

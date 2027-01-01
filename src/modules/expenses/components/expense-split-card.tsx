@@ -15,6 +15,7 @@ import { onButtonKeyDown } from "@/lib/a11y-keyboard";
 import { motion, AnimatePresence } from "framer-motion";
 import { useHaptics } from "@/hooks/use-haptics";
 import type { ExpenseSplit } from "@/modules/expenses/types";
+import { currencyUnit } from "@/lib/format-utils";
 
 type SplitWithProfile = ExpenseSplit & {
   profiles?: {
@@ -206,8 +207,8 @@ export const ExpenseSplitCard = ({
             <div className="flex flex-col items-end">
               {isPartiallySettled ? (
                 <>
-                  <div className={cn("font-bold text-lg", partialColors.text)}>
-                    {formatNumber(remainingAmount)} {expense.currency}
+                  <div className={cn("whitespace-nowrap font-bold text-lg", partialColors.text)}>
+                    {formatNumber(remainingAmount)} {currencyUnit(expense.currency)}
                   </div>
                   <div className="text-xs text-muted-foreground">
                     {t('expenses.remaining', 'Remaining')} ({formatNumber(settledAmount)} / {formatNumber(split.computed_amount)} {t('expenses.paid', 'paid')})
@@ -215,10 +216,10 @@ export const ExpenseSplitCard = ({
                 </>
               ) : (
                 <div className={cn(
-                  "font-bold text-lg",
+                  "whitespace-nowrap font-bold text-lg",
                   isSplitSettled ? paidColors.icon : ""
                 )}>
-                  {formatNumber(split.computed_amount)} {expense.currency}
+                  {formatNumber(split.computed_amount)} {currencyUnit(expense.currency)}
                 </div>
               )}
             </div>
@@ -293,7 +294,7 @@ export const ExpenseSplitCard = ({
                 {formatNumber(isPartiallySettled ? remainingAmount : split.computed_amount)}
               </div>
               <div className="text-xs text-muted-foreground">
-                {expense.currency}
+                {currencyUnit(expense.currency)}
               </div>
             </div>
 
@@ -323,7 +324,7 @@ export const ExpenseSplitCard = ({
             <div className="p-4 space-y-3">
               {isPartiallySettled && (
                 <div className="text-sm text-muted-foreground">
-                  {formatNumber(settledAmount)} / {formatNumber(split.computed_amount)} {expense.currency} {t('expenses.paid', 'paid')}
+                  {formatNumber(settledAmount)} / {formatNumber(split.computed_amount)} {currencyUnit(expense.currency)} {t('expenses.paid', 'paid')}
                 </div>
               )}
 

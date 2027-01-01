@@ -56,6 +56,7 @@ import { SwipeableTabs, PullToRefresh } from "@/modules/profile";
 import { useEnhancedActivity } from "@/hooks/use-enhanced-activity";
 import { JoinRequestsList } from "../components/join-requests-list";
 import { SharePlatformPicker } from "@/components/share/share-platform-picker";
+import { PageContainer } from "@/components/ui/page-container";
 
 const GroupTableSheet = lazy(() => import("../components/table/group-table-sheet"));
 
@@ -412,11 +413,11 @@ export const GroupShow = () => {
   // Loading state
   if (isLoadingGroup || !group || isLoadingMembership || isLoadingMembers || shouldRedirectNonMember) {
     return (
-      <div className="container mx-auto px-4 py-8 max-w-4xl">
+      <PageContainer padding="none" variant="narrow">
         <div className="flex items-center justify-center h-64">
           <Loader2Icon size={32} className="animate-spin text-muted-foreground" />
         </div>
-      </div>
+      </PageContainer>
     );
   }
 
@@ -459,7 +460,7 @@ export const GroupShow = () => {
 
   return (
     <PullToRefresh onRefresh={handleRefresh}>
-      <div className="container mx-auto max-w-4xl px-4 py-4 pb-20 sm:py-8 sm:pb-8">
+      <PageContainer padding="none" variant="narrow" className="pb-20 sm:pb-8">
         <div className="space-y-5">
           <Breadcrumb
             items={[
@@ -700,7 +701,7 @@ export const GroupShow = () => {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-      </div>
+      </PageContainer>
     </PullToRefresh>
   );
 };

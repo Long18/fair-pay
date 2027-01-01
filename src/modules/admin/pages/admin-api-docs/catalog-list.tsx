@@ -46,7 +46,7 @@ export function CatalogList({
             }}
             className={cn(
               "w-full text-left px-3 py-2.5 flex flex-col gap-1 transition-colors",
-              "hover:bg-accent/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset",
+              "hover:bg-muted/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset",
               selected && "bg-primary/8 border-l-2 border-l-primary"
             )}
           >

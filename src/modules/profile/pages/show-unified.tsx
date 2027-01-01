@@ -63,6 +63,7 @@ import { PullToRefresh } from "../components/pull-to-refresh";
 import { EmptyBalances } from "../components/profile-empty-states";
 import { ScrollReveal, StaggerChildren } from "@/lib/motion";
 import { PUBLIC_PROFILE_COLUMNS } from "@/modules/profile/constants";
+import { PageContainer } from "@/components/ui/page-container";
 
 interface DebtSummary {
   counterparty_id: string;
@@ -472,17 +473,17 @@ export const ProfileShowUnified = () => {
 
   if (isLoadingProfile) {
     return (
-      <div className="container mx-auto px-4 py-8 max-w-6xl">
+      <PageContainer padding="none">
         <div className="flex items-center justify-center h-64">
           <Loader2Icon size={32} className="animate-spin text-muted-foreground" />
         </div>
-      </div>
+      </PageContainer>
     );
   }
 
   if (!profile) {
     return (
-      <div className="container mx-auto px-4 py-8 max-w-6xl">
+      <PageContainer padding="none">
         <Card className="rounded-xl">
           <CardContent className="p-8 text-center">
             <UserIcon size={48} className="mx-auto mb-4 text-muted-foreground/50" />
@@ -496,7 +497,7 @@ export const ProfileShowUnified = () => {
             </Button>
           </CardContent>
         </Card>
-      </div>
+      </PageContainer>
     );
   }
 
@@ -568,7 +569,7 @@ export const ProfileShowUnified = () => {
   return (
     <>
       <PullToRefresh onRefresh={handleRefresh} disabled={!isOwnProfile || isEditMode}>
-        <div className="container mx-auto px-4 py-4 sm:py-8 max-w-6xl pb-20 sm:pb-8">
+        <PageContainer padding="none" className="pb-20 sm:pb-8">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -672,7 +673,7 @@ export const ProfileShowUnified = () => {
                       onTabChange={(tab) => { tap(); setActiveTab(tab); }}
                     >
                       <TabsContent value="overview" className="mt-0">
-                        <StaggerChildren className="grid gap-6 md:grid-cols-[minmax(0,280px)_minmax(0,1fr)] md:items-start">
+                        <StaggerChildren className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,280px)_minmax(0,1fr)] md:items-start">
                           <ProfileAboutSidebar
                             profile={profile}
                             isOwnProfile={isOwnProfile}
@@ -752,7 +753,7 @@ export const ProfileShowUnified = () => {
               </AnimatePresence>
             </Tabs>
           </motion.div>
-        </div>
+        </PageContainer>
       </PullToRefresh>
 
       {/* Mobile Navigation - Hide in edit mode */}

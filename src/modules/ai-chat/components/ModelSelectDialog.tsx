@@ -69,7 +69,7 @@ function filterChipClass(active: boolean, withIcon = false) {
     withIcon ? "gap-1.5" : "gap-1",
     active
       ? "border-transparent bg-primary text-primary-foreground shadow-none"
-      : "border-border/60 bg-background text-foreground hover:bg-accent",
+      : "border-border/60 bg-background text-foreground hover:bg-muted",
   );
 }
 
@@ -307,7 +307,7 @@ export const ModelSelectDialog = memo(function ModelSelectDialog({
                     "rounded-xl border border-border/60 bg-card shadow-none outline-none transition-colors",
                     isExpanded
                       ? "col-span-1 border-primary/25 bg-muted/30 sm:col-span-2"
-                      : "hover:bg-accent/40",
+                      : "hover:bg-muted/40",
                   )}
                 >
                   {/* Card header — tap to expand or select if single variant */}
@@ -360,7 +360,7 @@ export const ModelSelectDialog = memo(function ModelSelectDialog({
                             key={variant.id}
                             className={cn(
                               "flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs transition-colors",
-                              isLoaded ? "bg-emerald-500/10" : "hover:bg-accent/60",
+                              isLoaded ? "bg-emerald-500/10" : "hover:bg-muted/60",
                             )}
                           >
                             {/* Quantization + metadata */}
@@ -411,7 +411,7 @@ export const ModelSelectDialog = memo(function ModelSelectDialog({
                               <button
                                 type="button"
                                 onClick={() => handleSelectModel(variant.id)}
-                                className="inline-flex h-7 items-center gap-1 rounded-md border border-border/60 bg-background px-2 text-xs font-medium transition-colors hover:bg-accent"
+                                className="inline-flex h-7 items-center gap-1 rounded-md border border-border/60 bg-background px-2 text-xs font-medium transition-colors hover:bg-muted"
                               >
                                 {isCached ? (
                                   <>

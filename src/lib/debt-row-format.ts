@@ -12,7 +12,7 @@ export function formatExpenseDay(value: string, language: string | undefined, no
   return format(date, sameYear ? "MMM d" : "MMM d, yyyy", { locale: enUS });
 }
 
-/** Secondary amounts share a line with the date, so VND is shortened to "đ". */
+/** Secondary amounts share a line with the date, so VND drops the space before "₫". */
 export function formatCompactAmount(amount: number, currency: string): string {
-  return currency === "VND" ? formatCurrency(amount, "đ").replace(/\s/g, "") : formatCurrency(amount, currency);
+  return currency === "VND" ? formatCurrency(amount, currency).replace(/\s/g, "") : formatCurrency(amount, currency);
 }

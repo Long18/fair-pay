@@ -5,6 +5,7 @@ import { CheckCircle2Icon, XCircleIcon } from '@/components/ui/icons';
 import { formatNumber } from '@/lib/locale-utils';
 import { useMemberPrepaidInfo } from '../hooks/use-member-prepaid-info';
 import type { MemberPrepaidInfo } from '../types/prepaid';
+import { currencyUnit } from "@/lib/format-utils";
 
 interface MemberPrepaidBalanceListProps {
   recurringExpenseId: string;
@@ -86,7 +87,7 @@ function MemberBalanceCard({ member }: { member: MemberPrepaidInfo }) {
             {t('prepaid.balance', 'Balance')}
           </p>
           <p className="font-semibold">
-            {formatNumber(member.balance_amount)} {member.currency}
+            {formatNumber(member.balance_amount)} {currencyUnit(member.currency)}
           </p>
         </div>
         <div>
@@ -94,7 +95,7 @@ function MemberBalanceCard({ member }: { member: MemberPrepaidInfo }) {
             {t('prepaid.monthlyShare', 'Monthly share')}
           </p>
           <p className="font-semibold">
-            {formatNumber(member.monthly_share)} {member.currency}
+            {formatNumber(member.monthly_share)} {currencyUnit(member.currency)}
           </p>
         </div>
       </div>
@@ -103,7 +104,7 @@ function MemberBalanceCard({ member }: { member: MemberPrepaidInfo }) {
         <p className="text-xs text-muted-foreground">
           {t('prepaid.totalPrepaidInfo', 'Total prepaid: {{amount}} {{currency}} ({{count}} payment(s), {{months}} month(s) covered)', {
             amount: formatNumber(member.total_prepaid),
-            currency: member.currency,
+            currency: currencyUnit(member.currency),
             count: member.payment_count,
             months: member.periods_covered || member.payment_count,
           })}

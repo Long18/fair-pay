@@ -20,7 +20,6 @@ import {
   FirstPaintBrandCurtain,
   MotionPageShell,
   MotionRouteCoordinator,
-  MotionRouteLoadingProvider,
 } from "@/lib/motion";
 import { RightFabLaneProvider } from "@/components/ui/floating-stack";
 
@@ -50,7 +49,6 @@ export function Layout({ children }: PropsWithChildren) {
       <AiChatProvider>
         <RightFabLaneProvider>
         <div className="flex min-h-screen max-w-[100vw] min-w-0 flex-col overflow-x-hidden">
-          <MotionRouteLoadingProvider>
           <FirstPaintBrandCurtain />
           <NavBar />
           <MotionRouteCoordinator>
@@ -65,7 +63,6 @@ export function Layout({ children }: PropsWithChildren) {
             <ExternalAgentSubmissionInbox />
           </div>
           </MotionRouteCoordinator>
-          </MotionRouteLoadingProvider>
           <Footer />
           <ClientBottomNav />
           <ChatFAB />

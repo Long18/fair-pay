@@ -120,7 +120,7 @@ export const QuickTemplates: React.FC<QuickTemplatesProps> = ({
                 }}
                 className={cn(
                   "flex items-center gap-2 whitespace-nowrap rounded-lg border px-3 py-2 transition-all",
-                  "hover:bg-accent hover:border-accent-foreground/20",
+                  "hover:bg-muted hover:border-accent-foreground/20",
                   selectedTemplate === description
                     ? "border-primary bg-primary/10 text-primary"
                     : "border-border bg-background",

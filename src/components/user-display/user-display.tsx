@@ -86,7 +86,7 @@ export function UserDisplay({
       className={cn(
         "flex items-center w-full",
         layoutGapClass[layout],
-        onClick && "text-left hover:bg-accent/50 rounded-md transition-colors",
+        onClick && "text-left hover:bg-muted/50 rounded-md transition-colors",
         className
       )}
     >

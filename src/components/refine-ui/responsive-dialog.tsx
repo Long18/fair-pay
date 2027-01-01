@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import * as React from "react"
 import { useMediaQuery } from "@/hooks/ui/use-media-query"
 import { Button } from "@/components/ui/button"
@@ -38,6 +39,7 @@ export function ResponsiveDialog({
   showCancel = false,
   className,
 }: ResponsiveDialogProps) {
+  const { t } = useTranslation()
   const isDesktop = useMediaQuery("(min-width: 768px)")
 
   if (isDesktop) {
@@ -82,7 +84,7 @@ export function ResponsiveDialog({
         {showCancel && (
           <DrawerFooter className="pt-2">
             <DrawerClose asChild>
-              <Button variant="outline">Cancel</Button>
+              <Button variant="outline">{t("common.cancel")}</Button>
             </DrawerClose>
           </DrawerFooter>
         )}

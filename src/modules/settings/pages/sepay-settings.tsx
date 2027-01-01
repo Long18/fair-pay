@@ -1,10 +1,11 @@
 import React from 'react';
 import { SepaySettings } from '../components/sepay-settings';
+import { PageContainer } from "@/components/ui/page-container";
 
 export const SepaySettingsPage = () => {
   return (
-    <div className="container mx-auto py-6 max-w-4xl">
+    <PageContainer padding="none" variant="narrow">
       <SepaySettings />
-    </div>
+    </PageContainer>
   );
 };

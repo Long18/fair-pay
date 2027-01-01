@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { XIcon } from "@/components/ui/icons";
+import { cn } from "@/lib/utils";
 import { useAdminTranslation } from "../i18n";
 
 interface FilterChip {
@@ -12,16 +13,21 @@ interface FilterChip {
 interface AdminFilterChipsProps {
   filters: FilterChip[];
   onClearAll?: () => void;
+  className?: string;
 }
 
-export function AdminFilterChips({ filters, onClearAll }: AdminFilterChipsProps) {
+export function AdminFilterChips({ filters, onClearAll, className }: AdminFilterChipsProps) {
   const { tAdmin } = useAdminTranslation();
 
   if (filters.length === 0) return null;
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className={cn("flex flex-wrap items-center gap-1.5", className)}>
       {filters.map((f) => (
-        <Badge key={f.key} variant="secondary" className="gap-1 pr-1 font-normal">
+        <Badge
+          key={f.key}
+          variant="secondary"
+          className="gap-1 pr-1 font-normal animate-in fade-in-0 zoom-in-96 duration-(--animation-duration-fast) ease-out"
+        >
           {f.label}
           <button type="button"
             aria-label={tAdmin("common.removeFilter", { label: f.label, defaultValue: `Remove ${f.label}` })}

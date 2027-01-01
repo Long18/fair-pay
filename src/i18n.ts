@@ -13,18 +13,7 @@ const syncDocumentLanguage = (language?: string) => {
     return;
   }
 
-  const normalizedLanguage = normalizeLanguage(language);
-
-  document.documentElement.lang = normalizedLanguage;
-
-  if (normalizedLanguage === 'vi') {
-    document.documentElement.style.setProperty('--font-sans', 'system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif');
-    document.documentElement.style.setProperty('--font-mono', 'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace');
-    return;
-  }
-
-  document.documentElement.style.removeProperty('--font-sans');
-  document.documentElement.style.removeProperty('--font-mono');
+  document.documentElement.lang = normalizeLanguage(language);
 };
 
 i18n

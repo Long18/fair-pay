@@ -191,7 +191,7 @@ export function CreatePaymentDialog({
             onClick={() => { tap(); setContextType("group"); setFriendshipId(""); }}
             className={cn(
               "flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 text-sm font-medium transition-colors",
-              contextType === "group" ? "border-primary bg-primary/10 text-primary" : "hover:bg-accent",
+              contextType === "group" ? "border-primary bg-primary/10 text-primary" : "hover:bg-muted",
             )}
           >
             {tAdmin("context.group")}
@@ -201,7 +201,7 @@ export function CreatePaymentDialog({
             onClick={() => { tap(); setContextType("friend"); setGroupId(""); }}
             className={cn(
               "flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 text-sm font-medium transition-colors",
-              contextType === "friend" ? "border-primary bg-primary/10 text-primary" : "hover:bg-accent",
+              contextType === "friend" ? "border-primary bg-primary/10 text-primary" : "hover:bg-muted",
             )}
           >
             {tAdmin("context.friends")}
@@ -366,7 +366,7 @@ export function EditPaymentDialog({
             onClick={() => { tap(); setContextType("group"); setFriendshipId(""); }}
             className={cn(
               "flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 text-sm font-medium transition-colors",
-              contextType === "group" ? "border-primary bg-primary/10 text-primary" : "hover:bg-accent",
+              contextType === "group" ? "border-primary bg-primary/10 text-primary" : "hover:bg-muted",
             )}
           >
             {tAdmin("context.group")}
@@ -376,7 +376,7 @@ export function EditPaymentDialog({
             onClick={() => { tap(); setContextType("friend"); setGroupId(""); }}
             className={cn(
               "flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 text-sm font-medium transition-colors",
-              contextType === "friend" ? "border-primary bg-primary/10 text-primary" : "hover:bg-accent",
+              contextType === "friend" ? "border-primary bg-primary/10 text-primary" : "hover:bg-muted",
             )}
           >
             {tAdmin("context.friends")}

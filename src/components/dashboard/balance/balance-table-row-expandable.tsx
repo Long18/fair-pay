@@ -2,7 +2,7 @@ import { useGo } from "@refinedev/core";
 import { useTranslation } from "react-i18next";
 import { format } from "date-fns";
 import { enUS, vi } from "date-fns/locale";
-import { motion, type Variants } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   TableCell,
   TableRow,
@@ -51,7 +51,6 @@ interface BalanceTableRowExpandableProps {
   currency: string;
   isExpanded: boolean;
   onToggleExpand: () => void;
-  rowVariants?: Variants;
 }
 
 function formatShortDate(dateString: string | undefined, language: string) {
@@ -71,7 +70,6 @@ export function BalanceTableRowExpandable({
   currency,
   isExpanded,
   onToggleExpand,
-  rowVariants,
 }: BalanceTableRowExpandableProps) {
   const { t, i18n } = useTranslation();
   const go = useGo();
@@ -90,7 +88,7 @@ export function BalanceTableRowExpandable({
 
   return (
     <>
-      <motion.tr
+      <tr
         role="button"
         aria-expanded={isExpanded}
         aria-label={
@@ -102,8 +100,6 @@ export function BalanceTableRowExpandable({
                 name: balance.counterparty_name,
               })
         }
-        variants={rowVariants}
-        custom={index}
         className={cn(
           "cursor-pointer [&_td]:py-1.5",
           BALANCE_TABLE_ROW_BASE,
@@ -239,7 +235,7 @@ export function BalanceTableRowExpandable({
             </motion.span>
           </div>
         </TableCell>
-      </motion.tr>
+      </tr>
 
       <TableRow className="border-0 hover:bg-transparent data-[state=selected]:bg-transparent">
         <TableCell colSpan={4} className="border-0 p-0">
@@ -275,7 +271,7 @@ export function BalanceTableRowExpandableMobile({
   currency,
   isExpanded,
   onToggleExpand,
-}: Omit<BalanceTableRowExpandableProps, "rowVariants">) {
+}: BalanceTableRowExpandableProps) {
   const { t } = useTranslation();
   const go = useGo();
   const { tap } = useHaptics();

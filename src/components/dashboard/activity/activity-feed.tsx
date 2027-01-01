@@ -12,6 +12,7 @@ import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { onButtonKeyDown } from "@/lib/a11y-keyboard";
 import { journeyTracking } from "@/lib/journey-tracking";
 import { SPRING_GENTLE, STAGGER_DELAY } from "@/lib/animation";
+import { currencyUnit } from "@/lib/format-utils";
 interface ActivityFeedProps {
   items: ActivityItem[];
   isLoading: boolean;
@@ -25,7 +26,7 @@ export const ActivityFeed = ({ items, isLoading }: ActivityFeedProps) => {
   const reducedMotion = useReducedMotion();
 
   const formatCurrency = (amount: number, currency: string) => {
-    return `${formatNumber(amount)} ${currency}`;
+    return `${formatNumber(amount)} ${currencyUnit(currency)}`;
   };
 
   const handleActivityClick = (item: ActivityItem) => {

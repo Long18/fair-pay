@@ -327,7 +327,7 @@ export const ParticipantChips: React.FC<ParticipantChipsProps> = ({
                   onClick={() => handleToggleMember(member.id)}
                   className={cn(
                     "w-full flex items-center gap-3 px-3 text-left transition-colors cursor-pointer",
-                    "hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                    "hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                     isManualSplit && selected ? "py-2" : "py-2.5"
                   )}
                   aria-pressed={selected}
@@ -406,7 +406,7 @@ export const ParticipantChips: React.FC<ParticipantChipsProps> = ({
                 "h-7 w-7 flex items-center justify-center rounded-md transition-colors",
                 currentPage === 0
                   ? "text-muted-foreground/40 cursor-not-allowed"
-                  : "text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
               )}
               aria-label="Previous page"
             >
@@ -421,7 +421,7 @@ export const ParticipantChips: React.FC<ParticipantChipsProps> = ({
                   "h-7 min-w-7 px-1.5 flex items-center justify-center rounded-md text-xs font-medium transition-colors cursor-pointer",
                   i === currentPage
                     ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 )}
                 aria-label={`Page ${i + 1}`}
                 aria-current={i === currentPage ? "page" : undefined}
@@ -437,7 +437,7 @@ export const ParticipantChips: React.FC<ParticipantChipsProps> = ({
                 "h-7 w-7 flex items-center justify-center rounded-md transition-colors",
                 currentPage === totalPages - 1
                   ? "text-muted-foreground/40 cursor-not-allowed"
-                  : "text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
               )}
               aria-label="Next page"
             >

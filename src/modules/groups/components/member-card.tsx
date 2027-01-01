@@ -82,7 +82,7 @@ export function MemberCard({
         "flex min-h-11 items-center justify-between gap-2 transition-colors",
         dense
           ? "px-1 py-2 sm:px-2 sm:py-1.5 hover:bg-muted/40"
-          : "rounded-lg border-2 p-4 hover:bg-accent/50",
+          : "rounded-lg border-2 p-4 hover:bg-muted/50",
         !dense && isAdminRole && "border-primary/30 bg-primary/5"
       )}
     >

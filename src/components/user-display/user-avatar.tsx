@@ -81,7 +81,7 @@ export function UserAvatar({ user, size = "md", className }: UserAvatarProps) {
         {imgState === "loading" ? (
           // Pulse skeleton while image fetches
           <span
-            className="absolute inset-0 rounded-full bg-accent animate-pulse"
+            className="absolute inset-0 rounded-full bg-muted animate-pulse"
             aria-hidden="true"
           />
         ) : (

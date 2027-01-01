@@ -7,6 +7,8 @@ import { useHaptics } from '@/hooks/use-haptics';
 import { motion } from 'framer-motion';
 import { useReducedMotion } from '@/hooks/ui/use-reduced-motion';
 import { SPRING_GENTLE, ENTRANCE_Y, STAGGER_DELAY } from '@/lib/animation';
+import { currencyUnit } from "@/lib/format-utils";
+import { useCategoryName } from "@/components/spending/use-category-name";
 
 interface ExpenseBreakdownItem {
   id: string;
@@ -42,6 +44,7 @@ export function ExpenseBreakdown({
   userName,
 }: ExpenseBreakdownProps) {
   const { success } = useHaptics();
+  const categoryName = useCategoryName();
   const reducedMotion = useReducedMotion();
   return (
     <div className="space-y-4">
@@ -67,15 +70,15 @@ export function ExpenseBreakdown({
                     month: 'short',
                     day: 'numeric',
                   })}
-                  {expense.category && ` • ${expense.category}`}
+                  {expense.category && ` • ${categoryName(expense.category)}`}
                 </p>
               </div>
               <div className="text-right ml-2">
                 <p className="text-sm font-semibold">
-                  {formatNumber(expense.your_share)} {currency}
+                  {formatNumber(expense.your_share)} {currencyUnit(currency)}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  of {formatNumber(expense.amount)} {currency}
+                  of {formatNumber(expense.amount)} {currencyUnit(currency)}
                 </p>
               </div>
             </motion.div>
@@ -91,7 +94,7 @@ export function ExpenseBreakdown({
       {/* Running Total */}
       <div className="pt-2 border-t flex justify-between items-center">
         <span className="text-sm font-medium">Total:</span>
-        <span className="text-lg font-bold">{formatNumber(totalAmount)} {currency}</span>
+        <span className="text-lg font-bold">{formatNumber(totalAmount)} {currencyUnit(currency)}</span>
       </div>
 
       {/* Settlement History */}
@@ -114,7 +117,7 @@ export function ExpenseBreakdown({
                   })}
                 </span>
                 <span className="font-medium text-green-700">
-                  -{formatNumber(settlement.amount)} {currency}
+                  -{formatNumber(settlement.amount)} {currencyUnit(currency)}
                 </span>
               </div>
             ))}

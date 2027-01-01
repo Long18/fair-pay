@@ -10,7 +10,6 @@ import {
 } from "./first-paint";
 import {
   shellAnimate,
-  shellEnterInitial,
   shellEnterTransition,
   useReducedMotion,
 } from "./reduced-motion";
@@ -22,7 +21,7 @@ export type MotionPageShellProps = PropsWithChildren<{
 }>;
 
 /**
- * Shared layout shell — fade + slight Y on mount. Honors `prefers-reduced-motion`.
+ * Shared layout shell — fade + slight Y on a cold load. Honors `prefers-reduced-motion`.
  * Use on client `Layout` and as an admin page wrapper exemplar.
  */
 export function MotionPageShell({
@@ -32,9 +31,8 @@ export function MotionPageShell({
 }: MotionPageShellProps) {
   const reducedMotion = useReducedMotion();
   const firstPaint = useFirstPaintNavigation();
-  const initial = firstPaint
-    ? firstPaintEnterInitial(reducedMotion)
-    : shellEnterInitial(reducedMotion);
+  // After the cold load, `AnimatedOutlet` is the only page entrance.
+  const initial = firstPaint && firstPaintEnterInitial(reducedMotion);
   const transition = firstPaint
     ? firstPaintEnterTransition(reducedMotion)
     : shellEnterTransition(reducedMotion);

@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useGo } from "@refinedev/core";
 import { useTranslation } from "react-i18next";
 import { format } from "date-fns";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   Table,
   TableBody,
@@ -19,12 +19,9 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { CheckCircle2Icon, WalletIcon } from "@/components/ui/icons";
-import { AnimatedList } from "@/components/ui/animated-list";
-import { AnimatedRow } from "@/components/ui/animated-row";
 import { BalanceRowSkeleton } from "@/components/skeletons/BalanceRowSkeleton";
 import { useHaptics } from "@/hooks/use-haptics";
-import { useStaggerAnimation } from "@/hooks/ui/use-stagger-animation";
-import { DURATION_S, EASING } from "@/lib/motion";
+import { DURATION_S, EASING, useReducedMotion } from "@/lib/motion";
 import { matchesSearchFields } from "@/lib/search-utils";
 import { trackEvent } from "@/lib/analytics/track";
 import { cn } from "@/lib/utils";
@@ -96,6 +93,7 @@ export function BalanceTable({
   const go = useGo();
   const { t } = useTranslation();
   const { tap } = useHaptics();
+  const reducedMotion = useReducedMotion();
   const [currentPage, setCurrentPage] = useState(1);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [searchQuery, setSearchQuery] = useState("");
@@ -125,15 +123,6 @@ export function BalanceTable({
   const safePage = Math.min(currentPage, totalPages);
   const startIndex = (safePage - 1) * pageSize;
   const paginatedBalances = filteredBalances.slice(startIndex, startIndex + pageSize);
-
-  const { containerVariants, rowVariants } = useStaggerAnimation(
-    paginatedBalances,
-    {
-      staggerDelay: 0.05,
-      rowDuration: 0.3,
-      yOffset: 12,
-    }
-  );
 
   const filterCounts = useMemo(
     () => ({
@@ -287,26 +276,21 @@ export function BalanceTable({
           </EmptyHeader>
         </Empty>
       ) : (
-        <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={listRevealKey}
-            initial={{ opacity: 0 }}
+            initial={reducedMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
             transition={{ duration: DURATION_S.fast, ease: EASING.out }}
             className="flex flex-col"
           >
-            <AnimatedList
-              items={paginatedBalances}
-              className={cn(BALANCE_TABLE_GLASS_DIVIDE, "md:hidden")}
-            >
+            <div className={cn(BALANCE_TABLE_GLASS_DIVIDE, "md:hidden")}>
               {paginatedBalances.map((balance, index) => {
                 const rowId = getBalanceRowId(balance);
 
                 if (canExpand) {
                   return (
-                    <AnimatedRow key={rowId} index={index}>
                       <BalanceTableRowExpandableMobile
+                        key={rowId}
                         balance={balance}
                         index={index}
                         disabled={disabled}
@@ -314,13 +298,12 @@ export function BalanceTable({
                         isExpanded={expandedRows.has(rowId)}
                         onToggleExpand={() => toggleRow(rowId)}
                       />
-                    </AnimatedRow>
                   );
                 }
 
                 return (
-                  <AnimatedRow key={rowId} index={index}>
                     <BalanceStaticMobileRow
+                      key={rowId}
                       balance={balance}
                       index={index}
                       disabled={disabled}
@@ -329,17 +312,11 @@ export function BalanceTable({
                       lastDateLabel={formatBalanceDate(balance.last_transaction_date)}
                       onOpenProfile={() => openProfile(balance)}
                     />
-                  </AnimatedRow>
                 );
               })}
-            </AnimatedList>
+            </div>
 
-            <motion.div
-              className="hidden md:block"
-              variants={containerVariants}
-              initial="hidden"
-              animate="visible"
-            >
+            <div className="hidden md:block">
               <Table>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
@@ -384,7 +361,6 @@ export function BalanceTable({
                           currency={balance.currency || "VND"}
                           isExpanded={expandedRows.has(rowId)}
                           onToggleExpand={() => toggleRow(rowId)}
-                          rowVariants={rowVariants}
                         />
                       );
                     }
@@ -399,15 +375,13 @@ export function BalanceTable({
                         fullySettled={showHistory && getDisplayAmount(balance) === 0}
                         lastDateLabel={formatBalanceDate(balance.last_transaction_date)}
                         onOpenProfile={() => openProfile(balance)}
-                        rowVariants={rowVariants}
                       />
                     );
                   })}
                 </TableBody>
               </Table>
-            </motion.div>
+            </div>
           </motion.div>
-        </AnimatePresence>
       )}
 
       {totalPages > 1 && filteredBalances.length > 0 ? (

@@ -23,6 +23,7 @@ import { formatNumber } from '@/lib/locale-utils';
 import { useHaptics } from '@/hooks/use-haptics';
 import { useSepayOrder } from '@/hooks/payment/use-sepay-order';
 import { paymentMethodSheetClass } from './payment-method-menu-item';
+import { currencyUnit } from "@/lib/format-utils";
 
 interface SepayPaymentDialogProps {
   open: boolean;
@@ -91,10 +92,10 @@ export function SepayPaymentDialog({
       const remaining = amount - paidAmount;
       toast.info(
         t('payments.sepay.partialPaymentReceived', {
-          defaultValue: `Partial payment received: ${formatNumber(paidAmount)} ${currency}. Remaining: ${formatNumber(remaining)} ${currency}`,
+          defaultValue: `Partial payment received: ${formatNumber(paidAmount)} ${currencyUnit(currency)}. Remaining: ${formatNumber(remaining)} ${currencyUnit(currency)}`,
           paid: formatNumber(paidAmount),
           remaining: formatNumber(remaining),
-          currency,
+          currency: currencyUnit(currency),
         })
       );
       onPaymentComplete?.();
@@ -146,7 +147,7 @@ export function SepayPaymentDialog({
             {t('payments.sepay.payTo', 'Pay to')} {payeeName}
           </p>
           <p className="text-2xl sm:text-3xl font-bold text-primary">
-            {formatNumber(amount)} {currency}
+            {formatNumber(amount)} {currencyUnit(currency)}
           </p>
         </div>
 
@@ -250,17 +251,17 @@ export function SepayPaymentDialog({
               </p>
               <p className="text-sm text-muted-foreground mt-1">
                 {t('payments.sepay.partialPaymentDesc', {
-                  defaultValue: `Received ${formatNumber(order?.paid_amount ?? 0)} ${currency} of ${formatNumber(amount)} ${currency}. The remaining amount has been recorded.`,
+                  defaultValue: `Received ${formatNumber(order?.paid_amount ?? 0)} ${currencyUnit(currency)} of ${formatNumber(amount)} ${currencyUnit(currency)}. The remaining amount has been recorded.`,
                   paid: formatNumber(order?.paid_amount ?? 0),
                   total: formatNumber(amount),
-                  currency,
+                  currency: currencyUnit(currency),
                 })}
               </p>
               <p className="text-xs text-muted-foreground mt-2">
                 {t('payments.sepay.partialPaymentRemaining', {
-                  defaultValue: `Remaining: ${formatNumber(amount - (order?.paid_amount ?? 0))} ${currency}`,
+                  defaultValue: `Remaining: ${formatNumber(amount - (order?.paid_amount ?? 0))} ${currencyUnit(currency)}`,
                   remaining: formatNumber(amount - (order?.paid_amount ?? 0)),
-                  currency,
+                  currency: currencyUnit(currency),
                 })}
               </p>
             </div>

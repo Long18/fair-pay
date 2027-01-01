@@ -195,7 +195,7 @@ export function PersonalLedgerPage() {
                       {row.entry ? (
                         <button
                           type="button"
-                          className="flex min-h-14 w-full items-center gap-3 px-4 py-3 transition-colors hover:bg-accent/40"
+                          className="flex min-h-14 w-full items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/40"
                           onClick={() => { tap(); setEditing(row.entry!); }}
                         >
                           {content}

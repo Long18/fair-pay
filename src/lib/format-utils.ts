@@ -15,6 +15,10 @@ export const SUPPORTED_CURRENCIES = {
 
 export type SupportedCurrency = keyof typeof SUPPORTED_CURRENCIES;
 
+/** What to print after an amount: "₫" for VND, the currency code for the rest. */
+export const currencyUnit = (currency: string | null | undefined) =>
+  currency === 'VND' ? SUPPORTED_CURRENCIES.VND.symbol : currency ?? '';
+
 // Bounded key space (locale x decimals x signDisplay x compact), safe to cache.
 const numberFormatterCache = new Map<string, Intl.NumberFormat>();
 function getCachedNumberFormatter(

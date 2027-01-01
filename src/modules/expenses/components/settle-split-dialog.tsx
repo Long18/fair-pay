@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { formatNumber } from "@/lib/locale-utils";
 import { useTranslation } from "react-i18next";
 import { CheckCircle2Icon } from "@/components/ui/icons";
+import { currencyUnit } from "@/lib/format-utils";
 
 interface SettleSplitDialogProps {
   open: boolean;
@@ -75,8 +76,8 @@ export const SettleSplitDialog = ({
             {t('expenses.settleSplitDescription', {
               userName,
               amount: formatNumber(computedAmount),
-              currency,
-              defaultValue: `Mark payment from ${userName} as received. Full amount: ${formatNumber(computedAmount)} ${currency}`,
+              currency: currencyUnit(currency),
+              defaultValue: `Mark payment from ${userName} as received. Full amount: ${formatNumber(computedAmount)} ${currencyUnit(currency)}`,
             })}
           </AlertDialogDescription>
         </AlertDialogHeader>
@@ -84,7 +85,7 @@ export const SettleSplitDialog = ({
         <div className="space-y-4 py-4">
           <div className="space-y-2">
             <Label htmlFor="settle-amount">
-              {t('expenses.settlementAmount', 'Settlement Amount')} ({currency})
+              {t('expenses.settlementAmount', 'Settlement Amount')} ({currencyUnit(currency)})
             </Label>
             <Input
               id="settle-amount"
@@ -112,7 +113,7 @@ export const SettleSplitDialog = ({
               {t('expenses.fullAmount', 'Full Amount')}:
             </span>
             <span className="font-semibold">
-              {formatNumber(computedAmount)} {currency}
+              {formatNumber(computedAmount)} {currencyUnit(currency)}
             </span>
           </div>
         </div>

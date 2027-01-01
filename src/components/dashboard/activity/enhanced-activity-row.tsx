@@ -30,6 +30,7 @@ import { formatCurrency } from "@/lib/locale-utils";
 import { onButtonKeyDown } from "@/lib/a11y-keyboard";
 import { cn } from "@/lib/utils";
 import type { PaymentEvent, EnhancedActivityItem } from "@/types/activity";
+import { currencyUnit } from "@/lib/format-utils";
 
 export type { PaymentEvent, EnhancedActivityItem } from "@/types/activity";
 
@@ -135,8 +136,8 @@ const decimalAmountFormatter = new Intl.NumberFormat("en-US", {
 
 function getDefaultDisplayAmount(activity: EnhancedActivityItem) {
   return {
-    totalLabel: `${decimalAmountFormatter.format(activity.totalAmount)} ${activity.currency}`,
-    userLabel: `${decimalAmountFormatter.format(activity.userAmount)} ${activity.currency}`,
+    totalLabel: `${decimalAmountFormatter.format(activity.totalAmount)} ${currencyUnit(activity.currency)}`,
+    userLabel: `${decimalAmountFormatter.format(activity.userAmount)} ${currencyUnit(activity.currency)}`,
     className:
       activity.oweStatus.direction === "owe"
         ? "text-semantic-negative"

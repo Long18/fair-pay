@@ -440,7 +440,7 @@ export const ChatPanelContent = memo(function ChatPanelContent({ onClear }: Chat
                   type="button"
                   onClick={scrollToBottom}
                   aria-label={t("aiChat.scrollToLatestAria")}
-                  className="flex items-center gap-1.5 rounded-full border bg-background/95 px-3 py-1.5 text-xs font-medium text-foreground shadow-md backdrop-blur-sm transition-all hover:bg-accent"
+                  className="flex items-center gap-1.5 rounded-full border bg-background/95 px-3 py-1.5 text-xs font-medium text-foreground shadow-md backdrop-blur-sm transition-all hover:bg-muted"
                 >
                   <ArrowDownIcon size={12} />
                   {t("aiChat.scrollToLatest")}
@@ -561,7 +561,7 @@ export const ChatPanelContent = memo(function ChatPanelContent({ onClear }: Chat
                           key={prompt}
                           type="button"
                           onClick={() => handleInsightPrompt(prompt)}
-                          className="rounded-full border bg-background px-3 py-1.5 text-[11.5px] text-foreground transition-colors hover:bg-accent"
+                          className="rounded-full border bg-background px-3 py-1.5 text-[11.5px] text-foreground transition-colors hover:bg-muted"
                         >
                           {prompt}
                         </button>

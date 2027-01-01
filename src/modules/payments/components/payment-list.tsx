@@ -7,6 +7,7 @@ import { PaginationControls, PaginationMetadata } from "@/components/ui/paginati
 import { useState } from "react";
 
 import { ArrowRightIcon } from "@/components/ui/icons";
+import { currencyUnit } from "@/lib/format-utils";
 interface PaymentListProps {
   groupId?: string;
   friendshipId?: string;
@@ -145,7 +146,7 @@ export const PaymentList = ({ groupId, friendshipId }: PaymentListProps) => {
               </div>
               <div className="text-right">
                 <div className="font-bold text-lg text-green-600">
-                  {formatNumber(payment.amount)} {payment.currency}
+                  {formatNumber(payment.amount)} {currencyUnit(payment.currency)}
                 </div>
               </div>
             </div>

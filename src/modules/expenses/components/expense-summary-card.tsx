@@ -54,6 +54,7 @@ import type { CommentUser } from "../types/comments";
 import { buildExpenseShareUrl } from "../utils/share-url";
 import { useHaptics } from "@/hooks/use-haptics";
 import { SharePlatformPicker } from "@/components/share/share-platform-picker";
+import { currencyUnit } from "@/lib/format-utils";
 
 interface ExpenseSummaryCardProps {
   expense: {
@@ -217,7 +218,7 @@ export const ExpenseSummaryCard = memo(({
               {expense.category && (
                 <CategoryIcon category={expense.category} size="sm" showLabel={false} />
               )}
-              <h1 className="text-xl md:text-2xl font-bold break-words leading-tight">
+              <h1 className="typography-page-title break-words">
                 {expense.description}
               </h1>
             </div>
@@ -349,7 +350,7 @@ export const ExpenseSummaryCard = memo(({
             </p>
             <p className={cn("mt-0.5 text-xl font-semibold tabular-nums", isLoan ? "text-foreground" : "text-primary")}>
               {formatNumber(expense.amount)}{" "}
-              <span className="text-sm font-medium text-muted-foreground">{expense.currency}</span>
+              <span className="text-sm font-medium text-muted-foreground">{currencyUnit(expense.currency)}</span>
             </p>
           </div>
         </motion.div>

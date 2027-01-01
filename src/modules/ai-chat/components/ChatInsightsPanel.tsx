@@ -147,7 +147,7 @@ export const ChatInsightsPanel = memo(function ChatInsightsPanel({
                       tap();
                       onAskPrompt(prompt);
                     }}
-                    className="rounded-full border bg-background px-3 py-1.5 text-[11.5px] text-foreground transition-colors hover:bg-accent"
+                    className="rounded-full border bg-background px-3 py-1.5 text-[11.5px] text-foreground transition-colors hover:bg-muted"
                   >
                     {prompt}
                   </button>

@@ -32,7 +32,7 @@ function shortUuid(id: string) {
 
 const itemClass = "border-0";
 const triggerClass =
-  "rounded-lg border border-border/80 bg-background px-3 py-2.5 hover:no-underline hover:bg-accent/30 [&>svg]:text-muted-foreground";
+  "rounded-lg border border-border/80 bg-background px-3 py-2.5 hover:no-underline hover:bg-muted/30 [&>svg]:text-muted-foreground";
 
 function SettleEntityAccordion({ children }: { children: ReactNode }) {
   return (

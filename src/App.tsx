@@ -341,14 +341,10 @@ function App() {
                 <Suspense fallback={null}>
                 <OnboardingProvider>
                 <Routes>
+                  {/* One Layout for every client route, so the nav bar stays mounted between pages */}
+                  <Route element={<Layout><Outlet /></Layout>}>
                   {/* Public routes - accessible without authentication */}
-                  <Route
-                    element={
-                      <Layout>
-                        <AnimatedOutlet />
-                      </Layout>
-                    }
-                  >
+                  <Route element={<AnimatedOutlet />}>
                     <Route index element={
                       <Authenticated
                         key="authenticated-dashboard"
@@ -418,17 +414,17 @@ function App() {
 
                   </Route>
 
-                  {/* Authenticated financial routes */}
+                  {/* Authenticated routes - require login */}
                   <Route
                     element={
                       <Authenticated
-                        key="authenticated-financial"
+                        key="authenticated-inner"
                         loading={<AuthBootstrapLoading />}
                         fallback={<CatchAllNavigate to="/login" />}
                       >
-                        <Layout>
+                        <ErrorBoundary>
                           <AnimatedOutlet />
-                        </Layout>
+                        </ErrorBoundary>
                       </Authenticated>
                     }
                   >
@@ -449,58 +445,6 @@ function App() {
                         </ErrorBoundary>
                       </Suspense>
                     } />
-                  </Route>
-
-                  {/* Admin routes - lazy loaded, separate layout */}
-                  <Route
-                    path="/admin"
-                    element={
-                      <Authenticated
-                        key="authenticated-admin"
-                        loading={<AuthBootstrapLoading />}
-                        fallback={<CatchAllNavigate to="/login" />}
-                      >
-                        <Suspense fallback={<AdminPageSkeleton />}>
-                          <AdminGuard>
-                            <AdminLayout />
-                          </AdminGuard>
-                        </Suspense>
-                      </Authenticated>
-                    }
-                  >
-                    <Route index element={<Suspense fallback={<AdminPageSkeleton />}><AdminOverview /></Suspense>} />
-                    <Route path="people" element={<Suspense fallback={<AdminPageSkeleton />}><AdminPeople /></Suspense>} />
-                    <Route path="people/journey" element={<Suspense fallback={<AdminPageSkeleton />}><AdminCapabilityGuard capability="canViewTracking"><AdminDebtJourney /></AdminCapabilityGuard></Suspense>} />
-                    <Route path="people/:id/journey" element={<Suspense fallback={<AdminPageSkeleton />}><AdminCapabilityGuard capability="canViewTracking"><DebtJourneyRedirect /></AdminCapabilityGuard></Suspense>} />
-                    <Route path="transactions" element={<Suspense fallback={<AdminPageSkeleton />}><AdminTransactions /></Suspense>} />
-                    <Route path="audit-logs" element={<Suspense fallback={<AdminPageSkeleton />}><AdminCapabilityGuard capability="canViewAuditLogs"><Navigate to="/admin/devtool?tab=audit-logs" replace /></AdminCapabilityGuard></Suspense>} />
-                    <Route path="reactions" element={<Suspense fallback={<AdminPageSkeleton />}><AdminReactions /></Suspense>} />
-                    <Route path="moderation" element={<Suspense fallback={<AdminPageSkeleton />}><AdminCapabilityGuard capability="canModerateContent"><Navigate to="/admin/devtool?tab=moderation" replace /></AdminCapabilityGuard></Suspense>} />
-                    <Route path="utm" element={<Suspense fallback={<AdminPageSkeleton />}><AdminCapabilityGuard capability="canUseDevtool"><Navigate to="/admin/devtool?tab=utm" replace /></AdminCapabilityGuard></Suspense>} />
-                    <Route path="devtool" element={<Suspense fallback={<AdminPageSkeleton />}><AdminCapabilityGuard capability="canAccessDevTool"><AdminDevTool /></AdminCapabilityGuard></Suspense>} />
-                    <Route path="og-preview" element={<Suspense fallback={<AdminPageSkeleton />}><AdminCapabilityGuard capability="canUseDevtool"><Navigate to="/admin/devtool" replace /></AdminCapabilityGuard></Suspense>} />
-                    <Route path="marketing" element={<Suspense fallback={<AdminPageSkeleton />}><AdminCapabilityGuard capability="canViewGrowth"><AdminMarketing /></AdminCapabilityGuard></Suspense>} />
-                    <Route path="growth" element={<Suspense fallback={<AdminPageSkeleton />}><AdminCapabilityGuard capability="canViewGrowth"><Navigate to="/admin/marketing?tab=growth" replace /></AdminCapabilityGuard></Suspense>} />
-                    <Route path="retention" element={<Suspense fallback={<AdminPageSkeleton />}><AdminCapabilityGuard capability="canViewRetention"><Navigate to="/admin/marketing?tab=retention" replace /></AdminCapabilityGuard></Suspense>} />
-                    <Route path="agent-operations" element={<Suspense fallback={<AdminPageSkeleton />}><AdminCapabilityGuard capability="canViewAuditLogs"><Navigate to="/admin/devtool?tab=agent-ops" replace /></AdminCapabilityGuard></Suspense>} />
-                  </Route>
-
-                  {/* Authenticated routes - require login */}
-                  <Route
-                    element={
-                      <Authenticated
-                        key="authenticated-inner"
-                        loading={<AuthBootstrapLoading />}
-                        fallback={<CatchAllNavigate to="/login" />}
-                      >
-                        <Layout>
-                          <ErrorBoundary>
-                            <AnimatedOutlet />
-                          </ErrorBoundary>
-                        </Layout>
-                      </Authenticated>
-                    }
-                  >
                     <Route path="/connections" element={
                       <Suspense fallback={<PageSkeleton />}>
                         <ErrorBoundary context="Connections">
@@ -644,6 +588,42 @@ function App() {
                     } />
                     <Route path="*" element={<ErrorComponent />} />
                   </Route>
+                  </Route>
+
+                  {/* Admin routes - lazy loaded, separate layout */}
+                  <Route
+                    path="/admin"
+                    element={
+                      <Authenticated
+                        key="authenticated-admin"
+                        loading={<AuthBootstrapLoading />}
+                        fallback={<CatchAllNavigate to="/login" />}
+                      >
+                        <Suspense fallback={<AdminPageSkeleton />}>
+                          <AdminGuard>
+                            <AdminLayout />
+                          </AdminGuard>
+                        </Suspense>
+                      </Authenticated>
+                    }
+                  >
+                    <Route index element={<Suspense fallback={<AdminPageSkeleton />}><AdminOverview /></Suspense>} />
+                    <Route path="people" element={<Suspense fallback={<AdminPageSkeleton />}><AdminPeople /></Suspense>} />
+                    <Route path="people/journey" element={<Suspense fallback={<AdminPageSkeleton />}><AdminCapabilityGuard capability="canViewTracking"><AdminDebtJourney /></AdminCapabilityGuard></Suspense>} />
+                    <Route path="people/:id/journey" element={<Suspense fallback={<AdminPageSkeleton />}><AdminCapabilityGuard capability="canViewTracking"><DebtJourneyRedirect /></AdminCapabilityGuard></Suspense>} />
+                    <Route path="transactions" element={<Suspense fallback={<AdminPageSkeleton />}><AdminTransactions /></Suspense>} />
+                    <Route path="audit-logs" element={<Suspense fallback={<AdminPageSkeleton />}><AdminCapabilityGuard capability="canViewAuditLogs"><Navigate to="/admin/devtool?tab=audit-logs" replace /></AdminCapabilityGuard></Suspense>} />
+                    <Route path="reactions" element={<Suspense fallback={<AdminPageSkeleton />}><AdminReactions /></Suspense>} />
+                    <Route path="moderation" element={<Suspense fallback={<AdminPageSkeleton />}><AdminCapabilityGuard capability="canModerateContent"><Navigate to="/admin/devtool?tab=moderation" replace /></AdminCapabilityGuard></Suspense>} />
+                    <Route path="utm" element={<Suspense fallback={<AdminPageSkeleton />}><AdminCapabilityGuard capability="canUseDevtool"><Navigate to="/admin/devtool?tab=utm" replace /></AdminCapabilityGuard></Suspense>} />
+                    <Route path="devtool" element={<Suspense fallback={<AdminPageSkeleton />}><AdminCapabilityGuard capability="canAccessDevTool"><AdminDevTool /></AdminCapabilityGuard></Suspense>} />
+                    <Route path="og-preview" element={<Suspense fallback={<AdminPageSkeleton />}><AdminCapabilityGuard capability="canUseDevtool"><Navigate to="/admin/devtool" replace /></AdminCapabilityGuard></Suspense>} />
+                    <Route path="marketing" element={<Suspense fallback={<AdminPageSkeleton />}><AdminCapabilityGuard capability="canViewGrowth"><AdminMarketing /></AdminCapabilityGuard></Suspense>} />
+                    <Route path="growth" element={<Suspense fallback={<AdminPageSkeleton />}><AdminCapabilityGuard capability="canViewGrowth"><Navigate to="/admin/marketing?tab=growth" replace /></AdminCapabilityGuard></Suspense>} />
+                    <Route path="retention" element={<Suspense fallback={<AdminPageSkeleton />}><AdminCapabilityGuard capability="canViewRetention"><Navigate to="/admin/marketing?tab=retention" replace /></AdminCapabilityGuard></Suspense>} />
+                    <Route path="agent-operations" element={<Suspense fallback={<AdminPageSkeleton />}><AdminCapabilityGuard capability="canViewAuditLogs"><Navigate to="/admin/devtool?tab=agent-ops" replace /></AdminCapabilityGuard></Suspense>} />
+                  </Route>
+
                   <Route
                     element={
                       <Authenticated

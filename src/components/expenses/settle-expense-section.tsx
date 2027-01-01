@@ -42,10 +42,10 @@ export function SettleExpenseSection({
   if (isSettled) {
     return (
       <motion.div {...entranceProps} {...hoverProps}>
-        <Card className="border-success/20 bg-success/5">
+        <Card className="border-status-success-border bg-status-success-bg">
           <CardContent className="flex items-center justify-center gap-2 py-6">
-            <CheckCircle2Icon className="h-5 w-5 text-success" />
-            <span className="typography-body text-success font-medium">{t('expense.alreadySettled', 'Already settled')}</span>
+            <CheckCircle2Icon className="h-5 w-5 text-status-success-foreground" />
+            <span className="typography-body text-status-success-foreground font-medium">{t('expense.alreadySettled', 'Already settled')}</span>
           </CardContent>
         </Card>
       </motion.div>

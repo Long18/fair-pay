@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
 import { ChevronRight } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 const PALETTE = [
   "bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300",
@@ -48,6 +49,7 @@ export function ContextItemRow({
   description,
   onClick,
 }: ContextItemRowProps) {
+  const { t } = useTranslation();
   const initials = getInitials(name);
   const colorClass = type === "group" ? getAvatarColor(name) : undefined;
 
@@ -55,7 +57,7 @@ export function ContextItemRow({
     <Item
       asChild
       size="sm"
-      className="w-full cursor-pointer hover:bg-accent/50 focus-visible:bg-accent/50"
+      className="w-full cursor-pointer hover:bg-muted/50 focus-visible:bg-muted/50"
     >
       <button type="button" onClick={onClick}>
         <ItemMedia>
@@ -71,7 +73,7 @@ export function ContextItemRow({
         <ItemContent>
           <ItemTitle>{name}</ItemTitle>
           {description && (
-            <ItemDescription className="text-xs">{description}</ItemDescription>
+            <ItemDescription className="text-left text-xs">{description}</ItemDescription>
           )}
         </ItemContent>
         <ItemActions>
@@ -83,7 +85,7 @@ export function ContextItemRow({
                 : "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"
             )}
           >
-            {type === "group" ? "Group" : "Friend"}
+            {type === "group" ? t("common.group") : t("common.friend")}
           </span>
           <ChevronRight className="size-4 text-muted-foreground/40" />
         </ItemActions>

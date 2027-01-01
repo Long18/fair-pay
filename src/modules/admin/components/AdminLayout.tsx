@@ -126,7 +126,7 @@ export function AdminLayout() {
           "viewport-transition"
         )}
       >
-        <AnimatedOutlet />
+        <AnimatedOutlet quick />
       </main>
     </div>
   );
@@ -262,8 +262,8 @@ function DesktopAdminNav({ scrolled: _scrolled }: { scrolled: boolean }) {
                     active
                       ? "bg-primary/10 text-primary px-3 py-2"
                       : showLabel
-                        ? "text-muted-foreground hover:text-foreground hover:bg-accent/60 px-3 py-2"
-                        : "text-muted-foreground hover:text-foreground hover:bg-accent/60 p-2"
+                        ? "text-muted-foreground hover:text-foreground hover:bg-muted/60 px-3 py-2"
+                        : "text-muted-foreground hover:text-foreground hover:bg-muted/60 p-2"
                   )}
                 >
                   <Icon
@@ -396,7 +396,7 @@ function MobileAdminMenu() {
         <Button
           variant="ghost"
           size="icon"
-          className="flex md:hidden h-10 w-10 rounded-lg hover:bg-accent"
+          className="flex md:hidden h-10 w-10 rounded-lg hover:bg-muted"
           aria-label={tAdmin("common.openAdminMenu")}
           aria-expanded={open}
           onClick={() => tap()}
@@ -427,7 +427,7 @@ function MobileAdminMenu() {
                   "transition-all duration-200",
                   active
                     ? "bg-primary/10 text-primary"
-                    : "text-foreground hover:bg-accent"
+                    : "text-foreground hover:bg-muted"
                 )}
                 onClick={handleItemClick}
               >

@@ -63,7 +63,7 @@ export const GroupCreate = () => {
 
   const handleSubmit = async (values: GroupFormValues) => {
     if (!identity?.id) {
-      toast.error("User identity not found. Please try logging in again.");
+      toast.error(t("groups.form.signInAgain"));
       return;
     }
 
@@ -113,7 +113,7 @@ export const GroupCreate = () => {
             }
           }
 
-          toast.success("Group created successfully");
+          toast.success(t("groups.form.createdToast"));
           journeyTracking.trackEvent({
             event_name: "form_success",
             event_category: "group",
@@ -174,7 +174,7 @@ export const GroupCreate = () => {
               reason: "server_error",
             },
           });
-          toast.error(`Failed to create group: ${error.message}`);
+          toast.error(t("groups.form.createFailed", { message: error.message }));
           setIsSubmitting(false);
         },
       }
@@ -189,8 +189,8 @@ export const GroupCreate = () => {
     <ResponsiveDialog
       open={true}
       onOpenChange={handleClose}
-      title={t("groups.createNew", "Create new group")}
-      description={t("groups.createDescription", "Create a group to share expenses with friends")}
+      title={t("groups.createNew")}
+      description={t("groups.createDescription")}
       className="max-h-[90vh] overflow-y-auto sm:max-w-lg"
     >
       <div className="space-y-4 py-2">

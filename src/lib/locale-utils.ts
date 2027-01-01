@@ -17,7 +17,7 @@ export function formatCurrency(amount: number, currency?: string): string {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   });
-  const currencySymbol = currency || DEFAULT_CURRENCY_SYMBOL;
+  const currencySymbol = !currency || currency === 'VND' ? DEFAULT_CURRENCY_SYMBOL : currency;
   return `${formattedAmount} ${currencySymbol}`;
 }
 

@@ -119,7 +119,7 @@ function HistoryArchivePreview({
 
   if (isLoading) {
     return (
-      <div className="space-y-2 rounded-2xl border border-border/80 bg-background/80 p-4">
+      <div className="space-y-2 rounded-xl border border-border/80 bg-background/80 p-4">
         {[1, 2, 3].map((row) => (
           <div
             key={row}
@@ -141,7 +141,7 @@ function HistoryArchivePreview({
 
   if (settledExpenses.length === 0) {
     return (
-      <div className="space-y-3 rounded-2xl border border-dashed border-border bg-background/70 p-4">
+      <div className="space-y-3 rounded-xl border border-dashed border-border bg-background/70 p-4">
         <p className="text-sm text-muted-foreground">{emptyLabel}</p>
         {onViewDetails && (
           <Button
@@ -406,7 +406,7 @@ function SettledCardExpandable({
   const lastClosed = formatHistoryDate(debt.last_transaction_date);
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-shadow hover:shadow-md">
+    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-shadow hover:shadow-md">
       <div
         role="button"
         tabIndex={0}

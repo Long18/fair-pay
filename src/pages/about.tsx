@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { AboutUs } from "@/components/dashboard/legal/AboutUs";
 import { buildBreadcrumbSchema, injectJsonLd } from "@/lib/seo";
+import { PageContainer } from "@/components/ui/page-container";
 
 const FAQ_SCHEMA = {
   "@context": "https://schema.org",
@@ -89,9 +90,9 @@ export const AboutPage = () => {
   }, [t]);
 
   return (
-    <div className="container mx-auto max-w-4xl px-4 py-8 sm:py-10">
+    <PageContainer padding="none" variant="narrow">
       <h1 className="sr-only">About FairPay - Split Expenses Fairly</h1>
       <AboutUs />
-    </div>
+    </PageContainer>
   );
 };

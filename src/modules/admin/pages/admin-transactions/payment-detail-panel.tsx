@@ -6,6 +6,7 @@ import { formatDate, formatNumber } from "@/lib/locale-utils";
 import { useAdminTranslation } from "../../i18n";
 import { DetailRow } from "./shared-ui";
 import type { PaymentRow } from "./types";
+import { currencyUnit } from "@/lib/format-utils";
 
 function PartyRow({ label, name, avatar, userId }: { label: string; name: string; avatar: string | null; userId: string }) {
   return (
@@ -46,7 +47,7 @@ export function PaymentDetailPanel({ payment }: { payment: PaymentRow }) {
       <div className="rounded-lg border bg-muted/30 px-3 py-2.5">
         <p className="text-xs text-muted-foreground">{tAdmin("common.amount")}</p>
         <p className="truncate font-mono text-lg font-semibold tabular-nums">
-          {formatNumber(payment.amount)} <span className="text-sm font-normal text-muted-foreground">{payment.currency}</span>
+          {formatNumber(payment.amount)} <span className="text-sm font-normal text-muted-foreground">{currencyUnit(payment.currency)}</span>
         </p>
       </div>
 

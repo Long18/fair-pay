@@ -147,7 +147,7 @@ export function GroupShowHeader({
               <div className="min-w-0 flex-1 text-center sm:text-left">
                 <div className="mb-1 flex flex-col items-center gap-2 sm:flex-row sm:flex-wrap sm:items-start">
                   <h1
-                    className="text-xl font-semibold tracking-tight line-clamp-2 sm:text-2xl sm:line-clamp-1"
+                    className="typography-page-title line-clamp-2 sm:line-clamp-1"
                     title={group.name}
                   >
                     {group.name}

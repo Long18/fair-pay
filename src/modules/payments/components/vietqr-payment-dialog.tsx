@@ -33,6 +33,7 @@ import {
   getBankByCode,
   createVietQRConfig,
 } from '@/lib/vietqr';
+import { currencyUnit } from "@/lib/format-utils";
 
 interface VietQRPaymentDialogProps {
   open: boolean;
@@ -170,7 +171,7 @@ export function VietQRPaymentDialog({
             {t('payments.vietqr.payTo', 'Pay to')} {payeeName}
           </p>
           <p className="text-2xl sm:text-3xl font-bold text-primary">
-            {formatNumber(amount)} {currency}
+            {formatNumber(amount)} {currencyUnit(currency)}
           </p>
         </div>
 
@@ -252,7 +253,7 @@ export function VietQRPaymentDialog({
                   )}
                 </Button>
               </div>
-              <div className="p-2 bg-accent rounded border font-mono text-sm break-all">
+              <div className="p-2 bg-muted rounded border font-mono text-sm break-all">
                 {transferInfo}
               </div>
             </div>
