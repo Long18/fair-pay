@@ -2,6 +2,10 @@
 
 A modern expense-sharing web application built with React and Supabase.
 
+[![Bình checks his share in FairPay on a laptop and scans the payment QR code with his banking app](docs/media/fairpay-preview.gif)](docs/media/fairpay-demo.mp4)
+
+[Watch the 48-second demo](docs/media/fairpay-demo.mp4) · Vietnamese audio and subtitles
+
 ## About
 
 FairPay helps users track shared expenses with friends and groups. Split bills, track payments, and settle debts easily — with a polished mobile-first UI and real-time sync.
