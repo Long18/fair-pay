@@ -84,6 +84,30 @@ describe("visits", () => {
     anonymousTelemetry.stop();
   });
 
+  it.each([true, false])("does not track Insights and resumes on exit (experience: %s)", async (experience) => {
+    goTo("/admin/insights?tab=live");
+    writeConsentState({ preferences: true, experience, marketing: false });
+    const { journeyTracking } = await import("@/lib/journey-tracking/manager");
+    const { anonymousTelemetry } = await import("@/lib/analytics/anonymous-telemetry");
+    journeyTracking.init();
+    anonymousTelemetry.init();
+    journeyTracking.pageView(window.location.href);
+    journeyTracking.trackEvent({ event_name: "cta_click", event_category: "button", page_path: "/admin" });
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(bodies).toHaveLength(0);
+    goTo("/privacy");
+    journeyTracking.pageView("/privacy");
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(starts()).toHaveLength(1);
+    const body = JSON.parse(bodies[0]);
+    expect(body.session.experience_consent).toBe(experience);
+    expect(body.session.viewport).toMatch(/^\d+x\d+$/);
+    expect(body.session.timezone).toBeTruthy();
+    expect(bodies[0]).not.toContain("insights");
+    journeyTracking.stop();
+    anonymousTelemetry.stop();
+  });
+
   it("tells where the person came from", async () => {
     const { getPageSource, markNotificationClicked } = await import("@/lib/journey-tracking/page-source");
     expect(getPageSource()).toBe("direct");

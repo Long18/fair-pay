@@ -2058,6 +2058,7 @@
     "section1": {
       "title": "1. Thông tin chúng tôi thu thập",
       "content": "Chúng tôi thu thập thông tin mà bạn cung cấp trực tiếp cho chúng tôi khi sử dụng FairPay, bao gồm:",
+      "visits": "Để phân tích lượt truy cập, chúng tôi gửi địa chỉ IP công khai đến ipapi.co để tra cứu quốc gia. FairPay chỉ giữ mã băm của IP và loại bỏ địa chỉ gốc. Chúng tôi lưu quốc gia khi tra cứu được, trình duyệt, hệ điều hành, ngôn ngữ, kích thước vùng hiển thị, múi giờ và mẫu thiết bị nếu có trong Client Hints. Chúng tôi chỉ lưu thành phố gần đúng và nhà cung cấp mạng khi bạn đồng ý mục Trải nghiệm. Khi bạn đăng nhập, các lượt truy cập trước có cùng mã trình duyệt có thể được liên kết với tài khoản của bạn.",
       "item1": "Thông tin tài khoản (tên, địa chỉ email, ảnh đại diện)",
       "item2": "Dữ liệu chi tiêu và thanh toán bạn tạo",
       "item3": "Mối quan hệ nhóm và bạn bè",

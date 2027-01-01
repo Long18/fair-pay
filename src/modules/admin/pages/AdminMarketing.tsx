@@ -29,7 +29,6 @@ export function AdminMarketing() {
     <AdminTabs
       value={activeTab}
       onValueChange={setActiveTab}
-      className="[&_[data-slot=tracking-health]_button]:min-h-11 [&_[data-slot=tracking-health]_[role=tablist]]:h-11"
       header={
         <AdminPageHeader
           title={tAdmin("marketing.title")}

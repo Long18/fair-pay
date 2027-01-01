@@ -2060,6 +2060,7 @@
     "section1": {
       "title": "1. Information We Collect",
       "content": "We collect information that you provide directly to us when you use FairPay, including:",
+      "visits": "To understand visits, we send your public IP address to ipapi.co to look up your country. FairPay keeps a hash of the IP and discards the raw address. We store the country when available, browser, operating system, language, viewport size, time zone and device model when supplied through Client Hints. We store your approximate city and network provider only with Experience consent. Earlier visits from the same browser ID can be linked to your account when you sign in.",
       "item1": "Account information (name, email address, profile picture)",
       "item2": "Expense and payment data you create",
       "item3": "Group and friend relationships",

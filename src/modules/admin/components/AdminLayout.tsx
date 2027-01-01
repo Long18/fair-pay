@@ -32,6 +32,7 @@ import {
   ArrowLeftIcon,
   SettingsIcon,
   TrendingUpIcon,
+  ActivityIcon,
   ShieldCheckIcon,
   Rows3Icon,
   Rows4Icon,
@@ -50,6 +51,7 @@ const NAV_ITEMS = [
   { key: "transactions", labelKey: "nav.transactions", icon: ReceiptIcon, path: "/admin/transactions", capability: "canViewTransactions" },
   { key: "reactions", labelKey: "nav.reactions", icon: SmilePlusIcon, path: "/admin/reactions", capability: "canManageReactions" },
   { key: "devtool", labelKey: "nav.devtool", icon: SettingsIcon, path: "/admin/devtool", capability: "canAccessDevTool" },
+  { key: "insights", labelKey: "insights.title", icon: ActivityIcon, path: "/admin/insights", capability: "canViewTracking" },
   { key: "marketing", labelKey: "nav.marketing", icon: TrendingUpIcon, path: "/admin/marketing", capability: "canViewGrowth" },
 ] as const;
 

@@ -35,6 +35,7 @@ export const PrivacyPolicy = () => {
               <li>{t("privacy.section1.item3", "Group and friend relationships")}</li>
               <li>{t("privacy.section1.item4", "Communication preferences and settings")}</li>
             </ul>
+            <p className="mt-3">{t("privacy.section1.visits")}</p>
           </section>
 
           <section>

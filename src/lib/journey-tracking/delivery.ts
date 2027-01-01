@@ -1,3 +1,4 @@
+import { captureVisitContext } from "./visit-context";
 import type { TrackEventInput, TrackingRequestPayload } from "./types";
 
 /** Keeps one request well under the 64 KB browsers allow while a page closes. */
@@ -36,6 +37,7 @@ function duplicateKey(event: TrackEventInput): string {
  * id and the server ignores an id it already has, so a retry never counts twice.
  */
 export class TrackingDelivery {
+  private context?: ReturnType<typeof captureVisitContext>;
   private queue: TrackEventInput[] = [];
   private timer: ReturnType<typeof setTimeout> | null = null;
   private isSending = false;
@@ -48,6 +50,7 @@ export class TrackingDelivery {
   enqueue(event: TrackEventInput): void {
     if (this.isRepeatedView(event)) return;
 
+    if (event.event_name === "session_started") this.context = captureVisitContext();
     this.queue.push({ ...event, event_id: crypto.randomUUID() });
     this.trim();
 
@@ -58,6 +61,12 @@ export class TrackingDelivery {
     } else {
       this.schedule(this.options.delayMs);
     }
+  }
+
+  private payload(events: TrackEventInput[]) {
+    const payload = this.options.buildPayload(events);
+    if (!payload || !events.some((event) => event.event_name === "session_started")) return payload;
+    return { ...payload, session: { ...payload.session, ...this.context } };
   }
 
   async flush(): Promise<void> {
@@ -74,7 +83,7 @@ export class TrackingDelivery {
     try {
       await this.options.prepare?.();
       batch = this.queue.splice(0, BATCH_SIZE);
-      const payload = batch.length > 0 ? this.options.buildPayload(batch) : null;
+      const payload = batch.length > 0 ? this.payload(batch) : null;
       delivered = payload === null || (await this.send(payload));
     } catch {
       delivered = false;
@@ -112,7 +121,7 @@ export class TrackingDelivery {
   flushOnLeave(): void {
     this.cancelTimer();
     while (this.queue.length > 0) {
-      const payload = this.options.buildPayload(this.queue.splice(0, BATCH_SIZE));
+      const payload = this.payload(this.queue.splice(0, BATCH_SIZE));
       if (!payload) return;
       const body = JSON.stringify(payload);
       const url = endpoint();

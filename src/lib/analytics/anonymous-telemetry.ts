@@ -1,3 +1,4 @@
+import { isInsightsPath, isPrivateTrackingKey } from "../../../supabase/functions/_shared/tracking-privacy";
 /**
  * First-party product telemetry when experience/marketing consent is off.
  * - Same Supabase track-client-event pipeline (admin journey views).
@@ -63,6 +64,7 @@ class AnonymousTelemetryManager {
   });
 
   init() {
+    if (typeof window !== "undefined" && isInsightsPath(window.location.pathname)) return;
     if (this.active || typeof window === "undefined" || isExperienceConsentGiven()) return;
 
     this.startSession();
@@ -103,7 +105,9 @@ class AnonymousTelemetryManager {
     };
 
     try {
-      window.sessionStorage.setItem(SESSION_STORAGE_KEY, id);
+      // Without Experience consent the visitor id lasts only for this tab.
+      this.session.anonymous_id = window.sessionStorage.getItem(SESSION_STORAGE_KEY) || id;
+      window.sessionStorage.setItem(SESSION_STORAGE_KEY, this.session.anonymous_id);
     } catch {
       // sessionStorage may be unavailable
     }
@@ -122,6 +126,7 @@ class AnonymousTelemetryManager {
 
   /** The app stayed open and the person came back later: that is a new visit. */
   private resumeIfIdle() {
+    if (isInsightsPath(window.location.pathname)) return;
     if (!this.idleClock.touch()) return;
     this.delivery.flushOnLeave();
     this.startSession();
@@ -168,10 +173,15 @@ class AnonymousTelemetryManager {
     this.currentUserId = null;
     this.subjectKey = null;
     this.accessToken = null;
-    if (hadUser && this.active) this.startSession();
+    if (hadUser && this.active) {
+      this.startSession();
+      this.trackSessionStart("opened");
+    }
   }
 
   pageView(path: string, properties?: Record<string, unknown>) {
+    if (isInsightsPath(path)) return;
+    if (!this.active) this.init();
     if (!this.active || isExperienceConsentGiven()) return;
 
     const normalizedPath = sanitizeTrackingPath(path, window.location.origin);
@@ -195,6 +205,7 @@ class AnonymousTelemetryManager {
   }
 
   trackEvent(input: TrackEventInput) {
+    if (isInsightsPath(input.page_path) || isInsightsPath(window.location.pathname)) return;
     if (!isAllowedTrackingEventName(input.event_name)) {
       if (import.meta.env.DEV) {
         console.warn(`[AnonymousTelemetry] Event not allowlisted: ${input.event_name}`);
@@ -233,7 +244,7 @@ class AnonymousTelemetryManager {
     if (!input) return undefined;
     const out: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(input)) {
-      if (!key || BLOCKED_PROPERTY_KEYS.has(key) || value === null || value === undefined) continue;
+      if (!key || isPrivateTrackingKey(key) || BLOCKED_PROPERTY_KEYS.has(key.toLowerCase()) || value === null || value === undefined) continue;
       if (typeof value === "string") out[key] = value.slice(0, 255);
       else if (typeof value === "number" || typeof value === "boolean") out[key] = value;
     }

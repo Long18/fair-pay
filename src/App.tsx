@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, memo, useEffect } from "react";
 import { Authenticated, Refine, useGetIdentity } from "@refinedev/core";
 import { RefineKbar, RefineKbarProvider } from "@refinedev/kbar";
+import { isInsightsPath } from "../supabase/functions/_shared/tracking-privacy";
 import { Analytics } from "@vercel/analytics/react";
 import {
   HomeIcon,
@@ -122,6 +123,7 @@ const DebtJourneyRedirect = lazy(() => import("./modules/admin/pages/AdminDebtJo
 const AdminTransactions = lazy(() => import("./modules/admin/pages/AdminTransactions").then(m => ({ default: m.AdminTransactions })));
 const AdminReactions = lazy(() => import("./modules/admin/pages/AdminReactions").then(m => ({ default: m.AdminReactions })));
 const AdminDevTool = lazy(() => import("./modules/admin/pages/AdminDevTool").then(m => ({ default: m.AdminDevTool })));
+const AdminInsights = lazy(() => import("./modules/admin/pages/AdminInsights"));
 const AdminMarketing = lazy(() => import("./modules/admin/pages/AdminMarketing").then(m => ({ default: m.AdminMarketing })));
 const AuditDetailPreviewPage = import.meta.env.DEV
   ? lazy(() =>
@@ -154,7 +156,7 @@ const LegacyFriendRedirect = () => {
 
 const ConsentedVercelAnalytics = () => {
   const { isExperienceAllowed } = useConsent();
-  return isExperienceAllowed ? <Analytics /> : null;
+  return isExperienceAllowed ? <Analytics beforeSend={(event) => isInsightsPath(event.url) ? null : event} /> : null;
 };
 
 // Analytics initializer component to set user identity
@@ -619,6 +621,7 @@ function App() {
                     <Route path="utm" element={<Suspense fallback={<AdminPageSkeleton />}><AdminCapabilityGuard capability="canUseDevtool"><Navigate to="/admin/devtool?tab=utm" replace /></AdminCapabilityGuard></Suspense>} />
                     <Route path="devtool" element={<Suspense fallback={<AdminPageSkeleton />}><AdminCapabilityGuard capability="canAccessDevTool"><AdminDevTool /></AdminCapabilityGuard></Suspense>} />
                     <Route path="og-preview" element={<Suspense fallback={<AdminPageSkeleton />}><AdminCapabilityGuard capability="canUseDevtool"><Navigate to="/admin/devtool" replace /></AdminCapabilityGuard></Suspense>} />
+                    <Route path="insights" element={<Suspense fallback={<AdminPageSkeleton />}><AdminCapabilityGuard capability="canViewTracking"><AdminInsights /></AdminCapabilityGuard></Suspense>} />
                     <Route path="marketing" element={<Suspense fallback={<AdminPageSkeleton />}><AdminCapabilityGuard capability="canViewGrowth"><AdminMarketing /></AdminCapabilityGuard></Suspense>} />
                     <Route path="growth" element={<Suspense fallback={<AdminPageSkeleton />}><AdminCapabilityGuard capability="canViewGrowth"><Navigate to="/admin/marketing?tab=growth" replace /></AdminCapabilityGuard></Suspense>} />
                     <Route path="retention" element={<Suspense fallback={<AdminPageSkeleton />}><AdminCapabilityGuard capability="canViewRetention"><Navigate to="/admin/marketing?tab=retention" replace /></AdminCapabilityGuard></Suspense>} />

@@ -36,7 +36,8 @@ import { useStaggerAnimation } from "@/hooks/ui/use-stagger-animation";
 import { AdminMetricCard } from "../../components/AdminMetricCard";
 import type { ThemeIntent } from "@/lib/theme-intents";
 import { ActivationFunnelSection } from "./activation-funnel-section";
-import { TrackingHealthSection } from "./tracking-health-section";
+import { Link } from "react-router";
+import { useAdminAccess } from "../../hooks/use-admin-access";
 import {
   ChartTableCard,
   PanelCard,
@@ -69,6 +70,7 @@ const KPI_SLOTS = [0, 1, 2, 3, 4];
 
 export function GrowthTab({ enabled, locale }: { enabled: boolean; locale: string }) {
   const { tAdmin } = useAdminTranslation();
+  const { canViewTracking } = useAdminAccess();
 
   const { data: referralStats, isLoading: referralLoading } = useReferralStats(enabled);
   const { data: shareData, isLoading: shareLoading } = useShareActivity(locale, enabled);
@@ -240,10 +242,12 @@ export function GrowthTab({ enabled, locale }: { enabled: boolean; locale: strin
         </PanelCard>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <ActivationFunnelSection enabled={enabled} />
-        <TrackingHealthSection enabled={enabled} />
-      </div>
+      <ActivationFunnelSection enabled={enabled} />
+      {canViewTracking && (
+        <Link className="inline-block text-sm text-primary hover:underline" to="/admin/insights?tab=health">
+          {tAdmin("insights.healthLink")}
+        </Link>
+      )}
     </div>
   );
 }

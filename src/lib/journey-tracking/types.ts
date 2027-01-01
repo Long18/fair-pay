@@ -1,3 +1,4 @@
+import type { VisitInput } from "../../../supabase/functions/track-client-event/visit-context";
 import type { AttributionContext } from "@/lib/utm";
 
 import type { AllowedTrackingEventName } from "./allowed-events";
@@ -30,7 +31,7 @@ export interface JourneySessionContext {
   deviceType: string | null;
 }
 
-export interface TrackingSessionPayload {
+export interface TrackingSessionPayload extends VisitInput {
   id: string;
   anonymous_id: string;
   started_at: string;

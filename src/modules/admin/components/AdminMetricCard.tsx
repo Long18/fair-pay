@@ -15,6 +15,7 @@ export interface AdminMetricCardProps {
   loading?: boolean;
   trend?: { value: string; positive: boolean };
   description?: string;
+  footer?: ReactNode;
   /** Accent left border + tinted icon surface (marketing funnel) */
   intent?: ThemeIntent;
   variant?: AdminMetricVariant;
@@ -47,6 +48,7 @@ export function AdminMetricCard({
   loading = false,
   trend,
   description,
+  footer,
   intent,
   variant = "muted",
   className,
@@ -72,6 +74,7 @@ export function AdminMetricCard({
           {description ? (
             <p className="truncate text-xs text-muted-foreground">{description}</p>
           ) : null}
+          {footer}
         </CardContent>
       </Card>
     );

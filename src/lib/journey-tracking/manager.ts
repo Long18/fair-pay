@@ -1,3 +1,4 @@
+import { isInsightsPath, isPrivateTrackingKey } from "../../../supabase/functions/_shared/tracking-privacy";
 import { anonymousTelemetry } from "@/lib/analytics/anonymous-telemetry";
 import { isExperienceConsentGiven } from "@/lib/analytics/consent-gate";
 import { currentBuildInfo } from "@/lib/build-info";
@@ -41,7 +42,7 @@ function sanitizeProperties(input?: Record<string, unknown>, depth = 0): Record<
 
   for (const [rawKey, rawValue] of Object.entries(input)) {
     const key = rawKey.trim();
-    if (!key || BLOCKED_PROPERTY_KEYS.has(key) || rawValue === null || rawValue === undefined) {
+    if (!key || isPrivateTrackingKey(key) || BLOCKED_PROPERTY_KEYS.has(key.toLowerCase()) || rawValue === null || rawValue === undefined) {
       continue;
     }
 
@@ -89,6 +90,7 @@ class JourneyTrackingManager {
   });
 
   init() {
+    if (typeof window !== "undefined" && isInsightsPath(window.location.pathname)) return;
     if (this.initialized || this.isInitializing || typeof window === "undefined") return;
     if (!isExperienceConsentGiven()) return;
 
@@ -154,6 +156,7 @@ class JourneyTrackingManager {
     this.currentUserId = null;
     this.accessToken = null;
     this.startNewSession();
+    this.trackSessionStart("opened");
     this.lastPagePath = null;
   }
 
@@ -172,6 +175,7 @@ class JourneyTrackingManager {
 
   /** The app stayed open and the person came back later: that is a new visit. */
   private resumeIfIdle() {
+    if (isInsightsPath(window.location.pathname)) return;
     if (!this.idleClock.touch() || !this.session) return;
     this.delivery.flushOnLeave();
     this.startNewSession();
@@ -213,6 +217,7 @@ class JourneyTrackingManager {
   }
 
   pageView(path: string, properties?: Record<string, unknown>) {
+    if (isInsightsPath(path)) return;
     if (!isExperienceConsentGiven()) {
       anonymousTelemetry.pageView(path, properties);
       return;
@@ -250,6 +255,7 @@ class JourneyTrackingManager {
 
   /** Never throws: a tracking problem must not break a payment or an undo. */
   trackEvent(input: TrackEventInput) {
+    if (isInsightsPath(input.page_path) || isInsightsPath(window.location.pathname)) return;
     try {
       this.record(input);
     } catch (error) {

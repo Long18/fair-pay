@@ -1,3 +1,4 @@
+import { isInsightsPath } from '../../../supabase/functions/_shared/tracking-privacy';
 import { currentBuildInfo } from "../build-info";
 import { getAttributionEventProperties } from "../utm";
 import { isExperienceConsentGiven, isMarketingConsentGiven } from './consent-gate';
@@ -56,7 +57,7 @@ export class AnalyticsManager {
     }
 
     trackEvent(event: AnalyticsEvent): void {
-        if (!isExperienceConsentGiven()) return;
+        if (!isExperienceConsentGiven() || isInsightsPath(window.location.pathname)) return;
 
         if (!this.config.enabled) {
             if (this.config.debug) {
@@ -85,7 +86,8 @@ export class AnalyticsManager {
     }
 
     pageView(path: string, title?: string): void {
-        if (!this.config.enabled || !isExperienceConsentGiven()) return;
+        if (isInsightsPath(path)) return;
+        if (!this.config.enabled || !isExperienceConsentGiven() || isInsightsPath(window.location.pathname)) return;
 
         for (const [name, provider] of this.providers.entries()) {
             try {
@@ -100,7 +102,7 @@ export class AnalyticsManager {
     setUser(userId: string, properties?: Record<string, any>): void {
         this.userId = userId;
 
-        if (!this.config.enabled || !isExperienceConsentGiven()) return;
+        if (!this.config.enabled || !isExperienceConsentGiven() || isInsightsPath(window.location.pathname)) return;
 
         for (const [name, provider] of this.providers.entries()) {
             try {
@@ -115,7 +117,7 @@ export class AnalyticsManager {
     clearUser(): void {
         this.userId = undefined;
 
-        if (!this.config.enabled || !isExperienceConsentGiven()) return;
+        if (!this.config.enabled || !isExperienceConsentGiven() || isInsightsPath(window.location.pathname)) return;
 
         for (const [name, provider] of this.providers.entries()) {
             try {

@@ -1,3 +1,4 @@
+import { insightTranslations } from "./pages/admin-insights/copy";
 import { useTranslation } from "react-i18next";
 import type { TOptions } from "i18next";
 import { useCallback } from "react";
@@ -7,6 +8,7 @@ export const adminTranslations = {
   en: {
     admin: {
       layout: adminLayoutTranslations.en,
+      insights: insightTranslations.en,
       common: {
         admin: "Admin",
         add: "Add",
@@ -1102,6 +1104,7 @@ export const adminTranslations = {
   vi: {
     admin: {
       layout: adminLayoutTranslations.vi,
+      insights: insightTranslations.vi,
       common: {
         admin: "Admin",
         add: "Thêm",

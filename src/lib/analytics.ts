@@ -1,3 +1,4 @@
+import { isInsightsPath } from '../../supabase/functions/_shared/tracking-privacy';
 import { isExperienceConsentGiven, isMarketingConsentGiven } from './analytics/consent-gate';
 import { currentBuildInfo } from './build-info';
 import { getAttributionEventProperties } from './utm';
@@ -34,7 +35,7 @@ class Analytics {
   }
 
   private canEmit(): boolean {
-    return isExperienceConsentGiven() && this.isInitialized && this.provider !== 'none';
+    return isExperienceConsentGiven() && !isInsightsPath(window.location.pathname) && this.isInitialized && this.provider !== 'none';
   }
 
   private enrichProperties(properties?: Record<string, any>) {
@@ -104,7 +105,7 @@ class Analytics {
    * Track a custom event
    */
   track(event: AnalyticsEvent) {
-    if (!isExperienceConsentGiven()) return;
+    if (!isExperienceConsentGiven() || isInsightsPath(window.location.pathname)) return;
     this.init();
     if (!this.isInitialized || this.provider === 'none') {
       return;
@@ -146,6 +147,7 @@ class Analytics {
    * Track page view
    */
   pageView(path: string, title?: string) {
+    if (isInsightsPath(path)) return;
     if (!this.canEmit()) return;
 
     switch (this.provider) {

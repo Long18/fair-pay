@@ -1,6 +1,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { ALLOWED_TRACKING_EVENT_SET } from '../_shared/allowed-tracking-events.ts'
 import { getCorsHeaders } from '../_shared/cors.ts'
+import { isInsightsPath, isPrivateTrackingKey } from '../_shared/tracking-privacy.ts'
+import { visitContext, type VisitInput } from './visit-context.ts'
 import { insertRowsWithFallback } from './insert-with-fallback.ts'
 import { isSendingTooFast, RETRY_AFTER_SECONDS } from './rate-limit.ts'
 
@@ -104,7 +106,7 @@ const TRACKED_REFERRERS: Array<[RegExp, string]> = [
 
 type NullableString = string | null | undefined
 
-interface TrackingSessionPayload {
+interface TrackingSessionPayload extends VisitInput {
   id: string
   anonymous_id: string
   started_at?: string
@@ -337,7 +339,7 @@ function sanitizeProperties(input: Record<string, unknown> | null | undefined, d
 
   for (const [rawKey, rawValue] of Object.entries(input)) {
     const key = rawKey.trim()
-    if (!key || BLOCKED_PROPERTY_KEYS.has(key)) continue
+    if (!key || isPrivateTrackingKey(key) || BLOCKED_PROPERTY_KEYS.has(key.toLowerCase())) continue
 
     if (rawValue === null || rawValue === undefined) continue
 
@@ -426,7 +428,7 @@ Deno.serve(async (req: Request) => {
       })
     }
 
-    const allowedEvents = events.filter((event) => ALLOWED_EVENT_NAMES.has(event.event_name))
+    const allowedEvents = events.filter((event) => ALLOWED_EVENT_NAMES.has(event.event_name) && !isInsightsPath(event.page_path))
     if (allowedEvents.length === 0) {
       return new Response(JSON.stringify({ success: true, accepted: 0 }), {
         headers: getCorsHeaders(),
@@ -539,6 +541,7 @@ Deno.serve(async (req: Request) => {
       entry_link: entryLink,
       device_type: normalizeString(session.device_type),
       locale: normalizeString(session.locale),
+      ...await visitContext(req.headers, ipAddress, session, allowedEvents),
       ip_hash: ipHash,
       user_agent_hash: await sha256(userAgent),
     }
@@ -592,7 +595,7 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    const storeEvents = (rows: typeof sanitizedEvents) =>
+    const storeEvents = async (rows: typeof sanitizedEvents) =>
       serviceClient.from('user_tracking_events').upsert(rows, { onConflict: 'id', ignoreDuplicates: true })
 
     const { accepted, rejectedNames } = await insertRowsWithFallback(
