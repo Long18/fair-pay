@@ -11,6 +11,7 @@ import { gooeyToast as toast } from "goey-toast";
 import { supabaseClient } from "@/utility/supabaseClient";
 import { journeyTracking } from "@/lib/journey-tracking";
 import { useTranslation } from "react-i18next";
+import { ownFriendshipsFilter } from "@/modules/friends/utils/own-friendships-filter";
 
 export const GroupCreate = () => {
   const { t } = useTranslation();
@@ -32,6 +33,7 @@ export const GroupCreate = () => {
         operator: "eq",
         value: "accepted",
       },
+      ownFriendshipsFilter(identity?.id),
     ],
     meta: {
       select: "*, user_a_profile:profiles!user_a(id, full_name, avatar_url), user_b_profile:profiles!user_b(id, full_name, avatar_url)",

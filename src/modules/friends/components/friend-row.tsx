@@ -56,7 +56,6 @@ export const FriendRow = ({
 
   return (
     <motion.div
-      whileHover={{ scale: 1.01 }}
       whileTap={{ scale: 0.99 }}
       className={cn(
         "flex items-center gap-3 p-3 border rounded-lg hover:bg-muted/50 transition-colors",

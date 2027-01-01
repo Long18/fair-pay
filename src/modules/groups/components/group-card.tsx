@@ -161,7 +161,7 @@ export function GroupCard({
           <Avatar
             owner=""
             className={cn(
-              "size-11 shrink-0 overflow-visible rounded-md sm:size-12",
+              "size-11 shrink-0 rounded-xl sm:size-12",
               isArchived && "opacity-75"
             )}
           >

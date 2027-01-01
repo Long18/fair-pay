@@ -15,6 +15,7 @@ import type { Group } from "@/modules/groups/types";
 import type { Friendship } from "@/modules/friends/types";
 import type { Profile } from "@/modules/profile/types";
 import { StaggerChildren } from "@/lib/motion";
+import { ownFriendshipsFilter } from "@/modules/friends/utils/own-friendships-filter";
 
 const DEFAULT_TAB = "groups";
 
@@ -49,7 +50,11 @@ export const ConnectionsPage = () => {
     resource: "friendships",
     pagination: { mode: "off" },
     meta: { select: "id, status" },
-    filters: [{ field: "status", operator: "eq", value: "accepted" }],
+    filters: [
+      { field: "status", operator: "eq", value: "accepted" },
+      ownFriendshipsFilter(identity?.id),
+    ],
+    queryOptions: { enabled: !!identity?.id },
   });
 
   const groupCount = groupsQuery.data?.data?.length ?? 0;

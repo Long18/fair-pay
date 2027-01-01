@@ -132,7 +132,7 @@ export function GroupShowHeader({
           <CardContent className="p-4 sm:p-6">
             <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
               <div className="relative shrink-0">
-                <Avatar owner="" className="h-20 w-20 overflow-visible rounded-md sm:h-[5.5rem] sm:w-[5.5rem]">
+                <Avatar owner="" className="h-20 w-20 rounded-xl sm:h-[5.5rem] sm:w-[5.5rem]">
                   <AvatarImage src={group.avatar_url || undefined} alt={group.name} />
                   <AvatarFallback className="rounded-none bg-transparent">
                     <TornSheet seed={group.id} pieces={2} width={88} height={88} gap={7} tilt={1.5} teeth={6} quiet className="absolute inset-0 size-full" />

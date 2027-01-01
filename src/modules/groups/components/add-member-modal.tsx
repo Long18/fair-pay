@@ -45,6 +45,7 @@ import { journeyTracking } from "@/lib/journey-tracking";
 
 import { CheckIcon, ChevronsUpDownIcon, UserPlusIcon } from "@/components/ui/icons";
 import { useHaptics } from "@/hooks/use-haptics";
+import { ownFriendshipsFilter } from "@/modules/friends/utils/own-friendships-filter";
 const addMemberSchema = z.object({
   userId: z.string().min(1, "Please select a friend"),
 });
@@ -96,7 +97,10 @@ export const AddMemberModal = ({
   // Get accepted friendships only
   const { query: friendshipsQuery } = useList<Friendship>({
     resource: "friendships",
-    filters: [{ field: "status", operator: "eq", value: "accepted" }],
+    filters: [
+      { field: "status", operator: "eq", value: "accepted" },
+      ownFriendshipsFilter(identity?.id),
+    ],
     meta: {
       select: "*, user_a_profile:profiles!user_a(id, full_name, avatar_url), user_b_profile:profiles!user_b(id, full_name, avatar_url)",
     },

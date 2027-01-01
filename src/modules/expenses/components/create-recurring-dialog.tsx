@@ -12,6 +12,7 @@ import { Group } from "@/modules/groups/types";
 import { Friendship } from "@/modules/friends/types";
 import { Profile } from "@/modules/profile/types";
 import { useHaptics } from "@/hooks/use-haptics";
+import { ownFriendshipsFilter } from "@/modules/friends/utils/own-friendships-filter";
 
 interface CreateRecurringDialogProps {
   open: boolean;
@@ -32,11 +33,14 @@ export function CreateRecurringDialog({
   const { query: groupsQuery } = useList<Group>({
     resource: "groups",
     pagination: { mode: "off" },
+    filters: [
+      { field: "group_members.user_id", operator: "eq", value: identity?.id },
+    ],
     meta: {
-      select: "id, name",
+      select: "id, name, group_members!inner(user_id)",
     },
     queryOptions: {
-      enabled: open,
+      enabled: open && !!identity?.id,
     },
   });
 
@@ -49,13 +53,14 @@ export function CreateRecurringDialog({
         operator: "eq",
         value: "accepted",
       },
+      ownFriendshipsFilter(identity?.id),
     ],
     pagination: { mode: "off" },
     meta: {
-      select: "id, user_id, friend_id, profiles!friendships_user_id_fkey(full_name), profiles!friendships_friend_id_fkey(full_name)",
+      select: "id, user_a, user_b, user_a_profile:profiles!user_a(full_name), user_b_profile:profiles!user_b(full_name)",
     },
     queryOptions: {
-      enabled: open,
+      enabled: open && !!identity?.id,
     },
   });
 
@@ -145,14 +150,11 @@ export function CreateRecurringDialog({
                       {t('friends.title', 'Friends')}
                     </div>
                     {friendships.map((friendship: any) => {
-                      const friendName =
-                        friendship.user_id === identity?.id
-                          ? friendship.profiles?.full_name ||
-                            friendship.friendships_friend_id_fkey?.full_name ||
-                            'Friend'
-                          : friendship.profiles?.full_name ||
-                            friendship.friendships_user_id_fkey?.full_name ||
-                            'Friend';
+                      const friendProfile =
+                        friendship.user_a === identity?.id
+                          ? friendship.user_b_profile
+                          : friendship.user_a_profile;
+                      const friendName = friendProfile?.full_name || 'Friend';
 
                       return (
                         <Label

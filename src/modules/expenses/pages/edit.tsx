@@ -17,6 +17,7 @@ import { supabaseClient } from "@/utility/supabaseClient";
 import { useTrackEvent } from "@/hooks/use-track-event";
 import { useTranslation } from "react-i18next";
 import { dateUtils } from "@/lib/date-utils";
+import { ownFriendshipsFilter } from "@/modules/friends/utils/own-friendships-filter";
 
 const toNumber = (value: unknown): number => {
   const parsed = Number(value);
@@ -163,6 +164,7 @@ export const ExpenseEdit = () => {
         operator: "eq",
         value: "accepted",
       },
+      ownFriendshipsFilter(identity?.id),
     ],
     meta: {
       select: "*, user_a_profile:profiles!user_a(id, full_name, avatar_url), user_b_profile:profiles!user_b(id, full_name, avatar_url)",

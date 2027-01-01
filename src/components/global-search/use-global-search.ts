@@ -7,6 +7,7 @@ import { Friendship } from "@/modules/friends/types";
 import { SearchResult } from "./types";
 import { formatDateShort } from "@/lib/locale-utils";
 import { matchesSearchText } from "@/lib/search-utils";
+import { ownFriendshipsFilter } from "@/modules/friends/utils/own-friendships-filter";
 
 const RECENT_SEARCHES_KEY = "fairpay_recent_searches:v1";
 const LEGACY_RECENT_SEARCHES_KEY = "fairpay_recent_searches";
@@ -68,16 +69,18 @@ export const useGlobalSearch = (query: string) => {
             operator: "eq",
             value: "accepted",
           },
+          ownFriendshipsFilter(identity?.id),
         ]
       : [],
+    // Names are matched on the client, so every friend has to be loaded.
     pagination: {
-      pageSize: 10,
+      mode: "off",
     },
     meta: {
       select: "*, user_a_profile:profiles!user_a(id, full_name), user_b_profile:profiles!user_b(id, full_name)",
     },
     queryOptions: {
-      enabled: !!query && query.length >= 2,
+      enabled: !!identity?.id && !!query && query.length >= 2,
     },
   });
 
@@ -142,7 +145,7 @@ export const useGlobalSearch = (query: string) => {
 
     // Filter friends by name matching query
     const friendResults: SearchResult[] = friendships.flatMap((friendship: any) => {
-      const isUserA = friendship.user_a_id === identity?.id;
+      const isUserA = friendship.user_a === identity?.id;
       const friendProfile = isUserA
         ? friendship.user_b_profile
         : friendship.user_a_profile;

@@ -16,6 +16,7 @@ import { ContextItemRow } from "@/modules/expenses/components/context-item-row";
 import { Search, X } from "lucide-react";
 import { matchesSearchText } from "@/lib/search-utils";
 import { useTranslation } from "react-i18next";
+import { ownFriendshipsFilter } from "@/modules/friends/utils/own-friendships-filter";
 
 type ExpenseContextOption = {
   id: string;
@@ -97,6 +98,7 @@ export const ExpenseContextSelector = () => {
         operator: "eq",
         value: "accepted",
       },
+      ownFriendshipsFilter(identity?.id),
     ],
     meta: {
       select:

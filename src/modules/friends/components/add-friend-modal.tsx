@@ -45,6 +45,7 @@ import { cn } from "@/lib/utils";
 import { CheckIcon, ChevronsUpDownIcon, UserPlusIcon } from "@/components/ui/icons";
 import { useHaptics } from "@/hooks/use-haptics";
 import { PeopleYouMayKnowList } from "@/modules/friends/components/people-you-may-know-list";
+import { ownFriendshipsFilter } from "@/modules/friends/utils/own-friendships-filter";
 const addFriendSchema = z.object({
   userId: z.string().min(1, "Please select a user"),
 });
@@ -72,6 +73,7 @@ export const AddFriendModal = ({ trigger }: AddFriendModalProps) => {
   // Get existing friendships to exclude
   const { query: friendshipsQuery } = useList({
     resource: "friendships",
+    filters: [ownFriendshipsFilter(identity?.id)],
     pagination: { mode: "off" },
     queryOptions: {
       enabled: !!identity?.id,

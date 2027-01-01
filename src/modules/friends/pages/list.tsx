@@ -29,6 +29,7 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { ChevronDownIcon } from "@/components/ui/icons";
+import { ownFriendshipsFilter } from "@/modules/friends/utils/own-friendships-filter";
 
 const REQUEST_PREVIEW = 3;
 const COMPACT_FRIENDS_PAGE_SIZE = 6;
@@ -59,11 +60,15 @@ export const FriendListContent = ({ variant = "default" }: FriendListContentProp
 
   const { query } = useList<Friendship>({
     resource: "friendships",
+    filters: [ownFriendshipsFilter(identity?.id)],
     meta: {
       select: "*, user_a_profile:profiles!user_a(id, full_name, avatar_url, email), user_b_profile:profiles!user_b(id, full_name, avatar_url, email)",
     },
     pagination: {
       mode: "off",
+    },
+    queryOptions: {
+      enabled: !!identity?.id,
     },
   });
 
@@ -304,7 +309,7 @@ export const FriendListContent = ({ variant = "default" }: FriendListContentProp
             <p>{t('friends.noFriends', 'No friends yet. Add someone to start splitting expenses!')}</p>
           </div>
         ) : (
-          <div className={compact ? "divide-y divide-border/60" : "space-y-3"}>
+          <div className={compact ? "space-y-2" : "space-y-3"}>
             {paginatedAcceptedFriends.map((friend) => (
               <FriendRow
                 key={friend.friendship_id}
@@ -337,7 +342,7 @@ export const FriendListContent = ({ variant = "default" }: FriendListContentProp
         </ScrollReveal>
       ) : null}
 
-      {query.isLoading && (
+      {query.isPending && (
         <div className="space-y-3">
           {[1, 2, 3].map((i) => (
             <div key={i} className="h-20 rounded-lg bg-muted animate-pulse" />
@@ -345,7 +350,7 @@ export const FriendListContent = ({ variant = "default" }: FriendListContentProp
         </div>
       )}
 
-      {!query.isLoading && (
+      {!query.isPending && (
         <StaggerChildren className={compact ? "space-y-4" : "space-y-6"}>
           {compact ? (
             <>

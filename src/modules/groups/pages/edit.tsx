@@ -16,6 +16,7 @@ import { ArrowLeftIcon } from "@/components/ui/icons";
 import type { Profile } from "@/modules/profile/types";
 import { useHaptics } from "@/hooks/use-haptics";
 import { useTranslation } from "react-i18next";
+import { ownFriendshipsFilter } from "@/modules/friends/utils/own-friendships-filter";
 
 export const GroupEdit = () => {
   const { t } = useTranslation();
@@ -43,7 +44,10 @@ export const GroupEdit = () => {
   // Fetch friends for adding new members
   const { query: friendsQuery } = useList<Friendship>({
     resource: "friendships",
-    filters: [{ field: "status", operator: "eq", value: "accepted" }],
+    filters: [
+      { field: "status", operator: "eq", value: "accepted" },
+      ownFriendshipsFilter(identity?.id),
+    ],
     meta: {
       select: "*, user_a_profile:profiles!user_a(id, full_name, avatar_url), user_b_profile:profiles!user_b(id, full_name, avatar_url)",
     },
