@@ -5,6 +5,7 @@ import { ActivityIcon, MailIcon } from "@/components/ui/icons";
 import { formatNumber } from "@/lib/locale-utils";
 import { AdminDetailSheet } from "../../components/AdminDetailSheet";
 import { AdminMetricCard } from "../../components/AdminMetricCard";
+import { RecordLink } from "../../components/RecordLink";
 import { useAdminTranslation } from "../../i18n";
 import type { SentEmail, UserEmailGroup } from "./types";
 
@@ -91,7 +92,7 @@ function TypeRecipients({ emails, count }: { emails: SentEmail[]; count: number 
                   {email.avatar_url && <AvatarImage src={email.avatar_url} />}
                   <AvatarFallback className="text-[10px]">{initials}</AvatarFallback>
                 </Avatar>
-                <p className="min-w-0 flex-1 truncate text-sm font-medium">{email.full_name ?? email.user_id}</p>
+                <p className="min-w-0 flex-1 truncate text-sm font-medium"><RecordLink kind="user" id={email.user_id}>{email.full_name ?? email.user_id}</RecordLink></p>
                 <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                   {new Date(email.email_sent_at).toLocaleDateString(undefined, {
                     day: "2-digit",
@@ -130,7 +131,7 @@ export function EmailDrilldownSheet({
         {selectedUser.avatar_url && <AvatarImage src={selectedUser.avatar_url} />}
         <AvatarFallback className="text-[10px]">{(selectedUser.full_name ?? "?").charAt(0)}</AvatarFallback>
       </Avatar>
-      <span className="truncate">{selectedUser.full_name ?? selectedUser.user_id}</span>
+      <RecordLink kind="user" id={selectedUser.user_id} className="truncate">{selectedUser.full_name ?? selectedUser.user_id}</RecordLink>
     </span>
   ) : selectedType ? (
     <span className="truncate font-mono">{selectedType}</span>

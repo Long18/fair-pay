@@ -24,18 +24,20 @@ import { AdminEmptyState } from "../../components/AdminEmptyState";
 import { AdminMetricCard } from "../../components/AdminMetricCard";
 import { AdminTableScroll } from "../../components/AdminTableScroll";
 import { useAdminTranslation } from "../../i18n";
+import { RECORD_LINK_CLASS, journeyPath } from "../../links";
 import type {
   UtmMetricRow,
   UtmPerformanceResponse,
   UtmRecentShareRow,
 } from "../../types";
 import {
+  campaignVisitsPath,
   formatDateTime,
   compactUrlForDisplay,
   eventBadgeVariant,
 } from "./helpers";
 
-export function MetricTable({ title, description, rows }: { title: string; description: string; rows: UtmMetricRow[] }) {
+export function MetricTable({ title, description, rows, linkTo }: { title: string; description: string; rows: UtmMetricRow[]; linkTo?: (name: string) => string }) {
   const max = rows.reduce((m, r) => Math.max(m, r.count), 0);
   return (
     <Card className="min-w-0 gap-2 py-3">
@@ -59,7 +61,9 @@ export function MetricTable({ title, description, rows }: { title: string; descr
                     <TableCell className="py-1.5">
                       <div className="space-y-1">
                         <p className="max-w-[260px] truncate font-mono text-xs" title={row.name}>
-                          {row.name}
+                          {linkTo ? (
+                            <Link to={linkTo(row.name)} className={RECORD_LINK_CLASS}>{row.name}</Link>
+                          ) : row.name}
                         </p>
                         {max > 0 ? (
                           <div className="h-1 w-full rounded-full bg-muted">
@@ -88,7 +92,7 @@ export function MetricTable({ title, description, rows }: { title: string; descr
   );
 }
 
-export function MetricsTab({ data, isLoading }: { data: UtmPerformanceResponse | undefined; isLoading: boolean }) {
+export function MetricsTab({ data, isLoading, from, to }: { data: UtmPerformanceResponse | undefined; isLoading: boolean; from: string; to: string }) {
   const { tAdmin } = useAdminTranslation();
   const topCampaign = data?.traffic_by_campaign?.[0]?.name ?? "none";
   const totalSignups = data?.signup_by_source?.reduce((sum, row) => sum + row.count, 0) ?? 0;
@@ -128,7 +132,7 @@ export function MetricsTab({ data, isLoading }: { data: UtmPerformanceResponse |
           </TabsList>
           <TabsContent value="traffic" className="grid gap-3 xl:grid-cols-2">
             <MetricTable title="Traffic by source" description="Sessions grouped by decoded source or referrer fallback." rows={data?.traffic_by_source ?? []} />
-            <MetricTable title="Traffic by campaign" description="Sessions grouped by decoded campaign." rows={data?.traffic_by_campaign ?? []} />
+            <MetricTable title="Traffic by campaign" description="Sessions grouped by decoded campaign." rows={data?.traffic_by_campaign ?? []} linkTo={(campaign) => campaignVisitsPath(campaign, from, to)} />
           </TabsContent>
           <TabsContent value="content" className="grid gap-3 xl:grid-cols-2">
             <MetricTable title="Destination pages" description="Shared destinations without attribution noise." rows={data?.destination_pages ?? []} />
@@ -208,7 +212,7 @@ export function RecentSharesTab({ rows }: { rows: UtmRecentShareRow[] }) {
                   {row.user_id ? (
                     <Button asChild type="button" variant="outline" size="sm" className="h-7 cursor-pointer px-2 text-xs transition-colors">
                       <Link
-                        to={`/admin/people/journey?person=${row.user_id}&visit=${row.session_id ?? ""}`}
+                        to={journeyPath(row.user_id, row.session_id)}
                       >
                         <ExternalLinkIcon className="mr-1.5 h-3 w-3" />
                         Open

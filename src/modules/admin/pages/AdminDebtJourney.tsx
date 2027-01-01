@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { Link, Navigate, useParams, useSearchParams } from "react-router";
+import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router";
 import { useGetIdentity } from "@refinedev/core";
 import { MotionConfig } from "framer-motion";
 import { BellRing, MoreHorizontalIcon } from "lucide-react";
@@ -12,6 +12,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/user-display";
 import { useDebtReminder } from "@/hooks/balance/use-debt-reminder";
 import type { Profile } from "@/modules/profile/types";
+import { RecordLink } from "../components/RecordLink";
+import { useAdminParams } from "../hooks/use-admin-params";
+import { journeyPath, recordPath } from "../links";
+import { useAdminAccess } from "../hooks/use-admin-access";
 import { DebtJourneyCanvas } from "../debt-journey/DebtJourneyCanvas";
 import { DebtJourneyPreview } from "../debt-journey/DebtJourneyPreview";
 import { DebtJourneyStory } from "../debt-journey/DebtJourneyStory";
@@ -38,23 +42,36 @@ const OWN_KEYS = "input,textarea,select,[contenteditable],[role=menu],[role=list
 /** Old links and bookmarks named the person in the path. */
 export function DebtJourneyRedirect() {
   const { id = "" } = useParams<{ id: string }>();
-  return <Navigate replace to={`/admin/people/journey?person=${id}`} />;
+  return <Navigate replace to={journeyPath(id)} />;
 }
 
 export function AdminDebtJourney() {
-  const [searchParams] = useSearchParams();
+  const { params, set } = useAdminParams();
+  const access = useAdminAccess();
+  const navigate = useNavigate();
+  // The first page of a visit has nothing to go back to
+  const hasPrevious = useLocation().key !== "default";
   const { data: identity } = useGetIdentity<Profile>();
   const { remind, isReminding } = useDebtReminder();
   const [range, setRange] = useState<Range>("all");
-  const requestedPerson = searchParams.get("person");
+  // The URL follows the picked person below. The one asked for first stays in the list.
+  const [requestedPerson] = useState(() => params.get("person"));
   const [isSheetOpen, setIsSheetOpen] = useState(!!requestedPerson);
   const [isActivityOpen, setIsActivityOpen] = useState(false);
   const isNarrow = useIsNarrow();
 
   const { source, tracks, loadedAt, isLoading, error, refetch } = useDebtJourney(RANGE_DAYS[range], requestedPerson);
   const text = useJourneyText(source);
-  const player = useJourneyPlayer(source, tracks, { personId: requestedPerson, visitId: searchParams.get("visit") || null });
+  const player = useJourneyPlayer(source, tracks, { personId: requestedPerson, visitId: params.get("visit") || null });
   const { track, steps, scene, index, isDetour, isSeen, goTo, next, previous, togglePlay, pickPerson } = player;
+
+  // Keeps the spot, so that Back from a linked page returns to it
+  const isPicking = isNarrow && !isSheetOpen;
+  const shownPerson = isPicking ? null : track?.person.id;
+  const shownVisit = isPicking ? null : player.visitId;
+  useEffect(() => {
+    if (shownPerson !== undefined) set({ person: shownPerson, visit: shownVisit });
+  }, [set, shownPerson, shownVisit]);
 
   const active: StageId | null = !scene || (track?.stage === "away" && !isDetour && index === 0) ? "away" : sceneStage(scene);
   const reachable = useMemo(() => {
@@ -108,7 +125,14 @@ export function AdminDebtJourney() {
   const header = (
     <div className="flex items-center gap-2 px-1 pb-2.5">
       <Button asChild variant="ghost" size="icon" className="h-8 w-8 shrink-0">
-        <Link to="/admin/people">
+        <Link
+          to={recordPath("user", track?.person.id, access) ?? "/admin/people"}
+          onClick={(event) => {
+            if (!hasPrevious || event.metaKey || event.ctrlKey || event.shiftKey) return;
+            event.preventDefault();
+            void navigate(-1);
+          }}
+        >
           <ArrowLeftIcon className="h-4 w-4" />
           <span className="sr-only">{text.t("back")}</span>
         </Link>
@@ -146,6 +170,7 @@ export function AdminDebtJourney() {
     );
   }
 
+  const expensePath = scene?.view === "expense" ? recordPath("expense", scene.id, access) : null;
   const unpaidCount = debts.filter((debt) => debt.direction === "i_owe" && debt.remaining > 0).length;
   // Reminding goes out in the admin's own name, so only for people who owe the admin
   const owesViewer = !!identity && toBalances(debts).some((balance) => balance.counterparty === identity.id && balance.net < 0);
@@ -160,12 +185,12 @@ export function AdminDebtJourney() {
       <div className="min-w-0 flex-1">
         {isNarrow ? (
           <>
-            <DrawerTitle className="truncate text-sm">{track.person.name}</DrawerTitle>
+            <DrawerTitle className="truncate text-sm"><RecordLink kind="user" id={track.person.id}>{track.person.name}</RecordLink></DrawerTitle>
             <DrawerDescription className="truncate text-xs">{summary}</DrawerDescription>
           </>
         ) : (
           <>
-            <h2 className="truncate text-sm font-semibold">{track.person.name}</h2>
+            <h2 className="truncate text-sm font-semibold"><RecordLink kind="user" id={track.person.id}>{track.person.name}</RecordLink></h2>
             <p className="truncate text-xs text-muted-foreground">{summary}</p>
           </>
         )}
@@ -183,13 +208,17 @@ export function AdminDebtJourney() {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          {expensePath ? (
+            <DropdownMenuItem asChild>
+              <Link to={expensePath}>{text.t("openExpense")}</Link>
+            </DropdownMenuItem>
+          ) : null}
           <DropdownMenuItem onClick={() => setIsActivityOpen(true)}>{text.t("allActivity")}</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
   );
 
-  const isPicking = isNarrow && !isSheetOpen;
   return (
     <MotionConfig reducedMotion="user">
       <div className="flex min-w-0 flex-col">

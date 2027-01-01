@@ -1,6 +1,5 @@
 import { BrandScene } from "@/components/brand/brand-scene";
 import { useMemo, useState, useCallback } from "react";
-import { useDebounce } from "@/hooks/use-debounce";
 import { useTable } from "@refinedev/react-table";
 import { useGetIdentity, useList, type CrudFilters } from "@refinedev/core";
 import { useInstantCreate, useInstantUpdate, useInstantDelete } from "@/hooks/use-instant-mutation";
@@ -43,6 +42,9 @@ import {
 } from "../../components/AdminMobileCards";
 import { useHaptics } from "@/hooks/use-haptics";
 import { useAdminTranslation } from "../../i18n";
+import { RecordPending } from "../../components/RecordPending";
+import { pageFromUrl, useAdminParams, usePageInUrl, useTypedParam } from "../../hooks/use-admin-params";
+import { useOpenRecord } from "../../hooks/use-open-record";
 import { DeleteConfirmDialog } from "./shared-ui";
 import { PaymentDetailFooter, PaymentDetailPanel } from "./payment-detail-panel";
 import { CreatePaymentDialog, EditPaymentDialog } from "./payment-form-dialogs";
@@ -59,6 +61,36 @@ import type {
 } from "./types";
 import { currencyUnit } from "@/lib/format-utils";
 
+const PAYMENT_SELECT =
+  "*, from:profiles!payments_from_user_fkey(full_name, avatar_url), to:profiles!payments_to_user_fkey(full_name, avatar_url), groups(name), friendships(id, user_a, user_b, user_a_profile:profiles!user_a(full_name), user_b_profile:profiles!user_b(full_name))";
+
+function toPaymentRow(payment: PaymentRecord, tAdmin: (key: string) => string): PaymentRow {
+  const friendship = relationOne(payment.friendships);
+  const friendshipUserA = relationOne(friendship?.user_a_profile);
+  const friendshipUserB = relationOne(friendship?.user_b_profile);
+  return {
+    id: payment.id,
+    from_user_id: payment.from_user,
+    from_user_name: payment.from?.full_name ?? tAdmin("common.unknown"),
+    from_user_avatar: payment.from?.avatar_url ?? null,
+    to_user_id: payment.to_user,
+    to_user_name: payment.to?.full_name ?? tAdmin("common.unknown"),
+    to_user_avatar: payment.to?.avatar_url ?? null,
+    amount: payment.amount ?? 0,
+    currency: payment.currency ?? "VND",
+    context_type: payment.context_type,
+    group_id: payment.group_id,
+    group_name: payment.groups?.name ?? null,
+    friendship_id: payment.friendship_id ?? null,
+    friendship_name: friendship
+      ? `${friendshipUserA?.full_name ?? tAdmin("people.userA")} - ${friendshipUserB?.full_name ?? tAdmin("people.userB")}`
+      : null,
+    payment_date: payment.payment_date,
+    note: payment.note,
+    created_at: payment.created_at,
+  };
+}
+
 export function PaymentsTab({ moderatorMode }: { moderatorMode: boolean }) {
   const { tAdmin } = useAdminTranslation();
   const { data: identity } = useGetIdentity<Profile>();
@@ -66,17 +98,16 @@ export function PaymentsTab({ moderatorMode }: { moderatorMode: boolean }) {
   const createMutation = useInstantCreate();
   const updateMutation = useInstantUpdate();
 
-  const [search, setSearch] = useState("");
-  const debouncedSearch = useDebounce(search, 300);
+  const { params, set } = useAdminParams();
+  const search = useTypedParam("q");
+  const from = useTypedParam("from");
+  const to = useTypedParam("to");
   const [showFilters, setShowFilters] = useState(false);
-  const [groupFilter, setGroupFilter] = useState<string>("all");
-  const [senderFilter, setSenderFilter] = useState<string>("all");
-  const [receiverFilter, setReceiverFilter] = useState<string>("all");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
+  const personFilter = params.get("person") ?? "all";
+  const groupFilter = params.get("group") ?? "all";
+  const senderFilter = params.get("sender") ?? "all";
+  const receiverFilter = params.get("receiver") ?? "all";
 
-  const [selectedPayment, setSelectedPayment] = useState<PaymentRow | null>(null);
-  const [detailOpen, setDetailOpen] = useState(false);
   const [deletePayment, setDeletePayment] = useState<PaymentRow | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -96,20 +127,28 @@ export function PaymentsTab({ moderatorMode }: { moderatorMode: boolean }) {
   const filters = useMemo<CrudFilters>(() => {
     const f: CrudFilters = [];
     if (moderatorMode && identity?.id) f.push({ field: "created_by", operator: "eq", value: identity.id });
-    if (debouncedSearch) f.push({ field: "note", operator: "contains", value: debouncedSearch });
+    if (search.settled) f.push({ field: "note", operator: "contains", value: search.settled });
+    if (personFilter !== "all") {
+      f.push({
+        operator: "or",
+        value: [
+          { field: "from_user", operator: "eq", value: personFilter },
+          { field: "to_user", operator: "eq", value: personFilter },
+        ],
+      });
+    }
     if (groupFilter !== "all") f.push({ field: "group_id", operator: "eq", value: groupFilter });
     if (senderFilter !== "all") f.push({ field: "from_user", operator: "eq", value: senderFilter });
     if (receiverFilter !== "all") f.push({ field: "to_user", operator: "eq", value: receiverFilter });
-    if (dateFrom) f.push({ field: "payment_date", operator: "gte", value: dateFrom });
-    if (dateTo) f.push({ field: "payment_date", operator: "lte", value: dateTo });
+    if (from.settled) f.push({ field: "payment_date", operator: "gte", value: from.settled });
+    if (to.settled) f.push({ field: "payment_date", operator: "lte", value: to.settled });
     return f;
-  }, [debouncedSearch, groupFilter, senderFilter, receiverFilter, dateFrom, dateTo, identity, moderatorMode]);
+  }, [search.settled, personFilter, groupFilter, senderFilter, receiverFilter, from.settled, to.settled, identity, moderatorMode]);
 
   const openDetail = useCallback((payment: PaymentRow) => {
     tap();
-    setSelectedPayment(payment);
-    setDetailOpen(true);
-  }, [tap]);
+    set({ id: payment.id });
+  }, [set, tap]);
 
   const columns = useMemo<ColumnDef<PaymentRow>[]>(() => [
     {
@@ -183,44 +222,35 @@ export function PaymentsTab({ moderatorMode }: { moderatorMode: boolean }) {
     refineCoreProps: {
       resource: "payments",
       meta: {
-        select: "*, from:profiles!payments_from_user_fkey(full_name, avatar_url), to:profiles!payments_to_user_fkey(full_name, avatar_url), groups(name), friendships(id, user_a, user_b, user_a_profile:profiles!user_a(full_name), user_b_profile:profiles!user_b(full_name))",
+        select: PAYMENT_SELECT,
       },
-      pagination: { pageSize: DEFAULT_PAGE_SIZE },
+      pagination: { pageSize: DEFAULT_PAGE_SIZE, currentPage: pageFromUrl(params) },
       filters: { permanent: filters },
       sorters: { initial: [{ field: "payment_date", order: "desc" }] },
       syncWithLocation: false,
       queryOptions: {
         select: (data) => {
-          const transformed = (data.data as unknown as PaymentRecord[]).map((payment) => {
-            const friendship = relationOne(payment.friendships);
-            const friendshipUserA = relationOne(friendship?.user_a_profile);
-            const friendshipUserB = relationOne(friendship?.user_b_profile);
-            return {
-              id: payment.id,
-              from_user_id: payment.from_user,
-              from_user_name: payment.from?.full_name ?? tAdmin("common.unknown"),
-              from_user_avatar: payment.from?.avatar_url ?? null,
-              to_user_id: payment.to_user,
-              to_user_name: payment.to?.full_name ?? tAdmin("common.unknown"),
-              to_user_avatar: payment.to?.avatar_url ?? null,
-              amount: payment.amount ?? 0,
-              currency: payment.currency ?? "VND",
-              context_type: payment.context_type,
-              group_id: payment.group_id,
-              group_name: payment.groups?.name ?? null,
-              friendship_id: payment.friendship_id ?? null,
-              friendship_name: friendship
-                ? `${friendshipUserA?.full_name ?? tAdmin("people.userA")} - ${friendshipUserB?.full_name ?? tAdmin("people.userB")}`
-                : null,
-              payment_date: payment.payment_date,
-              note: payment.note,
-              created_at: payment.created_at,
-            };
-          });
-          return { ...data, data: transformed };
+          return { ...data, data: (data.data as unknown as PaymentRecord[]).map((payment) => toPaymentRow(payment, tAdmin)) };
         },
       },
     },
+  });
+
+  const { setCurrentPage } = table.refineCore;
+  usePageInUrl(table.refineCore.currentPage);
+  /** Back to page 1 too: a narrower list can be shorter than this page. */
+  const setFilter = useCallback((changes: Record<string, string | null>) => {
+    setCurrentPage(1);
+    set(changes);
+  }, [set, setCurrentPage]);
+  const type = (field: { setText: (value: string) => void }) => (value: string) => { setCurrentPage(1); field.setText(value); };
+  const visiblePayments = table.reactTable.getRowModel().rows.map((row) => row.original);
+  const { isOpen, record: selectedPayment, missing, close, refresh } = useOpenRecord<PaymentRow, PaymentRecord>({
+    resource: "payments",
+    select: PAYMENT_SELECT,
+    toRow: (payment) => toPaymentRow(payment, tAdmin),
+    rows: visiblePayments,
+    match: moderatorMode ? (identity?.id ? { created_by: identity.id } : null) : undefined,
   });
 
   const handleDelete = useCallback(() => {
@@ -285,35 +315,38 @@ export function PaymentsTab({ moderatorMode }: { moderatorMode: boolean }) {
         },
       },
       {
-        onSuccess: () => { success(); toast.success(tAdmin("transactions.payments.updated")); setEditDialogOpen(false); setEditPayment(null); setIsUpdating(false); table.refineCore.tableQuery.refetch(); },
+        onSuccess: () => { success(); toast.success(tAdmin("transactions.payments.updated")); setEditDialogOpen(false); setEditPayment(null); setIsUpdating(false); table.refineCore.tableQuery.refetch(); refresh(); },
         onError: (error) => { toast.error(tAdmin("common.errorWithMessage", { message: error.message })); setIsUpdating(false); },
       },
     );
-  }, [editPayment, updateMutation, table.refineCore.tableQuery, success, tAdmin]);
+  }, [editPayment, refresh, updateMutation, table.refineCore.tableQuery, success, tAdmin]);
 
-  const clearFilters = useCallback(() => { tap(); setSearch(""); setGroupFilter("all"); setSenderFilter("all"); setReceiverFilter("all"); setDateFrom(""); setDateTo(""); }, [tap]);
-  const hasActiveFilters = search !== "" || groupFilter !== "all" || senderFilter !== "all" || receiverFilter !== "all" || dateFrom !== "" || dateTo !== "";
+  const clearFilters = useCallback(() => {
+    tap();
+    setFilter({ q: null, person: null, group: null, sender: null, receiver: null, from: null, to: null });
+  }, [setFilter, tap]);
+  const hasActiveFilters = search.text !== "" || personFilter !== "all" || groupFilter !== "all" || senderFilter !== "all" || receiverFilter !== "all" || from.text !== "" || to.text !== "";
   const isEmptyResult = !table.refineCore.tableQuery.isLoading && table.reactTable.getRowModel().rows.length === 0;
-  const visiblePayments = table.reactTable.getRowModel().rows.map((row) => row.original);
-  const isDetailVisible = detailOpen && selectedPayment !== null;
 
-  const profileName = (id: string) => profiles.find((p) => p.id === id)?.full_name ?? id;
+  const profileName = (id: string) => profiles.find((p) => p.id === id)?.full_name ?? "…";
+  const pick = (key: string) => (value: string) => { tap(); setFilter({ [key]: value === "all" ? null : value }); };
   const filterChips = [
-    ...(groupFilter !== "all" ? [{ key: "group", label: tAdmin("transactions.filterChips.group", { value: groups.find((g) => g.id === groupFilter)?.name ?? groupFilter }), onRemove: () => { tap(); setGroupFilter("all"); } }] : []),
-    ...(senderFilter !== "all" ? [{ key: "sender", label: tAdmin("transactions.filterChips.sender", { value: profileName(senderFilter) }), onRemove: () => { tap(); setSenderFilter("all"); } }] : []),
-    ...(receiverFilter !== "all" ? [{ key: "receiver", label: tAdmin("transactions.filterChips.receiver", { value: profileName(receiverFilter) }), onRemove: () => { tap(); setReceiverFilter("all"); } }] : []),
-    ...(dateFrom !== "" ? [{ key: "dateFrom", label: tAdmin("transactions.filterChips.dateFrom", { value: dateFrom }), onRemove: () => setDateFrom("") }] : []),
-    ...(dateTo !== "" ? [{ key: "dateTo", label: tAdmin("transactions.filterChips.dateTo", { value: dateTo }), onRemove: () => setDateTo("") }] : []),
+    ...(personFilter !== "all" ? [{ key: "person", label: `${tAdmin("common.user")}: ${profileName(personFilter)}`, onRemove: () => pick("person")("all") }] : []),
+    ...(groupFilter !== "all" ? [{ key: "group", label: tAdmin("transactions.filterChips.group", { value: groups.find((g) => g.id === groupFilter)?.name ?? "…" }), onRemove: () => pick("group")("all") }] : []),
+    ...(senderFilter !== "all" ? [{ key: "sender", label: tAdmin("transactions.filterChips.sender", { value: profileName(senderFilter) }), onRemove: () => pick("sender")("all") }] : []),
+    ...(receiverFilter !== "all" ? [{ key: "receiver", label: tAdmin("transactions.filterChips.receiver", { value: profileName(receiverFilter) }), onRemove: () => pick("receiver")("all") }] : []),
+    ...(from.text !== "" ? [{ key: "dateFrom", label: tAdmin("transactions.filterChips.dateFrom", { value: from.text }), onRemove: () => type(from)("") }] : []),
+    ...(to.text !== "" ? [{ key: "dateTo", label: tAdmin("transactions.filterChips.dateTo", { value: to.text }), onRemove: () => type(to)("") }] : []),
   ];
 
-  const profileOptions = [{ value: "all", label: tAdmin("common.all") }, ...profiles.map((p) => ({ value: p.id, label: p.full_name }))];
+  const profileOptions = [{ value: "all", label: tAdmin("common.all") }, ...profiles.map((p) => ({ value: p.id, label: p.full_name ?? tAdmin("common.unknown") }))];
   const filterFields: FilterField[] = [
-    { kind: "date", key: "dateFrom", label: tAdmin("common.fromDate"), value: dateFrom, onChange: setDateFrom },
-    { kind: "date", key: "dateTo", label: tAdmin("common.toDate"), value: dateTo, onChange: setDateTo },
-    { kind: "select", key: "sender", label: tAdmin("transactions.payments.sender"), value: senderFilter, onChange: (v) => { tap(); setSenderFilter(v); }, options: profileOptions },
-    { kind: "select", key: "receiver", label: tAdmin("transactions.payments.receiver"), value: receiverFilter, onChange: (v) => { tap(); setReceiverFilter(v); }, options: profileOptions },
+    { kind: "date", key: "dateFrom", label: tAdmin("common.fromDate"), value: from.text, onChange: type(from) },
+    { kind: "date", key: "dateTo", label: tAdmin("common.toDate"), value: to.text, onChange: type(to) },
+    { kind: "select", key: "sender", label: tAdmin("transactions.payments.sender"), value: senderFilter, onChange: pick("sender"), options: profileOptions },
+    { kind: "select", key: "receiver", label: tAdmin("transactions.payments.receiver"), value: receiverFilter, onChange: pick("receiver"), options: profileOptions },
     {
-      kind: "select", key: "group", label: tAdmin("common.group"), value: groupFilter, onChange: (v) => { tap(); setGroupFilter(v); },
+      kind: "select", key: "group", label: tAdmin("common.group"), value: groupFilter, onChange: pick("group"),
       options: [{ value: "all", label: tAdmin("transactions.expenses.allGroups") }, ...groups.map((g) => ({ value: g.id, label: g.name }))],
     },
   ];
@@ -325,10 +358,10 @@ export function PaymentsTab({ moderatorMode }: { moderatorMode: boolean }) {
   const master = (
     <div className="flex h-full min-h-0 flex-col gap-3">
       <AdminPageToolbar
-        search={search}
-        onSearchChange={setSearch}
+        search={search.text}
+        onSearchChange={type(search)}
         searchPlaceholder={tAdmin("transactions.payments.searchPlaceholder")}
-        filterCount={[groupFilter !== "all", senderFilter !== "all", receiverFilter !== "all", dateFrom !== "", dateTo !== ""].filter(Boolean).length}
+        filterCount={[personFilter !== "all", groupFilter !== "all", senderFilter !== "all", receiverFilter !== "all", from.text !== "", to.text !== ""].filter(Boolean).length}
         filterOpen={showFilters}
         onFilterOpenChange={setShowFilters}
         filterContent={
@@ -357,7 +390,7 @@ export function PaymentsTab({ moderatorMode }: { moderatorMode: boolean }) {
           <div className="hidden min-h-0 flex-col gap-2 md:flex">
             <RefineDataGrid
               table={table}
-              selectedId={isDetailVisible ? selectedPayment.id : null}
+              selectedId={selectedPayment?.id ?? null}
               onRowClick={openDetail}
             />
             {visiblePayments.length > 0 ? <RefineDataGridPager table={table} /> : null}
@@ -423,20 +456,20 @@ export function PaymentsTab({ moderatorMode }: { moderatorMode: boolean }) {
     <>
         <AdminMasterDetail
           id="tx-payments"
-          open={isDetailVisible}
-          onOpenChange={setDetailOpen}
+          open={isOpen}
+          onOpenChange={(open) => { if (!open) close(); }}
           size="md"
           title={tAdmin("transactions.payments.detailTitle")}
           description={selectedPayment ? formatDate(selectedPayment.payment_date) : undefined}
           footer={selectedPayment ? (
             <PaymentDetailFooter
               canDelete={!moderatorMode}
-              onEdit={() => { setDetailOpen(false); setEditPayment(selectedPayment); setEditDialogOpen(true); }}
-              onDelete={() => { setDetailOpen(false); setDeletePayment(selectedPayment); setDeleteDialogOpen(true); }}
+              onEdit={() => { close(); setEditPayment(selectedPayment); setEditDialogOpen(true); }}
+              onDelete={() => { close(); setDeletePayment(selectedPayment); setDeleteDialogOpen(true); }}
             />
           ) : undefined}
           master={master}
-          detail={selectedPayment ? <PaymentDetailPanel payment={selectedPayment} /> : null}
+          detail={selectedPayment ? <PaymentDetailPanel payment={selectedPayment} /> : <RecordPending missing={missing} />}
         />
 
       {!moderatorMode ? <DeleteConfirmDialog title={tAdmin("transactions.payments.deleteTitle")} description={tAdmin("transactions.payments.deleteDescription", { amount: formatNumber(deletePayment?.amount ?? 0), currency: deletePayment?.currency ?? "VND", from: deletePayment?.from_user_name ?? "", to: deletePayment?.to_user_name ?? "" })}

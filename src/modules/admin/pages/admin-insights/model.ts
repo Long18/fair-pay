@@ -1,4 +1,5 @@
-export type Days = 7 | 30 | 90;
+export const RANGES = [7, 30, 90] as const;
+export type Days = (typeof RANGES)[number];
 export type Dimension = "source" | "medium" | "campaign";
 export type Metric = "sessions" | "visitors" | "duration" | "bounce";
 /** Length and bounce are null when no visit in the range recorded every step. */

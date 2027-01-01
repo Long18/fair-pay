@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { Card } from "@/components/ui/card";
 import {
   UsersIcon,
@@ -13,14 +14,15 @@ import { cn } from "@/lib/utils";
 import { themeIntentTones, type ThemeIntent } from "@/lib/theme-intents";
 import type { AdminStats } from "../../types";
 import { useAdminTranslation } from "../../i18n";
+import { useAdminAccess } from "../../hooks/use-admin-access";
 import { calcTrendPercent } from "./hooks";
 
 const STAT_CARDS = [
-  { key: "totalUsers", labelKey: "overview.totalUsers", icon: UsersIcon, tone: "brand" as ThemeIntent },
-  { key: "totalGroups", labelKey: "overview.totalGroups", icon: GroupIcon, tone: "chart2" as ThemeIntent },
-  { key: "totalExpenses", labelKey: "overview.totalExpenses", icon: ReceiptIcon, tone: "info" as ThemeIntent },
-  { key: "totalPayments", labelKey: "overview.totalPayments", icon: CreditCardIcon, tone: "success" as ThemeIntent },
-  { key: "activeUsersLast7Days", labelKey: "overview.activeUsers7d", icon: ActivityIcon, tone: "chart5" as ThemeIntent },
+  { key: "totalUsers", labelKey: "overview.totalUsers", icon: UsersIcon, tone: "brand" as ThemeIntent, to: "/admin/people?tab=users", needs: "canViewPeople" },
+  { key: "totalGroups", labelKey: "overview.totalGroups", icon: GroupIcon, tone: "chart2" as ThemeIntent, to: "/admin/people?tab=groups", needs: "canViewGroups" },
+  { key: "totalExpenses", labelKey: "overview.totalExpenses", icon: ReceiptIcon, tone: "info" as ThemeIntent, to: "/admin/transactions?tab=expenses", needs: "canViewTransactions" },
+  { key: "totalPayments", labelKey: "overview.totalPayments", icon: CreditCardIcon, tone: "success" as ThemeIntent, to: "/admin/transactions?tab=payments", needs: "canViewTransactions" },
+  { key: "activeUsersLast7Days", labelKey: "overview.activeUsers7d", icon: ActivityIcon, tone: "chart5" as ThemeIntent, to: "/admin/people/journey", needs: "canViewTracking" },
 ] as const;
 
 type StatKey = (typeof STAT_CARDS)[number]["key"];
@@ -86,6 +88,7 @@ export function OverviewStatCards({
   loading: boolean;
 }) {
   const { tAdmin } = useAdminTranslation();
+  const access = useAdminAccess();
 
   return (
     <div
@@ -102,7 +105,7 @@ export function OverviewStatCards({
             const value = stats?.[card.key] ?? 0;
             const trendPercent = stats ? trendFor(card.key, stats) : 0;
             return (
-                <Card key={card.key} className="gap-0 p-3 transition-shadow hover:shadow-sm">
+                <Card key={card.key} className="relative gap-0 p-3 transition-shadow hover:shadow-sm has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring">
                   <div className="flex items-center gap-2.5">
                     <div
                       className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${themeIntentTones[card.tone].surface} ${themeIntentTones[card.tone].icon}`}
@@ -111,7 +114,9 @@ export function OverviewStatCards({
                     </div>
                     <div className="flex min-w-0 flex-1 flex-col">
                       <span className="truncate text-[11px] font-medium text-muted-foreground">
-                        {tAdmin(card.labelKey)}
+                        {access[card.needs] ? (
+                          <Link to={card.to} className="outline-none after:absolute after:inset-0">{tAdmin(card.labelKey)}</Link>
+                        ) : tAdmin(card.labelKey)}
                       </span>
                       <div className="flex items-center gap-1.5">
                         <span className="text-lg font-bold leading-tight tabular-nums tracking-tight">

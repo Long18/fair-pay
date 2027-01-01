@@ -1,6 +1,6 @@
 import { useMemo, useState, useCallback } from "react";
-import { useDebounce } from "@/hooks/use-debounce";
-import { useGetIdentity, useGo } from "@refinedev/core";
+import { Link, useNavigate } from "react-router";
+import { useGetIdentity } from "@refinedev/core";
 import { useHaptics } from "@/hooks/use-haptics";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -21,7 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PlusIcon, ActivityIcon, PencilIcon } from "@/components/ui/icons";
+import { PlusIcon, ActivityIcon, PencilIcon, ReceiptIcon } from "@/components/ui/icons";
 import { matchesSearchFields } from "@/lib/search-utils";
 import type { Profile } from "@/modules/profile/types";
 import type { AdminUserRow } from "../../types";
@@ -35,6 +35,9 @@ import {
   type PostCreateUserRef,
 } from "../../components/PostCreateConnectionsDialog";
 import { useAdminTranslation } from "../../i18n";
+import { RecordPending } from "../../components/RecordPending";
+import { adminPath, journeyPath } from "../../links";
+import { useAdminParams, useTypedParam } from "../../hooks/use-admin-params";
 import { formatSystemRole, peopleListOffset, HIDDEN_BESIDE_PANE, PEOPLE_DEFAULT_PAGE_SIZE, PEOPLE_TOOLBAR_CLASS } from "./utils";
 import { UserDetailPanel } from "./user-detail-dialog";
 import { DeleteConfirmDialog } from "./delete-confirm-dialog";
@@ -59,16 +62,18 @@ export function UsersTab() {
   const { tAdmin } = useAdminTranslation();
   const { tap, warning } = useHaptics();
   const { data: identity } = useGetIdentity<Profile>();
-  const go = useGo();
+  const go = useNavigate();
   const queryClient = useQueryClient();
 
-  const [search, setSearch] = useState("");
-  const debouncedSearch = useDebounce(search, 300);
-  const [roleFilter, setRoleFilter] = useState<string>("all");
+  const { params, set } = useAdminParams();
+  const { text: search, setText: setSearch, settled: debouncedSearch } = useTypedParam("q");
+  const roleFilter = SYSTEM_ROLES.find((role) => role === params.get("role")) ?? "all";
+  const setRoleFilter = useCallback((role: string) => set({ role: role === "all" ? null : role }), [set]);
   const [filterOpen, setFilterOpen] = useState(false);
 
-  const [selectedUser, setSelectedUser] = useState<AdminUserRow | null>(null);
-  const [detailOpen, setDetailOpen] = useState(false);
+  const selectedId = params.get("id");
+  const detailOpen = !!selectedId;
+  const setDetailOpen = useCallback((open: boolean) => { if (!open) set({ id: null }); }, [set]);
 
   const [deleteUser, setDeleteUser] = useState<AdminUserRow | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -86,6 +91,20 @@ export function UsersTab() {
 
   const [mergeSourceUser, setMergeSourceUser] = useState<AdminUserRow | null>(null);
   const [mergeDialogOpen, setMergeDialogOpen] = useState(false);
+
+  const { data: usersData, isLoading } = useQuery({
+    queryKey: ["admin", "users"],
+    queryFn: async () => {
+      const { data, error } = await supabaseClient.rpc("get_admin_users");
+      if (error) throw error;
+      return ((data ?? []) as AdminUserRow[]).map((row) => ({
+        ...row,
+        deactivated_at: row.deactivated_at ?? null,
+      }));
+    },
+    staleTime: 30_000,
+  });
+  const detailUser = usersData?.find((user) => user.id === selectedId) ?? null;
 
   const {
     isDeleting,
@@ -108,8 +127,7 @@ export function UsersTab() {
     handleRemoveEmail,
   } = useUsersTabActions({
     identityId: identity?.id,
-    selectedUser,
-    setSelectedUser,
+    selectedUser: detailUser,
     setDetailOpen,
     editUser,
     setEditUser,
@@ -129,24 +147,6 @@ export function UsersTab() {
     setPostCreateOpen,
   });
 
-  const { data: usersData, isLoading } = useQuery({
-    queryKey: ["admin", "users"],
-    queryFn: async () => {
-      const { data, error } = await supabaseClient.rpc("get_admin_users");
-      if (error) throw error;
-      return ((data ?? []) as AdminUserRow[]).map((row) => ({
-        ...row,
-        deactivated_at: row.deactivated_at ?? null,
-      }));
-    },
-    staleTime: 30_000,
-  });
-
-  // The pane stays open beside the list, so prefer the freshest row over the click-time snapshot.
-  const detailUser = useMemo(() => {
-    if (!selectedUser) return null;
-    return usersData?.find((u) => u.id === selectedUser.id) ?? selectedUser;
-  }, [selectedUser, usersData]);
 
   const newRegistrations = useMemo(() => {
     if (!usersData) return [];
@@ -172,13 +172,12 @@ export function UsersTab() {
 
   const openDetail = useCallback((user: AdminUserRow) => {
     tap();
-    setSelectedUser(user);
-    setDetailOpen(true);
-  }, [tap]);
+    set({ id: user.id });
+  }, [set, tap]);
 
   const rowActions = useMemo<UsersRowActionHandlers>(() => ({
     onViewDetail: openDetail,
-    onViewJourney: (user) => { tap(); go({ to: `/admin/people/journey?person=${user.id}` }); },
+    onViewJourney: (user) => { tap(); void go(journeyPath(user.id)); },
     onToggleJourneyTracking: (user) => { tap(); void handleToggleJourneyTracking(user); },
     onEdit: (user) => { tap(); setEditUser(user); setEditDialogOpen(true); },
     onMerge: (user) => { warning(); setMergeSourceUser(user); setMergeDialogOpen(true); },
@@ -225,7 +224,7 @@ export function UsersTab() {
     initialState: { pagination: { pageSize: PEOPLE_DEFAULT_PAGE_SIZE } },
   });
 
-  const clearFilters = useCallback(() => { setSearch(""); setRoleFilter("all"); }, []);
+  const clearFilters = useCallback(() => { setSearch(""); setRoleFilter("all"); }, [setRoleFilter, setSearch]);
   const hasActiveFilters = search !== "" || roleFilter !== "all";
   const isEmptyResult = !isLoading && reactTable.getRowModel().rows.length === 0;
   const visibleUsers = reactTable.getRowModel().rows.map((row) => row.original);
@@ -337,9 +336,9 @@ export function UsersTab() {
         id="people-users"
         paneOffset="6rem"
         master={master}
-        open={detailOpen && !!detailUser}
+        open={detailOpen}
         onOpenChange={setDetailOpen}
-        title={detailUser?.full_name ?? ""}
+        title={detailUser?.full_name ?? tAdmin("common.details")}
         description={detailUser ? <span translate="no">{detailUser.email}</span> : undefined}
         footer={
           detailUser ? (
@@ -351,6 +350,12 @@ export function UsersTab() {
               >
                 <ActivityIcon className="mr-1.5 h-4 w-4" />
                 {tAdmin("people.viewJourney")}
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link to={adminPath("/admin/transactions", { tab: "expenses", person: detailUser.id })} onClick={tap}>
+                  <ReceiptIcon className="mr-1.5 h-4 w-4" />
+                  {tAdmin("transactions.expensesTab")}
+                </Link>
               </Button>
               <Button size="sm" onClick={() => rowActions.onEdit(detailUser)}>
                 <PencilIcon className="mr-1.5 h-4 w-4" />
@@ -378,7 +383,7 @@ export function UsersTab() {
               onDelete={() => { setDetailOpen(false); rowActions.onDelete(detailUser); }}
               isSelf={identity?.id === detailUser.id}
             />
-          ) : null
+          ) : <RecordPending missing={!isLoading} />
         }
       />
       <DeleteConfirmDialog

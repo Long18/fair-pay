@@ -37,6 +37,7 @@ import { AdminMetricCard } from "../../components/AdminMetricCard";
 import type { ThemeIntent } from "@/lib/theme-intents";
 import { ActivationFunnelSection } from "./activation-funnel-section";
 import { Link } from "react-router";
+import { RecordLink } from "../../components/RecordLink";
 import { useAdminAccess } from "../../hooks/use-admin-access";
 import {
   ChartTableCard,
@@ -225,7 +226,7 @@ export function GrowthTab({ enabled, locale }: { enabled: boolean; locale: strin
                         <AvatarFallback className="text-[11px]">{initials}</AvatarFallback>
                       </Avatar>
                       <p className="min-w-0 flex-1 truncate text-sm font-medium">
-                        {referrer.full_name ?? referrer.user_id}
+                        <RecordLink kind="user" id={referrer.user_id}>{referrer.full_name ?? referrer.user_id}</RecordLink>
                       </p>
                       <div className="w-16 text-right text-sm tabular-nums">
                         {formatNumber(referrer.invite_count)}

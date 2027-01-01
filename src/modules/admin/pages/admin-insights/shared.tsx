@@ -9,7 +9,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { AdminEmptyState } from "../../components/AdminEmptyState";
 import { TRUSTED_FROM } from "../../debt-journey/use-debt-journey";
-import type { Days } from "./model";
+import { RANGES, type Days } from "./model";
 import { useText } from "./use-text";
 
 export type RangeProps = { days: Days; onDays: (days: Days) => void };
@@ -25,7 +25,7 @@ export function DateRange({ days, onDays }: RangeProps) {
       value={String(days)}
       onValueChange={(v) => v && onDays(Number(v) as Days)}
     >
-      {[7, 30, 90].map((n) => (
+      {RANGES.map((n) => (
         <ToggleGroupItem key={n} value={String(n)} className="h-8 px-2.5 text-xs">
           {t("days", { count: n })}
         </ToggleGroupItem>

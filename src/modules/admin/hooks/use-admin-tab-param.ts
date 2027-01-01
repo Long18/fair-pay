@@ -17,6 +17,8 @@ export function useAdminTabParam(
   const setActiveTab = useCallback(
     (value: string) => {
       const next = new URLSearchParams(searchParams);
+      // These belong to the list being left. Filters stay: the next list may share them.
+      for (const key of ["id", "page", "q"]) next.delete(key);
       next.set("tab", value);
       setSearchParams(next, { replace: true });
     },

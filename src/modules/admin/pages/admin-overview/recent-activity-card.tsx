@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { ArrowRightIcon, ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAdminTranslation } from "../../i18n";
+import { journeyPath } from "../../links";
 import { formatRelativeTime, useLatestTrackedUsers } from "./hooks";
 import { OVERVIEW_PANEL_HEIGHT } from "./trends-card";
 
@@ -69,7 +70,7 @@ export function OverviewRecentActivityCard({ enabled }: { enabled: boolean }) {
                 return (
                   <AnimatedRow key={user.user_id} index={index}>
                     <Link
-                      to={`/admin/people/journey?person=${user.user_id}`}
+                      to={journeyPath(user.user_id)}
                       className="group relative flex items-center gap-2.5 rounded-md py-1.5 transition-colors"
                     >
                       <div className="relative flex w-7 shrink-0 flex-col items-center self-stretch">

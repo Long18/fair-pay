@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabaseClient } from "@/utility/supabaseClient";
 import { DEFAULT_UTM_SHARE_CONFIG } from "@/lib/utm-config";
@@ -16,6 +16,7 @@ import {
   ZapIcon,
 } from "@/components/ui/icons";
 import { AdminPageHeader } from "../components/AdminPageHeader";
+import { useAdminParams } from "../hooks/use-admin-params";
 import { useAdminTranslation } from "../i18n";
 import type { UtmPerformanceResponse } from "../types";
 import {
@@ -66,7 +67,12 @@ function ShareLinksAboutPopover() {
 }
 
 export function AdminUtmDevTool({ embedded = false }: { embedded?: boolean }) {
-  const [filters, setFilters] = useState<FilterState>(() => getInitialFilters());
+  const { params, set } = useAdminParams();
+  const [filters, setFilters] = useState<FilterState>(() => getInitialFilters(params));
+  useEffect(() => {
+    set({ from: filters.dateFrom, to: filters.dateTo, source: filters.source, campaign: filters.campaign, medium: filters.medium });
+  }, [filters, set]);
+  const view = ["metrics", "recent"].find((value) => value === params.get("view")) ?? "builder";
 
   const rpcFilters = useMemo(
     () => ({
@@ -118,7 +124,7 @@ export function AdminUtmDevTool({ embedded = false }: { embedded?: boolean }) {
         />
       ) : null}
 
-      <Tabs defaultValue="builder" className="gap-3">
+      <Tabs value={view} onValueChange={(value) => set({ view: value })} className="gap-3">
         <div className="flex min-w-0 flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
           <TabsList className="max-w-full justify-start overflow-x-auto scrollbar-none">
             <TabsTrigger value="builder" className="flex-none px-3 text-xs">
@@ -164,7 +170,7 @@ export function AdminUtmDevTool({ embedded = false }: { embedded?: boolean }) {
           <BuilderTab config={config} />
         </TabsContent>
         <TabsContent value="metrics">
-          <MetricsTab data={performanceQuery.data} isLoading={performanceQuery.isLoading} />
+          <MetricsTab data={performanceQuery.data} isLoading={performanceQuery.isLoading} from={filters.dateFrom} to={filters.dateTo} />
         </TabsContent>
         <TabsContent value="recent">
           <RecentSharesTab rows={recentShares} />

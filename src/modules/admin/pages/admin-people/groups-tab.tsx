@@ -1,8 +1,8 @@
 import { useMemo, useState, useCallback, useEffect, useRef } from "react";
-import { useDebounce } from "@/hooks/use-debounce";
 import { useGetIdentity, type CrudFilters } from "@refinedev/core";
 import { useInstantUpdate, useInstantDelete } from "@/hooks/use-instant-mutation";
 import { useHaptics } from "@/hooks/use-haptics";
+import { Link } from "react-router";
 import { useTable } from "@refinedev/react-table";
 import { type ColumnDef } from "@tanstack/react-table";
 import { gooeyToast as toast } from "goey-toast";
@@ -20,6 +20,7 @@ import {
   MoreHorizontalIcon,
   PencilIcon,
   PlusIcon,
+  ReceiptIcon,
   ArchiveIcon,
   ArchiveRestoreIcon,
 } from "@/components/ui/icons";
@@ -30,6 +31,10 @@ import { AdminTableSkeleton } from "../../components/AdminTableSkeleton";
 import { AdminEmptyState } from "../../components/AdminEmptyState";
 import { AdminMasterDetail } from "../../components/AdminMasterDetail";
 import { useAdminTranslation } from "../../i18n";
+import { RecordPending } from "../../components/RecordPending";
+import { pageFromUrl, useAdminParams, usePageInUrl, useTypedParam } from "../../hooks/use-admin-params";
+import { useOpenRecord } from "../../hooks/use-open-record";
+import { adminPath } from "../../links";
 import type { GroupRow, GroupListRecord } from "./types";
 import { GroupDetailPanel } from "./group-detail-dialog";
 import { DeleteConfirmDialog } from "./delete-confirm-dialog";
@@ -138,6 +143,24 @@ function GroupsMobileList({
 /** The open pane shows these, so the narrowed table leaves them out. */
 const IN_DETAIL_PANE = new Set(["creator", "total_expenses", "created_at"]);
 
+const GROUP_SELECT = "*, profiles!groups_created_by_fkey(full_name, avatar_url), group_members(count)";
+
+function toGroupRow(group: GroupListRecord, unknownLabel: string): GroupRow {
+  return {
+    id: group.id,
+    name: group.name ?? "",
+    description: group.description ?? null,
+    avatar_url: group.avatar_url ?? null,
+    created_by: group.created_by ?? "",
+    creator_name: group.profiles?.full_name ?? unknownLabel,
+    creator_avatar: group.profiles?.avatar_url ?? null,
+    member_count: group.group_members?.[0]?.count ?? 0,
+    total_expenses: group.total_expenses ?? 0,
+    is_archived: group.is_archived ?? false,
+    created_at: group.created_at,
+  };
+}
+
 export function GroupsTab() {
   const { tAdmin } = useAdminTranslation();
   const { tap, warning } = useHaptics();
@@ -145,12 +168,11 @@ export function GroupsTab() {
   const deleteMutation = useInstantDelete();
   const updateMutation = useInstantUpdate();
 
-  const [search, setSearch] = useState("");
-  const debouncedSearch = useDebounce(search, 300);
+  const { params, set } = useAdminParams();
+  const { text: search, setText: setSearch, settled: debouncedSearch } = useTypedParam("q");
 
   // Detail pane
-  const [selectedGroup, setSelectedGroup] = useState<GroupRow | null>(null);
-  const [detailOpen, setDetailOpen] = useState(false);
+  const detailOpen = params.has("id");
 
   // Delete
   const [deleteGroup, setDeleteGroup] = useState<GroupRow | null>(null);
@@ -177,11 +199,11 @@ export function GroupsTab() {
   // Columns are needed to build the table, but the archive handler needs the table's refetch.
   const archiveToggleRef = useRef<(group: GroupRow) => void>(() => {});
   const rowActions = useMemo<GroupRowActionHandlers>(() => ({
-    onViewDetail: (group) => { tap(); setSelectedGroup(group); setDetailOpen(true); },
+    onViewDetail: (group) => { tap(); set({ id: group.id }); },
     onEdit: (group) => { tap(); setEditGroup(group); setEditDialogOpen(true); },
     onArchiveToggle: (group) => archiveToggleRef.current(group),
     onDelete: (group) => { warning(); setDeleteGroup(group); setDeleteDialogOpen(true); },
-  }), [tap, warning]);
+  }), [set, tap, warning]);
 
   const columns = useMemo<ColumnDef<GroupRow>[]>(() => ([
     {
@@ -247,29 +269,26 @@ export function GroupsTab() {
     initialState: { columnPinning: { right: ["actions"] } },
     refineCoreProps: {
       resource: "groups",
-      meta: { select: "*, profiles!groups_created_by_fkey(full_name, avatar_url), group_members(count)" },
-      pagination: { pageSize: PEOPLE_DEFAULT_PAGE_SIZE },
+      meta: { select: GROUP_SELECT },
+      pagination: { pageSize: PEOPLE_DEFAULT_PAGE_SIZE, currentPage: pageFromUrl(params) },
       filters: { permanent: filters },
       sorters: { initial: [{ field: "created_at", order: "desc" }] },
+      syncWithLocation: false,
       queryOptions: {
         select: (data) => ({
           ...data,
-          data: (data.data as GroupListRecord[]).map((group) => ({
-            id: group.id,
-            name: group.name ?? "",
-            description: group.description ?? null,
-            avatar_url: group.avatar_url ?? null,
-            created_by: group.created_by ?? "",
-            creator_name: group.profiles?.full_name ?? tAdmin("common.unknown"),
-            creator_avatar: group.profiles?.avatar_url ?? null,
-            member_count: group.group_members?.[0]?.count ?? 0,
-            total_expenses: group.total_expenses ?? 0,
-            is_archived: group.is_archived ?? false,
-            created_at: group.created_at,
-          })),
+          data: (data.data as GroupListRecord[]).map((group) => toGroupRow(group, tAdmin("common.unknown"))),
         }),
       },
     },
+  });
+
+  const visibleGroups = table.reactTable.getRowModel().rows.map((row) => row.original);
+  const { record: detailGroup, missing, close, refresh } = useOpenRecord<GroupRow, GroupListRecord>({
+    resource: "groups",
+    select: GROUP_SELECT,
+    toRow: (group) => toGroupRow(group, tAdmin("common.unknown")),
+    rows: visibleGroups,
   });
 
   const handleDelete = useCallback(() => {
@@ -298,11 +317,11 @@ export function GroupsTab() {
         },
       },
       {
-        onSuccess: () => { toast.success(tAdmin("people.success.groupUpdated", { name: data.name })); setEditDialogOpen(false); setEditGroup(null); setIsUpdating(false); table.refineCore.tableQuery.refetch(); },
+        onSuccess: () => { toast.success(tAdmin("people.success.groupUpdated", { name: data.name })); setEditDialogOpen(false); setEditGroup(null); setIsUpdating(false); table.refineCore.tableQuery.refetch(); refresh(); },
         onError: (error) => { toast.error(tAdmin("common.errorWithMessage", { message: error.message })); setIsUpdating(false); },
       },
     );
-  }, [editGroup, updateMutation, table.refineCore.tableQuery, tAdmin]);
+  }, [editGroup, refresh, updateMutation, table.refineCore.tableQuery, tAdmin]);
 
   const handleArchiveToggle = useCallback((group: GroupRow) => {
     setIsArchiving(true);
@@ -324,14 +343,12 @@ export function GroupsTab() {
             : tAdmin("people.success.groupRestored", { name: group.name }));
           setIsArchiving(false);
           table.refineCore.tableQuery.refetch();
-          if (detailOpen && selectedGroup?.id === group.id) {
-            setSelectedGroup({ ...group, is_archived: newArchived });
-          }
+          refresh();
         },
         onError: (error) => { toast.error(tAdmin("common.errorWithMessage", { message: error.message })); setIsArchiving(false); },
       },
     );
-  }, [detailOpen, identity?.id, selectedGroup, table.refineCore.tableQuery, tAdmin, updateMutation]);
+  }, [identity?.id, refresh, table.refineCore.tableQuery, tAdmin, updateMutation]);
 
   useEffect(() => {
     archiveToggleRef.current = handleArchiveToggle;
@@ -339,35 +356,42 @@ export function GroupsTab() {
 
   // Back to page 1 first: a narrower list can be shorter than this page, and the server rejects a page past the end.
   const { setCurrentPage } = table.refineCore;
+  usePageInUrl(table.refineCore.currentPage);
   const changeSearch = (value: string) => { setCurrentPage(1); setSearch(value); };
   const clearFilters = () => changeSearch("");
   const listOffset = peopleListOffset(false);
   const hasActiveFilters = search !== "";
   const isTableLoading = table.refineCore.tableQuery.isLoading;
   const isEmptyResult = !isTableLoading && table.reactTable.getRowModel().rows.length === 0;
-  const visibleGroups = table.reactTable.getRowModel().rows.map((row) => row.original);
-  const detailGroup = visibleGroups.find((g) => g.id === selectedGroup?.id) ?? selectedGroup;
 
   const detailShell = detailGroup
     ? {
         title: detailGroup.name,
         description: tAdmin("people.createdBy", { name: detailGroup.creator_name, date: formatDate(detailGroup.created_at) }),
         footer: (
-          <Button size="sm" onClick={() => rowActions.onEdit(detailGroup)}>
-            <PencilIcon className="mr-1.5 h-4 w-4" />
-            {tAdmin("people.editGroup")}
-          </Button>
+          <>
+            <Button asChild size="sm" variant="outline">
+              <Link to={adminPath("/admin/transactions", { tab: "expenses", group: detailGroup.id })} onClick={tap}>
+                <ReceiptIcon className="mr-1.5 h-4 w-4" />
+                {tAdmin("transactions.expensesTab")}
+              </Link>
+            </Button>
+            <Button size="sm" onClick={() => rowActions.onEdit(detailGroup)}>
+              <PencilIcon className="mr-1.5 h-4 w-4" />
+              {tAdmin("people.editGroup")}
+            </Button>
+          </>
         ),
         detail: (
           <GroupDetailPanel
             key={detailGroup.id}
             group={detailGroup}
-            onDelete={() => { setDetailOpen(false); rowActions.onDelete(detailGroup); }}
+            onDelete={() => { close(); rowActions.onDelete(detailGroup); }}
             onArchiveToggle={() => handleArchiveToggle(detailGroup)}
           />
         ),
       }
-    : { title: "", detail: null };
+    : { title: tAdmin("common.details"), detail: <RecordPending missing={missing} /> };
 
   const master = (
     <div className="flex min-w-0 flex-col gap-3">
@@ -430,8 +454,8 @@ export function GroupsTab() {
         id="people-groups"
         paneOffset="6rem"
         master={master}
-        open={detailOpen && !!detailGroup}
-        onOpenChange={setDetailOpen}
+        open={detailOpen}
+        onOpenChange={(open) => { if (!open) close(); }}
         {...detailShell}
       />
       <DeleteConfirmDialog

@@ -11,8 +11,7 @@ import type { PostCreateUserRef } from "../../components/PostCreateConnectionsDi
 type UseUsersTabActionsParams = {
   identityId: string | undefined;
   selectedUser: AdminUserRow | null;
-  setSelectedUser: Dispatch<SetStateAction<AdminUserRow | null>>;
-  setDetailOpen: Dispatch<SetStateAction<boolean>>;
+  setDetailOpen: (open: boolean) => void;
   editUser: AdminUserRow | null;
   setEditUser: Dispatch<SetStateAction<AdminUserRow | null>>;
   setEditDialogOpen: Dispatch<SetStateAction<boolean>>;
@@ -34,7 +33,6 @@ type UseUsersTabActionsParams = {
 export function useUsersTabActions({
   identityId,
   selectedUser,
-  setSelectedUser,
   setDetailOpen,
   editUser,
   setEditUser,
@@ -83,14 +81,10 @@ export function useUsersTabActions({
 
       queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
       queryClient.invalidateQueries({ queryKey: ["admin", "users", user.id] });
-
-      if (selectedUser?.id === user.id) {
-        setSelectedUser({ ...user, journey_tracking_ignored: nextIgnored });
-      }
     } catch (error) {
       toast.error(tAdmin("common.errorWithMessage", { message: error instanceof Error ? error.message : tAdmin("people.errors.updateTrackingFailed") }));
     }
-  }, [queryClient, selectedUser, setSelectedUser, tAdmin]);
+  }, [queryClient, tAdmin]);
 
   const handleToggleRole = useCallback((user: AdminUserRow) => {
     if (identityId === user.id) { toast.warning(tAdmin("people.errors.selfRoleChange")); return; }
@@ -133,13 +127,6 @@ export function useUsersTabActions({
       setAccountActionDialogOpen(false);
       setAccountActionUser(null);
       setAccountActionMode(null);
-      if (selectedUser?.id === accountActionUser.id) {
-        setSelectedUser({
-          ...accountActionUser,
-          deactivated_at:
-            accountActionMode === "deactivate" ? new Date().toISOString() : null,
-        });
-      }
       queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
     } catch (err: unknown) {
       const fallback =
@@ -154,11 +141,9 @@ export function useUsersTabActions({
     accountActionMode,
     accountActionUser,
     queryClient,
-    selectedUser,
     setAccountActionDialogOpen,
     setAccountActionMode,
     setAccountActionUser,
-    setSelectedUser,
     tAdmin,
   ]);
 
@@ -233,7 +218,6 @@ export function useUsersTabActions({
       setMergeSourceUser(null);
       if (selectedUser && sources.includes(selectedUser.id)) {
         setDetailOpen(false);
-        setSelectedUser(null);
       }
       queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
     } catch (err: unknown) {
@@ -241,7 +225,7 @@ export function useUsersTabActions({
     } finally {
       setIsMerging(false);
     }
-  }, [queryClient, selectedUser, setDetailOpen, setMergeDialogOpen, setMergeSourceUser, setSelectedUser, tAdmin]);
+  }, [queryClient, selectedUser, setDetailOpen, setMergeDialogOpen, setMergeSourceUser, tAdmin]);
 
   const handleEditUser = useCallback(async (data: {
     full_name: string;
@@ -298,12 +282,11 @@ export function useUsersTabActions({
   const updateAdminUserInCache = useCallback((userId: string, updater: (user: AdminUserRow) => AdminUserRow) => {
     const applyUpdate = (user: AdminUserRow | null) => (user?.id === userId ? updater(user) : user);
 
-    setSelectedUser((current) => applyUpdate(current));
     setEditUser((current) => applyUpdate(current));
     queryClient.setQueryData<AdminUserRow[]>(["admin", "users"], (current) =>
       current?.map((user) => (user.id === userId ? updater(user) : user)),
     );
-  }, [queryClient, setEditUser, setSelectedUser]);
+  }, [queryClient, setEditUser]);
 
   const handleSetPrimaryEmail = useCallback(async (user: AdminUserRow, emailId: string) => {
     setSettingPrimaryEmailId(emailId);

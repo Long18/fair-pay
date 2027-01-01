@@ -21,6 +21,7 @@ import {
   getExpenseSettlementStatus,
 } from "../admin-transactions.utils";
 import { useAdminTranslation } from "../../i18n";
+import { RecordLink } from "../../components/RecordLink";
 import { DetailItem } from "./shared-ui";
 import type { ExpenseRow, ExpenseSplit } from "./types";
 import { useCategoryName } from "@/components/spending/use-category-name";
@@ -167,8 +168,8 @@ export function ExpenseDetailPanel({
           <SettlementBadge settled={resolvedIsSettled} settledLabel={tAdmin("transactions.expenses.settled")} pendingLabel={tAdmin("transactions.expenses.pending")} />
         </div>
         <div className="grid grid-cols-2 gap-x-4 gap-y-3">
-          <DetailItem label={tAdmin("transactions.expenses.payer")} value={expense.paid_by_name} />
-          <DetailItem label={tAdmin("common.group")} value={expense.group_name ?? tAdmin("context.friends")} />
+          <DetailItem label={tAdmin("transactions.expenses.payer")} value={<RecordLink kind="user" id={expense.paid_by_user_id}>{expense.paid_by_name}</RecordLink>} />
+          <DetailItem label={tAdmin("common.group")} value={<RecordLink kind="group" id={expense.group_id}>{expense.group_name ?? tAdmin("context.friends")}</RecordLink>} />
           <DetailItem label={tAdmin("transactions.expenses.context")} value={expense.context_type === "group" ? tAdmin("context.group") : tAdmin("context.friends")} />
           <DetailItem label={tAdmin("transactions.expenses.category")} value={
             <div className="flex items-center gap-1.5">
@@ -209,7 +210,7 @@ export function ExpenseDetailPanel({
                 <li key={split.id} className="flex items-center gap-3 px-3 py-2">
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-baseline justify-between gap-2">
-                      <p className="truncate text-sm font-medium">{split.user_name}</p>
+                      <p className="truncate text-sm font-medium"><RecordLink kind="user" id={split.user_id}>{split.user_name}</RecordLink></p>
                       <span className="shrink-0 font-mono text-sm tabular-nums">{formatNumber(split.computed_amount)}</span>
                     </div>
                     <div className="flex min-w-0 items-center gap-2">

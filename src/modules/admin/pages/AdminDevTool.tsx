@@ -31,7 +31,7 @@ const AdminEmailTemplateEditor = lazy(() =>
 );
 
 /** Per-tab URL state (e.g. the audit `entry` pane) that must not leak into other tabs */
-const TAB_SCOPED_PARAMS = ["entry"] as const;
+const TAB_SCOPED_PARAMS = ["entry", "view", "from", "to", "source", "campaign", "medium"] as const;
 
 function renderTab(tab: string, access: AdminCapabilities, isApiDocsEnabled: boolean) {
   switch (tab) {

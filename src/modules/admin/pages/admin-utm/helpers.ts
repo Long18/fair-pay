@@ -2,6 +2,7 @@ import { getCanonicalDestinationPath } from "@/lib/utm";
 import type { UtmShareTemplate } from "@/lib/utm-config";
 import type { UtmRecentShareRow } from "../../types";
 import { dateUtils } from "@/lib/date-utils";
+import { RANGES } from "../admin-insights/model";
 
 export type FilterState = {
   dateFrom: string;
@@ -30,15 +31,16 @@ export function optionalFilter(value: string) {
   return normalized ? normalized : null;
 }
 
-export function getInitialFilters(): FilterState {
+/** The address wins over the defaults, so a link can open on one campaign. */
+export function getInitialFilters(params: URLSearchParams): FilterState {
   const from = new Date();
   from.setDate(from.getDate() - 30);
   return {
-    dateFrom: toDateInput(from),
-    dateTo: toDateInput(new Date()),
-    source: "",
-    campaign: "",
-    medium: "",
+    dateFrom: params.get("from") || toDateInput(from),
+    dateTo: params.get("to") || toDateInput(new Date()),
+    source: params.get("source") ?? "",
+    campaign: params.get("campaign") ?? "",
+    medium: params.get("medium") ?? "",
     entityType: "",
     userId: "",
   };
@@ -102,4 +104,13 @@ export function eventBadgeVariant(eventName: string): "default" | "secondary" | 
   if (eventName.includes("copied")) return "secondary";
   if (eventName.includes("failed")) return "destructive";
   return "outline";
+}
+
+/** Insights shows who came with a campaign, over its nearest range that covers these dates. */
+export function campaignVisitsPath(campaign: string, from: string, to: string) {
+  const length = (Date.parse(to) - Date.parse(from)) / 86_400_000 + 1;
+  // This report writes "none" for a visit without a campaign, Insights leaves it empty
+  const params = new URLSearchParams({ tab: "traffic", campaign: campaign === "none" ? "" : campaign });
+  params.set("days", String(RANGES.find((days) => days >= length) ?? 90));
+  return `/admin/insights?${params}`;
 }

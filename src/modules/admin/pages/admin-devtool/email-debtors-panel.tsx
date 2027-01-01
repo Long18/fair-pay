@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import { AdminMasterDetail } from "../../components/AdminMasterDetail";
+import { RecordLink } from "../../components/RecordLink";
 import { AdminTableScroll } from "../../components/AdminTableScroll";
 import { formatCurrency, formatRecipientEmails } from "./helpers";
 import { DebtTableSkeletonRows } from "./email-preview-ui";
@@ -502,7 +503,7 @@ export function EmailDebtorsPanel({
         description={
           previewRow ? (
             <span className="inline-flex flex-wrap items-center gap-1.5">
-              <span>{tAdmin("devtool.sendTo", { name: previewRow.full_name, email: formatRecipientEmails(previewRow, recipientSelections) })}</span>
+              <RecordLink kind="user" id={previewRow.user_id}>{tAdmin("devtool.sendTo", { name: previewRow.full_name, email: formatRecipientEmails(previewRow, recipientSelections) })}</RecordLink>
               {!previewRow.has_auth_account ? (
                 <Badge variant="secondary" className="h-4 px-1.5 text-[10px]">
                   {tAdmin("devtool.placeholderRecipient")}

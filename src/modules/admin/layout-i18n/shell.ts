@@ -8,6 +8,8 @@ export const shellLayoutTranslations = {
     closeDetail: "Close details",
     filters: "Filters",
     noSelection: "Select a row to see details",
+    recordMissing: "Nothing here any more",
+    recordMissingHelp: "It may have been deleted, or you may not have access to it.",
   },
   vi: {
     density: "Mật độ",
@@ -18,5 +20,7 @@ export const shellLayoutTranslations = {
     closeDetail: "Đóng chi tiết",
     filters: "Bộ lọc",
     noSelection: "Chọn một dòng để xem chi tiết",
+    recordMissing: "Không còn mục này",
+    recordMissingHelp: "Mục này có thể đã bị xóa, hoặc bạn không có quyền xem.",
   },
 } as const;

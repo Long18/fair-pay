@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/icons";
 import { formatDate, formatNumber } from "@/lib/locale-utils";
 import { useAdminTranslation } from "../../i18n";
+import { RecordLink } from "../../components/RecordLink";
 import type { GroupRow, GroupMemberWithProfile, GroupExpensePreview } from "./types";
 import { getErrorMessage, relationOne } from "./utils";
 import { UserSingleCombobox } from "./user-single-combobox";
@@ -318,7 +319,7 @@ function GroupMemberRow({
         <AvatarImage src={member.avatar_url ?? undefined} alt={member.full_name} />
         <AvatarFallback className="text-xs">{member.full_name?.[0]?.toUpperCase() ?? "?"}</AvatarFallback>
       </Avatar>
-      <p className="min-w-0 flex-1 truncate text-sm font-medium">{member.full_name}</p>
+      <p className="min-w-0 flex-1 truncate text-sm font-medium"><RecordLink kind="user" id={member.id}>{member.full_name}</RecordLink></p>
       <Badge variant={isAdmin ? "default" : "secondary"} className="text-xs">
         {isAdmin ? tAdmin("common.admin") : tAdmin("common.member")}
       </Badge>
@@ -379,7 +380,7 @@ function GroupExpensesList({
           {expenses.map((e) => (
             <div key={e.id} className="flex items-center justify-between gap-3 px-2.5 py-1.5">
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{e.description}</p>
+                <p className="truncate text-sm font-medium"><RecordLink kind="expense" id={e.id}>{e.description || tAdmin("common.details")}</RecordLink></p>
                 <p className="truncate text-xs text-muted-foreground">{e.paid_by_name} · {formatDate(e.expense_date)}</p>
               </div>
               <span className="font-mono text-sm tabular-nums">{formatNumber(e.amount)}</span>

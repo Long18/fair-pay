@@ -25,7 +25,9 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { formatNumber } from "@/lib/locale-utils";
+import { dateUtils } from "@/lib/date-utils";
 import { useAdminTranslation } from "../../i18n";
+import { adminPath } from "../../links";
 import {
   PERIOD_DAYS,
   useCategoryBreakdown,
@@ -40,6 +42,11 @@ type TrendTab = "spending" | "registrations" | "categories";
 export const OVERVIEW_PANEL_HEIGHT = "h-[240px]";
 
 const PERIODS: TrendPeriod[] = ["7d", "30d", "90d"];
+
+/** First day of the chart's period, as the expense list filters it. */
+function periodStart(period: TrendPeriod) {
+  return dateUtils.formatForInput(new Date(Date.now() - PERIOD_DAYS[period] * 86_400_000));
+}
 
 function toCategoryKey(category: string) {
   return category.toLowerCase().replace(/[^a-z0-9]/g, "_");
@@ -270,7 +277,11 @@ export function OverviewTrendsCard({ locale }: { locale: string }) {
 
       <CardFooter className="border-t px-4 [.border-t]:pt-3">
         <Link
-          to={tab === "registrations" ? "/admin/people" : "/admin/transactions"}
+          to={
+            tab === "registrations"
+              ? "/admin/people"
+              : adminPath("/admin/transactions", { tab: "expenses", from: tab === "spending" ? periodStart(period) : null })
+          }
           className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
         >
           {tab === "registrations" ? tAdmin("overview.viewAllUsers") : tAdmin("overview.viewTransactionDetails")}

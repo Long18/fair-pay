@@ -7,6 +7,8 @@ import { useMediaQuery } from "@/hooks/ui/use-media-query";
 import { cn } from "@/lib/utils";
 import { AdminEmptyState } from "../../components/AdminEmptyState";
 import { AdminMasterDetail } from "../../components/AdminMasterDetail";
+import { RecordLink } from "../../components/RecordLink";
+import { journeyPath } from "../../links";
 import { TRUSTED_FROM } from "../../debt-journey/use-debt-journey";
 import { PanelEmpty } from "../admin-marketing/panel-card";
 import { usePrefetchVisitor, useVisitor } from "./api";
@@ -175,9 +177,6 @@ function Story({ sessions }: { sessions: Visit[] }) {
   );
 }
 
-const journeyLink = (person: string, visit?: string) =>
-  `/admin/people/journey?${new URLSearchParams(visit ? { person, visit } : { person })}`;
-
 /** The visits of someone with an account. Debt journey replays them, so they are only listed here. */
 function AccountVisits({ person, sessions }: { person: string; sessions: Visit[] }) {
   const { t, when, known, capital, pageName } = useText();
@@ -210,7 +209,7 @@ function AccountVisits({ person, sessions }: { person: string; sessions: Visit[]
           <li key={visit.id}>
             {replayable ? (
               <Link
-                to={journeyLink(person, visit.id)}
+                to={journeyPath(person, visit.id)}
                 className={cn(classes, FOCUS_RING, "transition-colors hover:bg-muted active:bg-muted/70")}
               >
                 {content}
@@ -296,7 +295,7 @@ export function VisitorDesk({
 
   // Old links opened a page of their own. For an account that page is Debt journey.
   if (params.get("tab") === "journey" && query.data?.profile)
-    return <Navigate replace to={journeyLink(query.data.profile.user_id, params.get("visit") ?? undefined)} />;
+    return <Navigate replace to={journeyPath(query.data.profile.user_id, params.get("visit"))} />;
 
   const count = sessions.reduce((total, session) => total + session.events.length, 0);
   return (
@@ -309,7 +308,7 @@ export function VisitorDesk({
         identity ? (
           <span className="flex items-center gap-2.5">
             <GuestAvatar identity={identity} />
-            <span className="truncate">{guestName(identity)}</span>
+            <RecordLink kind="user" id={identity.profile?.user_id} className="truncate">{guestName(identity)}</RecordLink>
           </span>
         ) : (
           t("visitors")
@@ -323,7 +322,7 @@ export function VisitorDesk({
       footer={
         identity?.profile && (
           <Button asChild size="sm">
-            <Link to={journeyLink(identity.profile.user_id)}>
+            <Link to={journeyPath(identity.profile.user_id)}>
               {t("openJourney")}
               <ArrowRightIcon className="size-4" />
             </Link>

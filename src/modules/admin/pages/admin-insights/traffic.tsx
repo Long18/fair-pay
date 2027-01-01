@@ -5,6 +5,8 @@ import { useAdminAccess } from "../../hooks/use-admin-access";
 import { Card } from "@/components/ui/card";
 import { useMediaQuery } from "@/hooks/ui/use-media-query";
 import { cn } from "@/lib/utils";
+import { dateUtils } from "@/lib/date-utils";
+import { adminPath } from "../../links";
 import { useTraffic } from "./api";
 import type { InsightKey } from "./copy";
 import {
@@ -86,18 +88,37 @@ export function TrafficTab(props: RangeProps) {
   const { t, num, percent, duration, day, known, language, capital, pageName } = useText();
   const { canUseDevtool } = useAdminAccess();
   const isLarge = useMediaQuery("(min-width: 1024px)");
-  const [, setParams] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const [metric, setMetric] = useState<Metric>("sessions");
-  const [filters, setFilters] = useState<Record<Dimension, string | null>>({
-    source: null,
-    campaign: null,
-    medium: null,
-  });
+  // An empty campaign or medium is a value of its own: visits without one
+  const filters: Record<Dimension, string | null> = {
+    source: params.get("source"),
+    campaign: params.get("campaign"),
+    medium: params.get("medium"),
+  };
   const query = useTraffic(props.days, filters);
   const { traffic, daily, days, end } = query.data ?? {};
-  const filter = (key: Dimension, value: string | null) =>
-    setFilters((prev) => ({ ...prev, [key]: value === prev[key] ? null : value }));
-  const drill = (key: string, value: string) => setParams({ tab: "journeys", [key]: value });
+  const filter = (key: Dimension, value: string | null) => {
+    const next = new URLSearchParams(params);
+    if (value === null || value === filters[key]) next.delete(key);
+    else next.set(key, value);
+    setParams(next, { replace: true, preventScrollReset: true });
+  };
+  const drill = (key: string, value: string) => {
+    const next = new URLSearchParams(params);
+    next.set("tab", "journeys");
+    next.set(key, value);
+    setParams(next);
+  };
+  const today = new Date();
+  const utmPath = adminPath("/admin/devtool", {
+    tab: "utm",
+    view: "metrics",
+    campaign: filters.campaign,
+    medium: filters.medium,
+    from: dateUtils.formatForInput(new Date(today.getFullYear(), today.getMonth(), today.getDate() - props.days + 1)),
+    to: dateUtils.formatForInput(today),
+  });
 
   const formats: Record<Metric, (n: number) => string> = { sessions: num, visitors: num, duration, bounce: percent };
   const show = (key: Metric, n: number | null) => (n === null ? "—" : formats[key](n));
@@ -176,7 +197,7 @@ export function TrafficTab(props: RangeProps) {
             onSelect={(v) => filter("source", v)}
           />
           {canUseDevtool && (
-            <Link to="/admin/devtool?tab=utm" className="block px-2 py-2 text-xs text-primary hover:underline">
+            <Link to={utmPath} className="block px-2 py-2 text-xs text-primary hover:underline">
               {t("utmLink")}
             </Link>
           )}

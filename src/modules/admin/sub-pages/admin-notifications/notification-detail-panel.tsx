@@ -3,6 +3,7 @@ import { PencilIcon } from "@/components/ui/icons";
 import { UserAvatar, UserGroupStack } from "@/components/user-display";
 import { formatDate } from "@/lib/locale-utils";
 import { useAdminTranslation } from "../../i18n";
+import { RecordLink } from "../../components/RecordLink";
 import { DetailRow } from "../../pages/admin-transactions/shared-ui";
 import { ReadStatusBadge, TypeBadge } from "./badges";
 import type { NotificationRow } from "./types";
@@ -32,7 +33,7 @@ export function NotificationDetailPanel({ notification }: { notification: Notifi
         <div className="min-w-0 flex-1">
           <span className="text-xs text-muted-foreground">{tAdmin("notifications.recipient")}</span>
           <div className="flex min-w-0 items-center gap-2">
-            <p className="truncate text-sm font-medium">{notification.user_name}</p>
+            <p className="truncate text-sm font-medium"><RecordLink kind="user" id={notification.user_id}>{notification.user_name}</RecordLink></p>
             <UserGroupStack userId={notification.user_id} size="xs" />
           </div>
         </div>

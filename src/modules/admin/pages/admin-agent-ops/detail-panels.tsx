@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ZapIcon } from "@/components/ui/icons";
+import { RecordLink } from "../../components/RecordLink";
 import { useAdminTranslation } from "../../i18n";
 import { formatDate } from "@/lib/locale-utils";
 import type {
@@ -80,7 +81,7 @@ export function OperationDetailBody({ row }: { row: AgentOperationRow }) {
         label={tAdmin("common.user")}
         value={
           <div className="flex flex-col">
-            <span>{view.user_full_name ?? tAdmin("common.unknown")}</span>
+            <RecordLink kind="user" id={view.user_id}>{view.user_full_name ?? tAdmin("common.unknown")}</RecordLink>
             {view.user_email && (
               <span className="text-xs text-muted-foreground">{view.user_email}</span>
             )}
@@ -95,7 +96,7 @@ export function OperationDetailBody({ row }: { row: AgentOperationRow }) {
       <DetailRow label={tAdmin("agentOperations.detail.splitMethod")} value={view.split_method || dash} />
       <DetailRow label={tAdmin("agentOperations.detail.splits")} value={view.splits_count ?? dash} />
       {view.status === "committed" && (
-        <DetailRow label={tAdmin("agentOperations.detail.expense")} value={view.expense_id ?? dash} />
+        <DetailRow label={tAdmin("agentOperations.detail.expense")} value={view.expense_id ? <RecordLink kind="expense" id={view.expense_id}>{view.expense_id}</RecordLink> : dash} />
       )}
       {(view.status === "failed" || view.status === "expired") && (
         <>

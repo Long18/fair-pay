@@ -1,7 +1,6 @@
 import { BrandScene } from "@/components/brand/brand-scene";
 import { StateGlyph } from "@/components/brand/state-glyph";
 import { useMemo, useState, useCallback } from "react";
-import { useDebounce } from "@/hooks/use-debounce";
 import { useTable } from "@refinedev/react-table";
 import { useGetIdentity, useList, type CrudFilters } from "@refinedev/core";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -46,31 +45,49 @@ import {
 } from "../../components/AdminMobileCards";
 import { useHaptics } from "@/hooks/use-haptics";
 import { useAdminTranslation } from "../../i18n";
+import { RecordPending } from "../../components/RecordPending";
+import { pageFromUrl, useAdminParams, usePageInUrl, useTypedParam } from "../../hooks/use-admin-params";
+import { useOpenRecord } from "../../hooks/use-open-record";
 import { DeleteConfirmDialog } from "./shared-ui";
 import { ExpenseDetailFooter, ExpenseDetailPanel } from "./expense-detail-panel";
 import { FilterPopoverForm, type FilterField } from "./filter-form";
 import { RefineDataGrid, RefineDataGridPager } from "./refine-data-grid";
 import { DEFAULT_PAGE_SIZE } from "./grid-config";
 import { getErrorMessage } from "./helpers";
-import type { ExpenseRecord, ExpenseRow, GroupOption } from "./types";
+import type { ExpenseRecord, ExpenseRow, GroupOption, ProfileOption } from "./types";
 import { currencyUnit } from "@/lib/format-utils";
 import { useCategoryName } from "@/components/spending/use-category-name";
+
+const EXPENSE_SELECT = "*, profiles!expenses_paid_by_user_id_fkey(full_name, avatar_url), groups(name), expense_splits(is_settled)";
+
+function toExpenseRow(expense: ExpenseRecord, unknownLabel: string): ExpenseRow {
+  const splits = expense.expense_splits ?? [];
+  return {
+    id: expense.id, description: expense.description ?? "", amount: expense.amount ?? 0,
+    currency: expense.currency ?? "VND", category: expense.category ?? null,
+    expense_date: expense.expense_date,
+    context_type: expense.context_type, group_id: expense.group_id,
+    group_name: expense.groups?.name ?? null, paid_by_user_id: expense.paid_by_user_id,
+    paid_by_name: expense.profiles?.full_name ?? unknownLabel,
+    paid_by_avatar: expense.profiles?.avatar_url ?? null,
+    is_settled: splits.length > 0 && splits.every((s) => s.is_settled), created_at: expense.created_at,
+  };
+}
 
 export function ExpensesTab({ moderatorMode }: { moderatorMode: boolean }) {
   const { tAdmin } = useAdminTranslation();
   const { data: identity } = useGetIdentity<Profile>();
-  const [search, setSearch] = useState("");
-  const debouncedSearch = useDebounce(search, 300);
+  const { params, set } = useAdminParams();
+  const search = useTypedParam("q");
+  const from = useTypedParam("from");
+  const to = useTypedParam("to");
+  const min = useTypedParam("min");
+  const max = useTypedParam("max");
   const [showFilters, setShowFilters] = useState(false);
-  const [groupFilter, setGroupFilter] = useState<string>("all");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
-  const [amountMin, setAmountMin] = useState("");
-  const [amountMax, setAmountMax] = useState("");
+  const personFilter = params.get("person") ?? "all";
+  const groupFilter = params.get("group") ?? "all";
+  const statusFilter = params.get("status") ?? "all";
 
-  const [selectedExpense, setSelectedExpense] = useState<ExpenseRow | null>(null);
-  const [detailOpen, setDetailOpen] = useState(false);
   const [deleteExpense, setDeleteExpense] = useState<ExpenseRow | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -81,25 +98,27 @@ export function ExpensesTab({ moderatorMode }: { moderatorMode: boolean }) {
 
   const { query: groupsQuery } = useList({ resource: "groups", pagination: { pageSize: 200 }, meta: { select: "id, name" } });
   const groups = (groupsQuery.data?.data ?? []) as GroupOption[];
+  const { query: profilesQuery } = useList({ resource: "profiles", pagination: { pageSize: 200 }, meta: { select: "id, full_name" } });
+  const profiles = (profilesQuery.data?.data ?? []) as ProfileOption[];
 
   const filters = useMemo<CrudFilters>(() => {
     const f: CrudFilters = [];
     f.push({ field: "is_payment", operator: "eq", value: false });
     if (moderatorMode && identity?.id) f.push({ field: "created_by", operator: "eq", value: identity.id });
-    if (debouncedSearch) f.push({ field: "description", operator: "contains", value: debouncedSearch });
+    if (search.settled) f.push({ field: "description", operator: "contains", value: search.settled });
+    if (personFilter !== "all") f.push({ field: "paid_by_user_id", operator: "eq", value: personFilter });
     if (groupFilter !== "all") f.push({ field: "group_id", operator: "eq", value: groupFilter });
-    if (dateFrom) f.push({ field: "expense_date", operator: "gte", value: dateFrom });
-    if (dateTo) f.push({ field: "expense_date", operator: "lte", value: dateTo });
-    if (amountMin) f.push({ field: "amount", operator: "gte", value: Number(amountMin) });
-    if (amountMax) f.push({ field: "amount", operator: "lte", value: Number(amountMax) });
+    if (from.settled) f.push({ field: "expense_date", operator: "gte", value: from.settled });
+    if (to.settled) f.push({ field: "expense_date", operator: "lte", value: to.settled });
+    if (min.settled) f.push({ field: "amount", operator: "gte", value: Number(min.settled) });
+    if (max.settled) f.push({ field: "amount", operator: "lte", value: Number(max.settled) });
     return f;
-  }, [debouncedSearch, groupFilter, dateFrom, dateTo, amountMin, amountMax, identity, moderatorMode]);
+  }, [search.settled, personFilter, groupFilter, from.settled, to.settled, min.settled, max.settled, identity, moderatorMode]);
 
   const openDetail = useCallback((expense: ExpenseRow) => {
     tap();
-    setSelectedExpense(expense);
-    setDetailOpen(true);
-  }, [tap]);
+    set({ id: expense.id });
+  }, [set, tap]);
 
   const categoryName = useCategoryName();
   const columns = useMemo<ColumnDef<ExpenseRow>[]>(() => [
@@ -168,38 +187,42 @@ export function ExpensesTab({ moderatorMode }: { moderatorMode: boolean }) {
         </DropdownMenu>
       ),
     },
-  ], [categoryName, moderatorMode, openDetail, tap, tAdmin, warning]);
+  ], [categoryName, moderatorMode, openDetail, setDeleteDialogOpen, setDeleteExpense, setEditDialogOpen, setEditExpenseId, tap, tAdmin, warning]);
 
   const table = useTable<ExpenseRow>({
     columns,
     refineCoreProps: {
       resource: "expenses",
-      meta: { select: "*, profiles!expenses_paid_by_user_id_fkey(full_name, avatar_url), groups(name), expense_splits(is_settled)" },
-      pagination: { pageSize: DEFAULT_PAGE_SIZE },
+      meta: { select: EXPENSE_SELECT },
+      pagination: { pageSize: DEFAULT_PAGE_SIZE, currentPage: pageFromUrl(params) },
       filters: { permanent: filters },
       sorters: { initial: [{ field: "expense_date", order: "desc" }] },
       syncWithLocation: false,
       queryOptions: {
         select: (data) => {
-          const transformed = (data.data as ExpenseRecord[]).map((expense) => {
-            const splits = expense.expense_splits ?? [];
-            const allSettled = splits.length > 0 && splits.every((s) => s.is_settled);
-            return {
-              id: expense.id, description: expense.description ?? "", amount: expense.amount ?? 0,
-              currency: expense.currency ?? "VND", category: expense.category ?? null,
-              expense_date: expense.expense_date,
-              context_type: expense.context_type, group_id: expense.group_id,
-              group_name: expense.groups?.name ?? null, paid_by_user_id: expense.paid_by_user_id,
-              paid_by_name: expense.profiles?.full_name ?? tAdmin("common.unknown"),
-              paid_by_avatar: expense.profiles?.avatar_url ?? null,
-              is_settled: allSettled, created_at: expense.created_at,
-            };
-          });
+          const transformed = (data.data as ExpenseRecord[]).map((expense) => toExpenseRow(expense, tAdmin("common.unknown")));
           const filtered = statusFilter === "all" ? transformed : statusFilter === "settled" ? transformed.filter((e: ExpenseRow) => e.is_settled) : transformed.filter((e: ExpenseRow) => !e.is_settled);
           return { ...data, data: filtered, total: statusFilter === "all" ? data.total : filtered.length };
         },
       },
     },
+  });
+
+  const { setCurrentPage } = table.refineCore;
+  usePageInUrl(table.refineCore.currentPage);
+  /** Back to page 1 too: a narrower list can be shorter than this page. */
+  const setFilter = useCallback((changes: Record<string, string | null>) => {
+    setCurrentPage(1);
+    set(changes);
+  }, [set, setCurrentPage]);
+  const type = (field: { setText: (value: string) => void }) => (value: string) => { setCurrentPage(1); field.setText(value); };
+  const visibleExpenses = table.reactTable.getRowModel().rows.map((row) => row.original);
+  const { isOpen, record: selectedExpense, missing, close, refresh } = useOpenRecord<ExpenseRow, ExpenseRecord>({
+    resource: "expenses",
+    select: EXPENSE_SELECT,
+    toRow: (expense) => toExpenseRow(expense, tAdmin("common.unknown")),
+    rows: visibleExpenses,
+    match: moderatorMode ? (identity?.id ? { created_by: identity.id } : null) : undefined,
   });
 
   const handleDelete = useCallback(async () => {
@@ -213,60 +236,59 @@ export function ExpensesTab({ moderatorMode }: { moderatorMode: boolean }) {
       setDeleteDialogOpen(false); setDeleteExpense(null); table.refineCore.tableQuery.refetch();
     } catch (err: unknown) { toast.error(tAdmin("common.errorWithMessage", { message: getErrorMessage(err, tAdmin("transactions.expenses.deleteTitle")) })); }
     finally { setIsDeleting(false); }
-  }, [deleteExpense, table.refineCore.tableQuery, tAdmin, warning]);
+  }, [deleteExpense, setDeleteDialogOpen, setDeleteExpense, table.refineCore.tableQuery, tAdmin, warning]);
 
+  const refetchList = table.refineCore.tableQuery.refetch;
   const handleRefetch = useCallback(() => {
+    void refetchList();
+    refresh();
+  }, [refetchList, refresh]);
+
+  const clearFilters = useCallback(() => {
     tap();
-    table.refineCore.tableQuery.refetch();
-  }, [table.refineCore.tableQuery, tap]);
-
-  const handleSettlementChange = useCallback((expenseId: string, nextIsSettled: boolean) => {
-    setSelectedExpense((current) =>
-      current && current.id === expenseId
-        ? { ...current, is_settled: nextIsSettled }
-        : current,
-    );
-    table.refineCore.tableQuery.refetch();
-  }, [table.refineCore.tableQuery]);
-
-  const clearFilters = useCallback(() => { tap(); setSearch(""); setGroupFilter("all"); setStatusFilter("all"); setDateFrom(""); setDateTo(""); setAmountMin(""); setAmountMax(""); }, [tap]);
-  const hasActiveFilters = search !== "" || groupFilter !== "all" || statusFilter !== "all" || dateFrom !== "" || dateTo !== "" || amountMin !== "" || amountMax !== "";
+    setFilter({ q: null, person: null, group: null, status: null, from: null, to: null, min: null, max: null });
+  }, [setFilter, tap]);
+  const hasActiveFilters = search.text !== "" || personFilter !== "all" || groupFilter !== "all" || statusFilter !== "all" || from.text !== "" || to.text !== "" || min.text !== "" || max.text !== "";
   const isEmptyResult = !table.refineCore.tableQuery.isLoading && table.reactTable.getRowModel().rows.length === 0;
-  const visibleExpenses = table.reactTable.getRowModel().rows.map((row) => row.original);
-  const isDetailVisible = detailOpen && selectedExpense !== null;
 
   const statusLabel = (value: string) => value === "settled" ? tAdmin("transactions.expenses.settled") : tAdmin("transactions.expenses.pending");
+  const pick = (key: string) => (value: string) => { tap(); setFilter({ [key]: value === "all" ? null : value }); };
   const filterChips = [
-    ...(groupFilter !== "all" ? [{ key: "group", label: tAdmin("transactions.filterChips.group", { value: groups.find((g) => g.id === groupFilter)?.name ?? groupFilter }), onRemove: () => { tap(); setGroupFilter("all"); } }] : []),
-    ...(statusFilter !== "all" ? [{ key: "status", label: tAdmin("transactions.filterChips.status", { value: statusLabel(statusFilter) }), onRemove: () => { tap(); setStatusFilter("all"); } }] : []),
-    ...(dateFrom !== "" ? [{ key: "dateFrom", label: tAdmin("transactions.filterChips.dateFrom", { value: dateFrom }), onRemove: () => setDateFrom("") }] : []),
-    ...(dateTo !== "" ? [{ key: "dateTo", label: tAdmin("transactions.filterChips.dateTo", { value: dateTo }), onRemove: () => setDateTo("") }] : []),
-    ...(amountMin !== "" ? [{ key: "amountMin", label: tAdmin("transactions.filterChips.amountMin", { value: amountMin }), onRemove: () => setAmountMin("") }] : []),
-    ...(amountMax !== "" ? [{ key: "amountMax", label: tAdmin("transactions.filterChips.amountMax", { value: amountMax }), onRemove: () => setAmountMax("") }] : []),
+    ...(personFilter !== "all" ? [{ key: "person", label: `${tAdmin("transactions.expenses.payer")}: ${profiles.find((p) => p.id === personFilter)?.full_name ?? "…"}`, onRemove: () => pick("person")("all") }] : []),
+    ...(groupFilter !== "all" ? [{ key: "group", label: tAdmin("transactions.filterChips.group", { value: groups.find((g) => g.id === groupFilter)?.name ?? "…" }), onRemove: () => pick("group")("all") }] : []),
+    ...(statusFilter !== "all" ? [{ key: "status", label: tAdmin("transactions.filterChips.status", { value: statusLabel(statusFilter) }), onRemove: () => pick("status")("all") }] : []),
+    ...(from.text !== "" ? [{ key: "dateFrom", label: tAdmin("transactions.filterChips.dateFrom", { value: from.text }), onRemove: () => type(from)("") }] : []),
+    ...(to.text !== "" ? [{ key: "dateTo", label: tAdmin("transactions.filterChips.dateTo", { value: to.text }), onRemove: () => type(to)("") }] : []),
+    ...(min.text !== "" ? [{ key: "amountMin", label: tAdmin("transactions.filterChips.amountMin", { value: min.text }), onRemove: () => type(min)("") }] : []),
+    ...(max.text !== "" ? [{ key: "amountMax", label: tAdmin("transactions.filterChips.amountMax", { value: max.text }), onRemove: () => type(max)("") }] : []),
   ];
 
   const filterFields: FilterField[] = [
-    { kind: "date", key: "dateFrom", label: tAdmin("common.fromDate"), value: dateFrom, onChange: setDateFrom },
-    { kind: "date", key: "dateTo", label: tAdmin("common.toDate"), value: dateTo, onChange: setDateTo },
+    { kind: "date", key: "dateFrom", label: tAdmin("common.fromDate"), value: from.text, onChange: type(from) },
+    { kind: "date", key: "dateTo", label: tAdmin("common.toDate"), value: to.text, onChange: type(to) },
     {
-      kind: "select", key: "group", label: tAdmin("common.group"), value: groupFilter, onChange: (v) => { tap(); setGroupFilter(v); },
+      kind: "select", key: "person", label: tAdmin("transactions.expenses.payer"), value: personFilter, onChange: pick("person"),
+      options: [{ value: "all", label: tAdmin("common.all") }, ...profiles.map((p) => ({ value: p.id, label: p.full_name ?? tAdmin("common.unknown") }))],
+    },
+    {
+      kind: "select", key: "group", label: tAdmin("common.group"), value: groupFilter, onChange: pick("group"),
       options: [{ value: "all", label: tAdmin("transactions.expenses.allGroups") }, ...groups.map((g) => ({ value: g.id, label: g.name }))],
     },
     {
-      kind: "select", key: "status", label: tAdmin("common.status"), hint: tAdmin("transactions.expenses.localPageFilterHint"), value: statusFilter, onChange: (v) => { tap(); setStatusFilter(v); },
+      kind: "select", key: "status", label: tAdmin("common.status"), hint: tAdmin("transactions.expenses.localPageFilterHint"), value: statusFilter, onChange: pick("status"),
       options: [{ value: "all", label: tAdmin("common.all") }, { value: "settled", label: statusLabel("settled") }, { value: "pending", label: statusLabel("pending") }],
     },
-    { kind: "number", key: "amountMin", label: tAdmin("transactions.expenses.amountFrom"), placeholder: "0", value: amountMin, onChange: setAmountMin },
-    { kind: "number", key: "amountMax", label: tAdmin("transactions.expenses.amountTo"), placeholder: "∞", value: amountMax, onChange: setAmountMax },
+    { kind: "number", key: "amountMin", label: tAdmin("transactions.expenses.amountFrom"), placeholder: "0", value: min.text, onChange: type(min) },
+    { kind: "number", key: "amountMax", label: tAdmin("transactions.expenses.amountTo"), placeholder: "∞", value: max.text, onChange: type(max) },
   ];
 
   const master = (
     <div className="flex h-full min-h-0 flex-col gap-3">
       <AdminPageToolbar
-        search={search}
-        onSearchChange={setSearch}
+        search={search.text}
+        onSearchChange={type(search)}
         searchPlaceholder={tAdmin("transactions.expenses.searchPlaceholder")}
-        filterCount={[groupFilter !== "all", statusFilter !== "all", dateFrom !== "", dateTo !== "", amountMin !== "", amountMax !== ""].filter(Boolean).length}
+        filterCount={[personFilter !== "all", groupFilter !== "all", statusFilter !== "all", from.text !== "", to.text !== "", min.text !== "", max.text !== ""].filter(Boolean).length}
         filterOpen={showFilters}
         onFilterOpenChange={setShowFilters}
         filterContent={
@@ -295,7 +317,7 @@ export function ExpensesTab({ moderatorMode }: { moderatorMode: boolean }) {
           <div className="hidden min-h-0 flex-col gap-2 md:flex">
             <RefineDataGrid
               table={table}
-              selectedId={isDetailVisible ? selectedExpense.id : null}
+              selectedId={selectedExpense?.id ?? null}
               onRowClick={openDetail}
             />
             {visibleExpenses.length > 0 ? <RefineDataGridPager table={table} /> : null}
@@ -367,15 +389,15 @@ export function ExpensesTab({ moderatorMode }: { moderatorMode: boolean }) {
     <>
         <AdminMasterDetail
           id="tx-expenses"
-          open={isDetailVisible}
-          onOpenChange={setDetailOpen}
+          open={isOpen}
+          onOpenChange={(open) => { if (!open) close(); }}
           title={selectedExpense?.description || tAdmin("common.details")}
           description={selectedExpense ? tAdmin("transactions.expenses.detailDescription", { date: formatDate(selectedExpense.expense_date) }) : undefined}
           footer={selectedExpense ? (
             <ExpenseDetailFooter
               canDelete={!moderatorMode}
-              onEdit={() => { setDetailOpen(false); setEditExpenseId(selectedExpense.id); setEditDialogOpen(true); }}
-              onDelete={() => { setDetailOpen(false); setDeleteExpense(selectedExpense); setDeleteDialogOpen(true); }}
+              onEdit={() => { close(); setEditExpenseId(selectedExpense.id); setEditDialogOpen(true); }}
+              onDelete={() => { close(); setDeleteExpense(selectedExpense); setDeleteDialogOpen(true); }}
             />
           ) : undefined}
           master={master}
@@ -383,18 +405,18 @@ export function ExpensesTab({ moderatorMode }: { moderatorMode: boolean }) {
             <ExpenseDetailPanel
               key={selectedExpense.id}
               expense={selectedExpense}
-              open={detailOpen}
-              onSettlementChange={handleSettlementChange}
+              open={isOpen}
+              onSettlementChange={handleRefetch}
               canManageSplits={!moderatorMode}
             />
-          ) : null}
+          ) : <RecordPending missing={missing} />}
         />
 
       {!moderatorMode ? <DeleteConfirmDialog title={tAdmin("transactions.expenses.deleteTitle")} description={tAdmin("transactions.expenses.deleteDescription", { description: deleteExpense?.description ?? "", amount: formatNumber(deleteExpense?.amount ?? 0) })}
         open={deleteDialogOpen} onOpenChange={(o) => { if (!o && !isDeleting) { setDeleteDialogOpen(false); setDeleteExpense(null); } }} onConfirm={handleDelete} isDeleting={isDeleting}
       /> : null}
-      <AdminCreateExpenseDialog open={createDialogOpen} onOpenChange={setCreateDialogOpen} onSuccess={handleRefetch} />
-      <AdminEditExpenseDialog expenseId={editExpenseId} open={editDialogOpen} onOpenChange={(o) => { if (!o) { setEditDialogOpen(false); setEditExpenseId(null); } }} onSuccess={handleRefetch} />
+      <AdminCreateExpenseDialog open={createDialogOpen} onOpenChange={setCreateDialogOpen} onSuccess={() => { tap(); handleRefetch(); }} />
+      <AdminEditExpenseDialog expenseId={editExpenseId} open={editDialogOpen} onOpenChange={(o) => { if (!o) { setEditDialogOpen(false); setEditExpenseId(null); } }} onSuccess={() => { tap(); handleRefetch(); }} />
     </>
   );
 }

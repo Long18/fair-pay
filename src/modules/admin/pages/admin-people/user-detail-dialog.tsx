@@ -31,6 +31,7 @@ import {
 import { formatDate } from "@/lib/locale-utils";
 import type { AdminUserRow } from "../../types";
 import { useAdminTranslation } from "../../i18n";
+import { RecordLink } from "../../components/RecordLink";
 import type { GroupMemberWithGroup } from "./types";
 import { formatSystemRole, getErrorMessage, relationOne } from "./utils";
 import { UserSingleCombobox } from "./user-single-combobox";
@@ -341,7 +342,7 @@ export function UserDetailPanel({
             <div className="divide-y rounded-md border">
               {groups.map((g) => (
                 <div key={g.id} className="flex items-center justify-between gap-2 px-2.5 py-1.5">
-                  <span className="truncate text-sm font-medium">{g.name}</span>
+                  <RecordLink kind="group" id={g.id} className="truncate text-sm font-medium">{g.name}</RecordLink>
                   <div className="flex shrink-0 items-center gap-1.5">
                     <Badge variant={g.role === "admin" ? "default" : "secondary"} className="text-xs">
                       {g.role === "admin" ? tAdmin("common.admin") : tAdmin("common.member")}

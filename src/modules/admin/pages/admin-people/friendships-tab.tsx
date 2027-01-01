@@ -1,5 +1,4 @@
 import { useMemo, useState, useCallback, useEffect, useRef } from "react";
-import { useDebounce } from "@/hooks/use-debounce";
 import { useGetIdentity, type CrudFilters } from "@refinedev/core";
 import { useInstantDelete } from "@/hooks/use-instant-mutation";
 import { useHaptics } from "@/hooks/use-haptics";
@@ -36,6 +35,8 @@ import { AdminFilterChips } from "../../components/AdminFilterChips";
 import { AdminTableSkeleton } from "../../components/AdminTableSkeleton";
 import { AdminEmptyState } from "../../components/AdminEmptyState";
 import { useAdminTranslation } from "../../i18n";
+import { RecordLink } from "../../components/RecordLink";
+import { pageFromUrl, useAdminParams, usePageInUrl, useTypedParam } from "../../hooks/use-admin-params";
 import type { FriendshipRow, FriendshipListRecord } from "./types";
 import { getErrorMessage, nameContains, peopleListOffset, relationOne, PEOPLE_DEFAULT_PAGE_SIZE, PEOPLE_TOOLBAR_CLASS } from "./utils";
 import { DeleteConfirmDialog } from "./delete-confirm-dialog";
@@ -193,8 +194,8 @@ function FriendshipsMobileList({
           ))}
         </span>
       )}
-      title={(friendship) => <span className="truncate">{friendship.user_a_name}</span>}
-      detail={(friendship) => <span className="text-sm font-medium text-foreground">{friendship.user_b_name}</span>}
+      title={(friendship) => <RecordLink kind="user" id={friendship.user_a_id} className="truncate">{friendship.user_a_name}</RecordLink>}
+      detail={(friendship) => <RecordLink kind="user" id={friendship.user_b_id} className="text-sm font-medium text-foreground">{friendship.user_b_name}</RecordLink>}
       aside={(friendship) => (
         <>
           <FriendshipStatusBadge status={friendship.status} />
@@ -212,9 +213,11 @@ export function FriendshipsTab() {
   const { data: identity } = useGetIdentity<Profile>();
   const deleteMutation = useInstantDelete();
 
-  const [search, setSearch] = useState("");
-  const debouncedSearch = useDebounce(search, 300);
-  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const { params, set } = useAdminParams();
+  const { text: search, setText: setSearch, settled: debouncedSearch } = useTypedParam("q");
+  const requestedStatus = params.get("status") ?? "";
+  const statusFilter = requestedStatus in FRIENDSHIP_STATUS ? requestedStatus : "all";
+  const setStatusFilter = (value: string) => set({ status: value === "all" ? null : value });
   const [filterOpen, setFilterOpen] = useState(false);
 
   const [deleteFriendship, setDeleteFriendship] = useState<FriendshipRow | null>(null);
@@ -259,7 +262,7 @@ export function FriendshipsTab() {
             <AvatarImage src={row.original.user_a_avatar ?? undefined} alt={row.original.user_a_name} />
             <AvatarFallback className="text-xs">{row.original.user_a_name?.[0]?.toUpperCase() ?? "?"}</AvatarFallback>
           </Avatar>
-          <span className="text-sm">{row.original.user_a_name}</span>
+          <RecordLink kind="user" id={row.original.user_a_id} className="text-sm">{row.original.user_a_name}</RecordLink>
         </div>
       ),
     },
@@ -271,7 +274,7 @@ export function FriendshipsTab() {
             <AvatarImage src={row.original.user_b_avatar ?? undefined} alt={row.original.user_b_name} />
             <AvatarFallback className="text-xs">{row.original.user_b_name?.[0]?.toUpperCase() ?? "?"}</AvatarFallback>
           </Avatar>
-          <span className="text-sm">{row.original.user_b_name}</span>
+          <RecordLink kind="user" id={row.original.user_b_id} className="text-sm">{row.original.user_b_name}</RecordLink>
         </div>
       ),
     },
@@ -295,9 +298,10 @@ export function FriendshipsTab() {
     refineCoreProps: {
       resource: "friendships",
       meta: { select: debouncedSearch.trim() ? FRIENDSHIP_SELECT + MATCH_SELECT : FRIENDSHIP_SELECT },
-      pagination: { pageSize: PEOPLE_DEFAULT_PAGE_SIZE },
+      pagination: { pageSize: PEOPLE_DEFAULT_PAGE_SIZE, currentPage: pageFromUrl(params) },
       filters: { permanent: filters },
       sorters: { initial: [{ field: "created_at", order: "desc" }] },
+      syncWithLocation: false,
       queryOptions: {
         select: (data) => ({
           ...data,
@@ -336,6 +340,7 @@ export function FriendshipsTab() {
 
   // Back to page 1 first: a narrower list can be shorter than this page, and the server rejects a page past the end.
   const { setCurrentPage } = table.refineCore;
+  usePageInUrl(table.refineCore.currentPage);
   const changeSearch = (value: string) => { setCurrentPage(1); setSearch(value); };
   const changeStatus = (value: string) => { setCurrentPage(1); setStatusFilter(value); };
   const clearFilters = () => { changeSearch(""); setStatusFilter("all"); };

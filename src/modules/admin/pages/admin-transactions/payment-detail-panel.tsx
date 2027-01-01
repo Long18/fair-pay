@@ -4,6 +4,7 @@ import { ArrowDownIcon, PencilIcon } from "@/components/ui/icons";
 import { UserAvatar, UserGroupStack } from "@/components/user-display";
 import { formatDate, formatNumber } from "@/lib/locale-utils";
 import { useAdminTranslation } from "../../i18n";
+import { RecordLink } from "../../components/RecordLink";
 import { DetailRow } from "./shared-ui";
 import type { PaymentRow } from "./types";
 import { currencyUnit } from "@/lib/format-utils";
@@ -15,7 +16,7 @@ function PartyRow({ label, name, avatar, userId }: { label: string; name: string
       <div className="min-w-0 flex-1">
         <span className="text-xs text-muted-foreground">{label}</span>
         <div className="flex min-w-0 items-center gap-2">
-          <p className="truncate text-sm font-medium">{name}</p>
+          <p className="truncate text-sm font-medium"><RecordLink kind="user" id={userId}>{name}</RecordLink></p>
           <UserGroupStack userId={userId} size="xs" />
         </div>
       </div>
@@ -60,7 +61,7 @@ export function PaymentDetailPanel({ payment }: { payment: PaymentRow }) {
       </section>
 
       <div>
-        <DetailRow label={tAdmin("transactions.expenses.context")} value={payment.group_name ?? payment.friendship_name ?? tAdmin("context.friends")} />
+        <DetailRow label={tAdmin("transactions.expenses.context")} value={<RecordLink kind="group" id={payment.group_id}>{payment.group_name ?? payment.friendship_name ?? tAdmin("context.friends")}</RecordLink>} />
         <DetailRow label={tAdmin("transactions.payments.method")} value={
           <Badge className={payment.context_type === "group"
             ? "bg-[var(--status-info-bg)] text-[var(--status-info-foreground)] border-[var(--status-info-border)]"

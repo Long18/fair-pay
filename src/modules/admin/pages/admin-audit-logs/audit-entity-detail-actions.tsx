@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useAdminTranslation } from "../../i18n";
+import { adminPath, journeyPath } from "../../links";
 import type { AuditPreviewTarget } from "./audit-entity-preview";
 
 export function AuditEntityDetailActions({
@@ -30,12 +31,12 @@ export function AuditEntityDetailActions({
       {target.kind === "user" ? (
         <>
           <Button variant="outline" size="sm" asChild className="w-full sm:w-auto">
-            <Link to={`/admin/people/journey?person=${id}`} onClick={onNavigate}>
+            <Link to={journeyPath(id)} onClick={onNavigate}>
               {tAdmin("auditLogs.openUserJourney")}
             </Link>
           </Button>
           <Button size="sm" asChild className="w-full sm:w-auto">
-            <Link to="/admin/people?tab=users" onClick={onNavigate}>
+            <Link to={adminPath("/admin/people", { tab: "users", id })} onClick={onNavigate}>
               {tAdmin("auditLogs.openInPeople")}
             </Link>
           </Button>
@@ -50,7 +51,7 @@ export function AuditEntityDetailActions({
             </Link>
           </Button>
           <Button size="sm" asChild className="w-full sm:w-auto">
-            <Link to="/admin/people?tab=groups" onClick={onNavigate}>
+            <Link to={adminPath("/admin/people", { tab: "groups", id })} onClick={onNavigate}>
               {tAdmin("auditLogs.openInPeople")}
             </Link>
           </Button>
@@ -65,7 +66,7 @@ export function AuditEntityDetailActions({
             </Link>
           </Button>
           <Button size="sm" asChild className="w-full sm:w-auto">
-            <Link to="/admin/transactions?tab=expenses" onClick={onNavigate}>
+            <Link to={adminPath("/admin/transactions", { tab: "expenses", id })} onClick={onNavigate}>
               {tAdmin("auditLogs.openInTransactions")}
             </Link>
           </Button>
