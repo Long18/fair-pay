@@ -105,9 +105,10 @@ export function DonationWidget() {
         <div
           className={cn(
             "fixed z-40 transition-opacity duration-200",
-            // On desktop the assistant and the scroll-to-top button sit below it
-            getBottomOffsetClasses(isMobile ? 0 : 2),
-            getSideOffsetClasses("left"),
+            // Desktop: above the assistant and scroll-to-top buttons when signed in. Guests
+            // have no quick actions on the right, and the left side covers the sign-up button.
+            getBottomOffsetClasses(isMobile || !identity ? 0 : 2),
+            getSideOffsetClasses(isMobile || identity ? "left" : "right"),
             isDialogOpen && "pointer-events-none opacity-0"
           )}
           aria-hidden={isDialogOpen}
