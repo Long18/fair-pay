@@ -30,8 +30,9 @@ export interface Visitor extends Identity {
   visits: number;
   events: number;
   last_seen: string;
-  last_event: string;
-  last_page: string;
+  /** Null for a visitor whose visits hold no events, such as the ones from before journeys were recorded. */
+  last_event: string | null;
+  last_page: string | null;
   source: string;
   device: string | null;
   country: string | null;

@@ -79,7 +79,7 @@ function GuestRow({
     .filter(Boolean)
     .join(" · ");
   const isNow = live && liveNow(row.last_seen, now);
-  const latest = step({ event: row.last_event, path: row.last_page });
+  const latest = row.last_event && row.last_page ? step({ event: row.last_event, path: row.last_page }) : t("noEvents");
   return (
     <li
       className={cn(
@@ -119,7 +119,7 @@ function GuestRow({
         {live && (
           <span className="min-w-0 flex-1 @max-2xl:hidden">
             <span className="block truncate text-sm">{latest}</span>
-            <span className="block truncate text-xs text-muted-foreground">{capital(pageName(row.last_page))}</span>
+            <span className="block truncate text-xs text-muted-foreground">{row.last_page && capital(pageName(row.last_page))}</span>
           </span>
         )}
         <span className={cn("min-w-0 flex-1", live ? "@max-4xl:hidden" : "@max-2xl:hidden")}>
