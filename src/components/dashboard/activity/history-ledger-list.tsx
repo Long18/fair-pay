@@ -1,6 +1,6 @@
+import { dateUtils } from "@/lib/date-utils";
 import { BrandScene } from "@/components/brand/brand-scene";
 import * as React from "react";
-import { formatDistanceToNow } from "date-fns";
 import { useGo } from "@refinedev/core";
 import { useTranslation } from "react-i18next";
 
@@ -106,7 +106,7 @@ function PaymentTrail({
               {event.to_user_id === currentUserId ? t("common.you", "You") : event.to_user_name}
             </p>
             <p className="text-[11px] text-muted-foreground">
-              {formatDistanceToNow(new Date(event.created_at), { addSuffix: true })}
+              {dateUtils.formatRelative(new Date(event.created_at))}
             </p>
           </div>
           <p className="text-sm font-semibold tabular-nums text-foreground md:text-right">
@@ -285,7 +285,7 @@ export function HistoryLedgerList({
                       <div className="min-w-0">
                         <p className="typography-row-title truncate">{activity.description}</p>
                         <p className="mt-0.5 text-[11px] text-muted-foreground">
-                          {formatDistanceToNow(new Date(activity.activityDate), { addSuffix: true })}
+                          {dateUtils.formatRelative(new Date(activity.activityDate))}
                         </p>
                       </div>
                     </TableCell>

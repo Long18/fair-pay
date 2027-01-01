@@ -23,12 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { InboxIcon, CheckCircleIcon, XIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
-import {
-  FloatingActionStack,
-  FloatingPill,
-  useRightFabLane,
-} from "@/components/ui/floating-stack";
-import { FAB_RIGHT_STACK } from "@/lib/floating-tokens";
+import { RAIL, RailBubble } from "@/components/ui/floating-rail";
 
 type SubmissionPayload = {
   description: string;
@@ -136,7 +131,6 @@ export function ExternalAgentSubmissionInbox() {
   const queryClient = useQueryClient();
   const [dismissed, setDismissed] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const { primaryQuickActionsOpen } = useRightFabLane();
 
   // Only run for authenticated users — unauthenticated visitors would get 401s.
   const { data: identity } = useGetIdentity();
@@ -217,21 +211,22 @@ export function ExternalAgentSubmissionInbox() {
   return (
     <>
       {showLauncher && (
-        <FloatingActionStack
-          side="right"
-          stackIndex={FAB_RIGHT_STACK.agentInbox}
-          hidden={primaryQuickActionsOpen}
+        <RailBubble
+          {...RAIL.inbox}
+          label={`Review ${pendingCount} pending agent submissions`}
+          hasPanel
+          onPress={() => setDismissed(false)}
           className="max-md:hidden"
-          trigger={
-            <FloatingPill
-              icon={<InboxIcon className="h-4 w-4" />}
-              label="Agent submissions"
-              badge={pendingCount}
-              onClick={() => setDismissed(false)}
-              ariaLabel={`Review ${pendingCount} pending agent submissions`}
-            />
+          badge={
+            <span aria-hidden className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full border-2 border-background bg-destructive px-1 text-[11px] font-bold leading-none text-white">
+              {pendingCount > 99 ? "99+" : pendingCount}
+            </span>
           }
-        />
+        >
+          <span className="grid size-full place-items-center rounded-2xl bg-card shadow-lg ring-1 ring-border">
+            <InboxIcon className="size-5" />
+          </span>
+        </RailBubble>
       )}
 
       <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && setDismissed(true)}>

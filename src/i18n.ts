@@ -28,7 +28,9 @@ i18n
     // Prefer default-locale copy over raw key paths when a translation is missing
     returnNull: false,
     returnEmptyString: false,
-    parseMissingKeyHandler: (key) => {
+    parseMissingKeyHandler: (key, defaultValue) => {
+      // The wording written next to the key wins, such as the name of a category someone made up
+      if (typeof defaultValue === "string" && defaultValue && defaultValue !== key) return defaultValue;
       const bundle = i18n.getResourceBundle('en', 'translation') as
         | Record<string, unknown>
         | undefined;

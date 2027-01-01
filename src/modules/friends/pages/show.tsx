@@ -1,3 +1,4 @@
+import { Paper, PeekingReceipt } from "@/components/brand/paper";
 import { BrandScene } from "@/components/brand/brand-scene";
 import { useOne, useList, useGo, useGetIdentity } from "@refinedev/core";
 import { useParams, useSearchParams } from "react-router";
@@ -225,7 +226,7 @@ export const FriendShow = () => {
   if (!friendship || !friendProfile) {
     return (
       <PageContainer padding="none" variant="narrow">
-        <Card className="rounded-xl">
+        <Card className="rounded-[1.25rem] border-0">
           <CardContent className="p-8 text-center">
             <BrandScene name="lost" className="mx-auto mb-4" />
             <p className="text-muted-foreground">{t('friends.friendNotFound', 'Friend not found')}</p>
@@ -300,28 +301,28 @@ export const FriendShow = () => {
           </div>
 
           {/* Friend Header */}
-          <Card className="rounded-xl overflow-hidden">
+          <Paper className="mt-24 pb-5 pt-6 md:mt-[4.5rem] md:pb-6 md:pt-8">
+            <PeekingReceipt className="md:w-[9.5rem]" />
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3 }}
             >
-              <div className="absolute inset-0 h-32 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent rounded-xl" />
-
-              <div className="relative flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-6 p-6">
+              <div className="relative flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-6">
                 {/* Avatar */}
                 <motion.div
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                   className="relative"
                 >
-                  <Avatar owner={friendProfile.full_name} className="h-20 w-20 sm:h-24 sm:w-24 border-4 border-background shadow-xl">
+                  <Avatar owner={friendProfile.full_name} className="h-20 w-20 sm:h-24 sm:w-24 ">
                     <AvatarImage src={friendProfile.avatar_url || undefined} />
-                    <AvatarFallback className="text-xl sm:text-2xl bg-gradient-to-br from-primary/20 to-primary/10">
+                    <AvatarFallback className="text-xl sm:text-2xl">
                       {friendProfile.full_name
                         ?.split(" ")
                         .map((n: string) => n[0])
                         .join("")
+                        .slice(0, 2)
                         .toUpperCase() || "?"}
                     </AvatarFallback>
                   </Avatar>
@@ -331,12 +332,6 @@ export const FriendShow = () => {
                 <div className="flex-1 text-center sm:text-left min-w-0">
                   <div className="flex flex-col sm:flex-row items-center sm:items-start gap-2 sm:gap-3 mb-2">
                     <h1 className="typography-page-title truncate max-w-full">{friendProfile.full_name}</h1>
-                    <Badge variant="secondary" className="rounded-full">
-                      {t('friends.friendsSince', {
-                        date: formatDateShort(friendship.created_at),
-                        defaultValue: `Friends since ${formatDateShort(friendship.created_at)}`
-                      })}
-                    </Badge>
                     <UserGroupStack userId={friendProfile.id} size="sm" />
                   </div>
 
@@ -350,8 +345,7 @@ export const FriendShow = () => {
                     <Button
                       onClick={handleAddExpense}
                       variant="default"
-                      size="sm"
-                      className="rounded-lg"
+                      className="min-h-11 rounded-xl"
                     >
                       <PlusIcon size={16} className="mr-2" />
                       {t('expenses.addExpense', 'Add Expense')}
@@ -360,7 +354,7 @@ export const FriendShow = () => {
                 </div>
               </div>
             </motion.div>
-          </Card>
+          </Paper>
 
           {/* Tabs for Activity, Balances, and Recurring */}
           <motion.div
@@ -374,16 +368,16 @@ export const FriendShow = () => {
               onValueChange={handleTabChange}
               className="w-full"
             >
-              <TabsList className="grid w-full rounded-lg" style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}>
-                <TabsTrigger value="activity" className="rounded-lg">
+              <TabsList className="grid h-auto w-full rounded-xl" style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}>
+                <TabsTrigger value="activity" aria-label={t("expenses.title", "Expenses")} className="min-h-11 rounded-lg">
                   <ReceiptIcon size={16} className="mr-0 sm:mr-2" />
                   <span className="hidden sm:inline">{t('expenses.title', 'Expenses')}</span>
                 </TabsTrigger>
-                <TabsTrigger value="balances" className="rounded-lg">
+                <TabsTrigger value="balances" aria-label={t("balances.title", "Balances")} className="min-h-11 rounded-lg">
                   <BanknoteIcon size={16} className="mr-0 sm:mr-2" />
                   <span className="hidden sm:inline">{t('balances.title', 'Balances')}</span>
                 </TabsTrigger>
-                <TabsTrigger value="recurring" className="rounded-lg">
+                <TabsTrigger value="recurring" aria-label={t("expenses.recurring", "Recurring")} className="min-h-11 rounded-lg">
                   <RepeatIcon size={16} className="mr-0 sm:mr-2" />
                   <span className="hidden sm:inline">{t('expenses.recurring', 'Recurring')}</span>
                 </TabsTrigger>
@@ -397,7 +391,7 @@ export const FriendShow = () => {
               >
                 {/* Activity Tab */}
                 <TabsContent value="activity" className="mt-0">
-                  <Card className="rounded-xl">
+                  <Card className="rounded-[1.25rem] border-0">
                     <CardHeader>
                       <div className="flex items-center justify-between">
                         <CardTitle>{t('expenses.title', 'Expenses')}</CardTitle>
@@ -411,7 +405,7 @@ export const FriendShow = () => {
                     <CardContent>
                       {expenses.length === 0 ? (
                         <div className="flex flex-col items-center justify-center py-12 text-center">
-                          <div className="text-5xl mb-4">🎉</div>
+                          <BrandScene name="friends" className="mb-3" />
                           <p className="font-semibold text-lg">{t('friends.readyToTrack', 'Ready to track expenses!')}</p>
                           <p className="text-muted-foreground mt-2 max-w-sm">
                             {t('friends.addFirstExpense', 'Add your first expense to start splitting costs.')}
@@ -442,7 +436,7 @@ export const FriendShow = () => {
 
                 {/* Balances Tab */}
                 <TabsContent value="balances" className="mt-0">
-                  <Card className="rounded-xl">
+                  <Card className="rounded-[1.25rem] border-0">
                     <CardHeader>
                       <CardTitle>{t('balances.title', 'Balances')}</CardTitle>
                     </CardHeader>
@@ -475,7 +469,7 @@ export const FriendShow = () => {
 
                 {/* Recurring Tab */}
                 <TabsContent value="recurring" className="mt-0">
-                  <Card className="rounded-xl">
+                  <Card className="rounded-[1.25rem] border-0">
                     <CardHeader>
                       <CardTitle>{t('expenses.recurring', 'Recurring Expenses')}</CardTitle>
                     </CardHeader>

@@ -60,7 +60,8 @@
     "viewAll": "View All",
     "warning": "Warning",
     "status": "Status",
-    "unknownError": "Unknown error"
+    "unknownError": "Unknown error",
+    "moreActions": "More actions"
   },
   "auth": {
     "login": "Login",
@@ -462,7 +463,14 @@
       },
       "mobileOptInHint": "These animations use the GPU. Turn them on if your phone can handle it.",
       "mobileOptInCta": "Turn on animations"
-    }
+    },
+    "quickHints": {
+      "addExpense": "Record something new",
+      "settleUp": "Pay, or note what you received",
+      "createGroup": "Split with several people",
+      "inviteFriend": "Add someone to split with"
+    },
+    "summary": "Summary"
   },
   "groups": {
     "table": {
@@ -785,7 +793,7 @@
     "invalidAmount": "Invalid amount",
     "markAsPaid": "Mark as Paid",
     "moreOptions": "More options",
-    "newExpense": "New",
+    "newExpense": "New expense",
     "noPermissionTooltip": "Only the payer or admin can mark this as settled",
     "outcome": "Outcome",
     "outcomeOwesYou": "{{name}} owes you {{amount}}{{sym}}",
@@ -862,6 +870,31 @@
       "seeAll": "See all",
       "all": "All groups and friends",
       "oneOnOne": "Just the two of you"
+    },
+    "receipt": {
+      "stripLabel": "{{paid}} of {{total}} is in",
+      "collected": "Collected",
+      "missing": "{{amount}} to go",
+      "complete": "All in",
+      "noComments": "Nobody has said anything yet. You go first.",
+      "allPaid": "Everyone has paid",
+      "youPaid": "You have paid your share",
+      "youOwe": "You need to pay",
+      "youGet": "You will get back",
+      "splitFor_one": "Split for {{count}} person",
+      "splitFor_other": "Split between {{count}} people",
+      "paidSoFar": "Left, {{amount}} already paid",
+      "paidTheBill": "Paid the bill"
+    },
+    "backHome": "Back to home",
+    "deleted": "Expense deleted",
+    "deleteFailed": "Could not delete the expense: {{message}}",
+    "steps": {
+      "label": "Expense form progress",
+      "details": "Details",
+      "participants": "People",
+      "split": "Split",
+      "review": "Review"
     }
   },
   "recurring": {
@@ -2848,7 +2881,9 @@
       "idleDetail": "Type a message — the model loads automatically on first send.",
       "loadingHintDownload": "First download may take a few minutes. Keep this tab open.",
       "loadingHintCached": "Loading weights already on this device.",
-      "loadingHintError": "Pick another model from the selector or free disk space, then try again."
+      "loadingHintError": "Pick another model from the selector or free disk space, then try again.",
+      "answering": "Checking your books…",
+      "onDevice": "Runs on your device"
     },
     "suggestions": {
       "label": "Suggestions",
@@ -2891,7 +2926,10 @@
       "noModelsDownloaded": "No models downloaded",
       "webLlmRuntime": "WebLLM {{version}} · on-device",
       "weakForExpenses": "Weak for expenses"
-    }
+    },
+    "openAssistantUnread": "Open FairPay Assistant, new answer",
+    "expandWindow": "Open large window",
+    "shrinkWindow": "Back to small window"
   },
   "about": {
     "mission": {

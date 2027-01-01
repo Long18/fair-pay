@@ -411,7 +411,7 @@ export const EnhancedActivityList: React.FC<EnhancedActivityListProps> = ({
       ) : (
         <div
           className={cn(
-            "flex w-full items-center justify-between gap-1.5",
+            "flex w-full flex-wrap items-center justify-between gap-1.5",
             !isGroup && "flex-col items-start gap-3 sm:flex-row sm:items-center viewport-transition-flex"
           )}
         >

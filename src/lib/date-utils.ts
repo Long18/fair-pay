@@ -1,5 +1,6 @@
 import { format, formatDistanceToNow, parse, isValid, parseISO } from 'date-fns';
-import { vi } from 'date-fns/locale';
+import { enUS, vi } from 'date-fns/locale';
+import i18n from 'i18next';
 
 /**
  * Centralized date utilities using date-fns
@@ -48,11 +49,11 @@ export const dateUtils = {
 
   /**
    * Format relative time as "2 hours ago" or "in 3 days"
-   * Uses Vietnamese locale
+   * Follows the language of the app
    */
   formatRelative: (date: Date | string) => {
     const d = typeof date === 'string' ? parseISO(date) : date;
-    return formatDistanceToNow(d, { addSuffix: true, locale: vi });
+    return formatDistanceToNow(d, { addSuffix: true, locale: i18n.language?.startsWith('en') ? enUS : vi });
   },
 
   /**

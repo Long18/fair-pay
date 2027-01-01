@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { cn } from "@/lib/utils";
 import { HomeIcon, ChevronRightIcon } from "@/components/ui/icons";
 import { Fragment } from "react";
+import i18n from "i18next";
 
 interface BreadcrumbItem {
   label: string;
@@ -61,13 +62,13 @@ export const Breadcrumb = ({ items = [], className }: BreadcrumbProps) => {
 // Helper function to create common breadcrumb patterns
 export const createBreadcrumbs = {
   home: (): BreadcrumbItem => ({
-    label: "Home",
+    label: i18n.t("nav.home", "Home"),
     href: "/",
     icon: <HomeIcon className="h-4 w-4" />,
   }),
   
   friends: (): BreadcrumbItem => ({
-    label: "Friends",
+    label: i18n.t("friends.title", "Friends"),
     href: "/friends",
   }),
   
@@ -76,7 +77,7 @@ export const createBreadcrumbs = {
   }),
   
   groups: (): BreadcrumbItem => ({
-    label: "Groups",
+    label: i18n.t("groups.title", "Groups"),
     href: "/groups",
   }),
   
@@ -85,11 +86,11 @@ export const createBreadcrumbs = {
   }),
   
   profile: (): BreadcrumbItem => ({
-    label: "Profile",
+    label: i18n.t("nav.profile", "Profile"),
     href: "/profile",
   }),
   
   editProfile: (): BreadcrumbItem => ({
-    label: "Edit Profile",
+    label: i18n.t("profile.editProfile", "Edit Profile"),
   }),
 };

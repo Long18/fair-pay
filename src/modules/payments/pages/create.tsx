@@ -51,6 +51,7 @@ export const PaymentCreate = () => {
 
   return (
     <ResponsiveDialog
+      peek
       open={true}
       onOpenChange={handleClose}
       title={t("payments.settleUp", "Settle Up")}

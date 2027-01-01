@@ -1,5 +1,7 @@
-import { useState, useCallback, useMemo, memo } from "react";
-import { Card, CardContent } from "@/components/ui/card";
+import { useCallback, memo, type ReactNode } from "react";
+import { useCategoryName } from "@/components/spending/use-category-name";
+import { getInitials } from "@/components/user-display";
+import { getCategoryMeta } from "../lib/categories";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -30,27 +32,15 @@ import {
   CalendarIcon,
   PauseIcon,
   PlayIcon,
-  UserIcon,
-  ChevronDownIcon,
-  ChevronUpIcon,
 } from "@/components/ui/icons";
-import { CategoryIcon } from "./category-icon";
-import { CommentInput } from "./comment-input";
-import { CommentItem } from "./comment-item";
-import { ReactionBar } from "./reaction-bar";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useExpenseComments } from "../hooks/use-expense-comments";
-import { useReactionTypes, useExpenseReactions } from "../hooks/use-reactions";
 import { formatDate, formatNumber, formatCurrency } from "@/lib/locale-utils";
 import { getOweStatusColors } from "@/lib/status-colors";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
-import { motion } from "framer-motion";
 import { format } from "date-fns";
 import { vi, enUS } from "date-fns/locale";
 import { getFrequencyDescription } from "../types/recurring";
 import type { RecurringExpense } from "../types/recurring";
-import type { CommentUser } from "../types/comments";
 import { buildExpenseShareUrl } from "../utils/share-url";
 import { useHaptics } from "@/hooks/use-haptics";
 import { SharePlatformPicker } from "@/components/share/share-platform-picker";
@@ -85,15 +75,13 @@ interface ExpenseSummaryCardProps {
     netPosition: number;
     isSettled: boolean;
   };
+  /** Nobody owes anything on this expense any more. */
+  everyonePaid: boolean;
   onEdit: () => void;
   onDelete: () => void;
-  currentUser?: CommentUser | null;
-  participants?: CommentUser[];
-  maxVisibleComments?: number;
-  initialCommentsExpanded?: boolean;
+  /** The strip of shares, between the amount and the viewer's own position. */
+  children?: ReactNode;
 }
-
-const EMPTY_PARTICIPANTS: CommentUser[] = [];
 
 export const ExpenseSummaryCard = memo(({
   expense,
@@ -102,98 +90,16 @@ export const ExpenseSummaryCard = memo(({
   borrowerName,
   recurringData,
   userPosition,
+  everyonePaid,
   onEdit,
   onDelete,
-  currentUser = null,
-  participants = EMPTY_PARTICIPANTS,
-  maxVisibleComments = 3,
-  initialCommentsExpanded = false,
+  children,
 }: ExpenseSummaryCardProps) => {
   const { t, i18n } = useTranslation();
   const { tap, warning } = useHaptics();
   const dateLocale = i18n.language === "vi" ? vi : enUS;
-  const [commentsExpanded, setCommentsExpanded] = useState(initialCommentsExpanded);
-
-  // Comment & reaction hooks
-  const {
-    comments,
-    isLoading: commentsLoading,
-    isSubmitting,
-    totalCount,
-    addComment,
-    updateComment,
-    deleteComment,
-  } = useExpenseComments(expense.id);
-  const { reactionTypes } = useReactionTypes();
-  const {
-    toggleReaction,
-    createAndToggleReaction,
-    getReactionsForTarget,
-  } = useExpenseReactions(expense.id);
-
-  const derivedCommenters = useMemo(() => {
-    const seen = new Set<string>();
-    const result: CommentUser[] = [];
-    for (const c of comments) {
-      if (!seen.has(c.user_id)) { seen.add(c.user_id); result.push(c.user); }
-      if (c.replies) {
-        for (const r of c.replies) {
-          if (!seen.has(r.user_id)) { seen.add(r.user_id); result.push(r.user); }
-        }
-      }
-    }
-    return result;
-  }, [comments]);
-
-  const handleAddComment = useCallback(
-    async (content: string, mentionedUserIds: string[]) => {
-      await addComment(content, undefined, mentionedUserIds);
-    },
-    [addComment],
-  );
-
-  const handleReply = useCallback(
-    (parentId: string) => async (content: string, mentionedUserIds: string[]) => {
-      await addComment(content, parentId, mentionedUserIds);
-    },
-    [addComment],
-  );
-
-  const handleToggleCommentReaction = useCallback(
-    (commentId: string, reactionTypeId: string) => {
-      toggleReaction("comment", commentId, reactionTypeId);
-    },
-    [toggleReaction],
-  );
-
-  const handleToggleExpenseReaction = useCallback(
-    (reactionTypeId: string) => {
-      toggleReaction("expense", expense.id, reactionTypeId);
-    },
-    [toggleReaction, expense.id],
-  );
-
-  const handleCreateAndToggleExpenseReaction = useCallback(
-    (emojiMartId: string, nativeEmoji: string, label: string) => {
-      createAndToggleReaction("expense", expense.id, emojiMartId, nativeEmoji, label);
-    },
-    [createAndToggleReaction, expense.id],
-  );
-
-  const handleCreateAndToggleCommentReaction = useCallback(
-    (commentId: string, emojiMartId: string, nativeEmoji: string, label: string) => {
-      createAndToggleReaction("comment", commentId, emojiMartId, nativeEmoji, label);
-    },
-    [createAndToggleReaction],
-  );
-
-  const getReactionsForComment = useCallback(
-    (commentId: string) => getReactionsForTarget("comment", commentId),
-    [getReactionsForTarget],
-  );
-
-  const expenseReactions = getReactionsForTarget("expense", expense.id);
-  const hasCommentsOrReactions = comments.length > 0 || expenseReactions.length > 0;
+  const categoryName = useCategoryName();
+  const amountText = formatNumber(expense.amount);
 
   const getShareUrl = useCallback(() => {
     return buildExpenseShareUrl(expense, window.location.href);
@@ -209,20 +115,17 @@ export const ExpenseSummaryCard = memo(({
     : null;
 
   return (
-    <Card className="overflow-hidden rounded-xl border border-border/60 shadow-none">
-      <CardContent className="p-4 md:p-5">
+    <div>
         {/* Header: Title + Date + Actions */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex-1 min-w-0 space-y-1.5">
             <div className="flex items-center gap-2.5">
-              {expense.category && (
-                <CategoryIcon category={expense.category} size="sm" showLabel={false} />
-              )}
-              <h1 className="typography-page-title break-words">
+              <h1 className="break-words text-[1.625rem] font-bold leading-tight tracking-tight [overflow-wrap:anywhere] md:text-[2.125rem]">
                 {expense.description}
               </h1>
             </div>
             <p className="text-sm text-muted-foreground">
+              {expense.category ? `${categoryName(getCategoryMeta(expense.category).name)}, ` : ""}
               {formatDate(expense.expense_date, {
                 year: "numeric",
                 month: "long",
@@ -232,7 +135,7 @@ export const ExpenseSummaryCard = memo(({
           </div>
 
           {/* Actions */}
-          <div className="flex items-center gap-1.5">
+          <div className="-mr-2.5 flex shrink-0 items-center">
             <SharePlatformPicker
               shareUrl={getShareUrl}
               destinationUrl={getDestinationUrl}
@@ -250,7 +153,7 @@ export const ExpenseSummaryCard = memo(({
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-9 w-9"
+                  className="size-11 rounded-xl"
                   onClick={tap}
                   aria-label={t("common.share", "Share")}
                 >
@@ -262,7 +165,7 @@ export const ExpenseSummaryCard = memo(({
             {canEdit && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => tap()}>
+                  <Button variant="ghost" size="icon" className="size-11 rounded-xl" aria-label={t("common.moreActions")} onClick={() => tap()}>
                     <MoreVerticalIcon className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
@@ -307,98 +210,65 @@ export const ExpenseSummaryCard = memo(({
           </div>
         </div>
 
-        <div className="mt-4 space-y-3">
-        {/* Amount + Payer */}
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.25, delay: 0.05 }}
-          className={cn(
-            "grid gap-4 rounded-xl border border-border/60 p-4 sm:grid-cols-2",
-            isLoan ? "bg-status-warning-bg/40" : "bg-muted/20"
-          )}
-        >
-          {isLoan && (
-            <Badge variant="outline" className="w-fit text-xs sm:col-span-2">
-              {t("expenses.loan")}
-            </Badge>
-          )}
+        {isLoan && (
+          <Badge variant="outline" className="mt-3 w-fit text-xs">
+            {t("expenses.loan")}
+          </Badge>
+        )}
 
-          <div className="flex min-w-0 items-center gap-3">
-            <Avatar className="h-10 w-10 shrink-0">
-              <AvatarImage src={expense.profiles?.avatar_url || undefined} alt={expense.profiles?.full_name} />
-              <AvatarFallback className="bg-muted text-xs font-medium">
-                {expense.profiles?.full_name?.split(" ").map((n: string) => n[0]).join("").toUpperCase().slice(0, 2) || "?"}
-              </AvatarFallback>
-            </Avatar>
-            <div className="min-w-0">
-              <p className="text-xs text-muted-foreground">
-                {isLoan ? t("expenses.lentBy") : t("expenses.paidBy")}
-              </p>
-              <p className="truncate font-medium">{expense.profiles?.full_name || t("profile.unknown")}</p>
-              {isLoan && borrowerName ? (
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  {t("expenses.lentTo", { name: borrowerName })}
-                </p>
-              ) : null}
+        {/* Amount + Payer */}
+        <div className="@container mt-4">
+          <div className="flex flex-col items-start justify-between gap-x-6 gap-y-3 @md:flex-row @md:items-end">
+            <p className="max-w-full">
+              <span className="sr-only">{isLoan ? t("expenses.loanAmount") : t("expenses.totalAmount")}: </span>
+              <span
+                className="block whitespace-nowrap font-bold leading-none tracking-tight tabular-nums"
+                style={{ fontSize: `min(3.5rem, calc(${(150 / (amountText.length + 1.5)).toFixed(1)}cqw))` }}
+              >
+                {amountText} <span className="text-[0.5em] tracking-normal">{currencyUnit(expense.currency)}</span>
+              </span>
+            </p>
+            <div className="flex min-w-0 max-w-full items-center gap-2.5">
+              <Avatar className="size-10 shrink-0">
+                <AvatarImage src={expense.profiles?.avatar_url || undefined} alt={expense.profiles?.full_name} />
+                <AvatarFallback className="bg-muted text-xs font-medium">
+                  {getInitials(expense.profiles?.full_name)}
+                </AvatarFallback>
+              </Avatar>
+              <div className="min-w-0 leading-tight">
+                <p className="text-[13px] text-muted-foreground">{isLoan ? t("expenses.lentBy") : t("expenses.paidBy")}</p>
+                <p className="truncate font-semibold">{expense.profiles?.full_name || t("profile.unknown")}</p>
+                {isLoan && borrowerName ? (
+                  <p className="truncate text-[13px] text-muted-foreground">{t("expenses.lentTo", { name: borrowerName })}</p>
+                ) : null}
+              </div>
             </div>
           </div>
+        </div>
 
-          <div className="sm:text-right">
-            <p className="text-xs text-muted-foreground">
-              {isLoan ? t("expenses.loanAmount") : t("expenses.totalAmount")}
-            </p>
-            <p className={cn("mt-0.5 text-xl font-semibold tabular-nums", isLoan ? "text-foreground" : "text-primary")}>
-              {formatNumber(expense.amount)}{" "}
-              <span className="text-sm font-medium text-muted-foreground">{currencyUnit(expense.currency)}</span>
-            </p>
-          </div>
-        </motion.div>
+        {children ? <div className="mt-5">{children}</div> : null}
 
         {/* Your Position */}
         {userPosition && (
           <div
             className={cn(
-              "flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 px-4 py-3",
-              userPosition.isSettled ? "bg-muted/20" : "bg-muted/30"
+              "mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-0.5 rounded-2xl px-4 py-3",
+              userPosition.iOwe > 0 ? "bg-status-error-bg" : "bg-primary/10",
             )}
           >
-            <div className="flex min-w-0 items-start gap-2">
-              <UserIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-              <div className="min-w-0 space-y-0.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-sm font-medium">{t("expense.yourPosition", "Your Position")}</p>
-                  {userPosition.isSettled ? (
-                    <Badge variant="secondary" className="text-xs">
-                      {t("status.settled", "Settled")}
-                    </Badge>
-                  ) : null}
-                </div>
-                {userPosition.iOwe > 0 ? (
-                  <p className="text-xs text-muted-foreground">
-                    {t("expense.youOwe", "You owe")}:{" "}
-                    <span className={cn("font-medium", getOweStatusColors("owe").text)}>
-                      {formatCurrency(userPosition.iOwe, expense.currency)}
-                    </span>
-                  </p>
-                ) : null}
-                {userPosition.iAmOwed > 0 ? (
-                  <p className="text-xs text-muted-foreground">
-                    {t("expense.youAreOwed", "You are owed")}:{" "}
-                    <span className={cn("font-medium", getOweStatusColors("owed").text)}>
-                      {formatCurrency(userPosition.iAmOwed, expense.currency)}
-                    </span>
-                  </p>
-                ) : null}
-              </div>
-            </div>
-            <span className={cn("text-lg font-semibold tabular-nums", statusColors?.text)}>
+            <p className="font-semibold">
+              {userPosition.isSettled
+                ? t(everyonePaid ? "expenses.receipt.allPaid" : "expenses.receipt.youPaid")
+                : userPosition.iOwe > 0
+                  ? t("expenses.receipt.youOwe")
+                  : t("expenses.receipt.youGet")}
+            </p>
+            <p className={cn("whitespace-nowrap text-xl font-bold tabular-nums md:text-2xl", statusColors?.text)}>
               {userPosition.netPosition > 0 ? "+" : userPosition.netPosition < 0 ? "-" : ""}
-              {formatCurrency(userPosition.netPosition, expense.currency)}
-            </span>
+              {formatCurrency(Math.abs(userPosition.netPosition), expense.currency)}
+            </p>
           </div>
         )}
-        </div>
 
         {/* Recurring Info - inline */}
         {recurringData && (
@@ -457,124 +327,7 @@ export const ExpenseSummaryCard = memo(({
             </div>
           </>
         )}
-
-        {/* Inline Comments & Reactions */}
-        {(hasCommentsOrReactions || currentUser) && (
-          <>
-            <Separator className="my-4" />
-            <div className="space-y-5">
-              {(expenseReactions.length > 0 || reactionTypes.length > 0) && (
-                <section
-                  aria-labelledby="expense-reactions-heading"
-                  className="rounded-xl border border-border/60 bg-card px-3 py-2.5 md:px-4 shadow-none"
-                >
-                  <h3 id="expense-reactions-heading" className="sr-only">
-                    {t("expenses.comments.reactionsOnExpense", "Reactions on this expense")}
-                  </h3>
-                  <ReactionBar
-                    reactions={expenseReactions}
-                    reactionTypes={reactionTypes}
-                    onToggle={handleToggleExpenseReaction}
-                    onCreateAndToggle={handleCreateAndToggleExpenseReaction}
-                    size="sm"
-                    variant="social"
-                  />
-                </section>
-              )}
-
-              <section aria-labelledby="expense-discussion-heading">
-                <h3
-                  id="expense-discussion-heading"
-                  className="mb-2 px-0.5 text-xs font-medium text-muted-foreground"
-                >
-                  {t("expenses.comments.discussion", "Discussion")}
-                </h3>
-                <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-none">
-                  <div className="space-y-3 p-3 md:p-4">
-                    {commentsLoading ? (
-                      <div className="flex gap-2.5">
-                        <Skeleton className="h-6 w-6 rounded-full shrink-0" />
-                        <div className="flex-1 space-y-1.5">
-                          <Skeleton className="h-3 w-20" />
-                          <Skeleton className="h-3 w-full" />
-                        </div>
-                      </div>
-                    ) : comments.length > 0 ? (
-                      <div className="space-y-3">
-                        {comments.length > maxVisibleComments && !commentsExpanded && (
-                          <Button
-                            type="button"
-                            variant="link"
-                            size="sm"
-                            className="h-auto w-full justify-center px-0 text-xs text-muted-foreground"
-                            onClick={() => { tap(); setCommentsExpanded(true); }}
-                          >
-                            <ChevronDownIcon className="h-3.5 w-3.5 mr-1" />
-                            {t("expenses.comments.showAll", {
-                              count: comments.length - maxVisibleComments,
-                            })}
-                          </Button>
-                        )}
-                        {comments.length > maxVisibleComments && commentsExpanded && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="w-full text-xs text-muted-foreground hover:text-foreground"
-                            onClick={() => { tap(); setCommentsExpanded(false); }}
-                          >
-                            <ChevronUpIcon className="h-3.5 w-3.5 mr-1" />
-                            {t("expenses.comments.showLess", "Show less")}
-                          </Button>
-                        )}
-                        {(commentsExpanded ? comments : comments.slice(-maxVisibleComments)).map((comment) => (
-                          <CommentItem
-                            key={comment.id}
-                            comment={comment}
-                            currentUserId={currentUser?.id}
-                            currentUser={currentUser}
-                            participants={participants}
-                            reactions={getReactionsForComment(comment.id)}
-                            reactionTypes={reactionTypes}
-                            onToggleReaction={(rtId) => handleToggleCommentReaction(comment.id, rtId)}
-                            onCreateAndToggleReaction={(emojiMartId, nativeEmoji, label) => handleCreateAndToggleCommentReaction(comment.id, emojiMartId, nativeEmoji, label)}
-                            onReply={handleReply(comment.id)}
-                            onUpdate={updateComment}
-                            onDelete={deleteComment}
-                            isSubmitting={isSubmitting}
-                          getReactionsForComment={getReactionsForComment}
-                          onToggleReplyReaction={handleToggleCommentReaction}
-                          onCreateAndToggleReplyReaction={handleCreateAndToggleCommentReaction}
-                          maxVisibleReplies={maxVisibleComments}
-                        />
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-sm text-muted-foreground pl-3">
-                        {t("expenses.comments.empty", "No comments yet. Be the first to comment!")}
-                      </p>
-                    )}
-
-                    {currentUser && (
-                      <div className="border-t border-border/60 pt-3 pl-3">
-                        <CommentInput
-                          currentUser={currentUser}
-                          participants={participants}
-                          commenters={derivedCommenters}
-                          onSubmit={handleAddComment}
-                          isSubmitting={isSubmitting}
-                          customReactions={reactionTypes}
-                          compact={false}
-                        />
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </section>
-            </div>
-          </>
-        )}
-      </CardContent>
-    </Card>
+    </div>
   );
 });
 

@@ -1,7 +1,8 @@
 import { BrandScene } from "@/components/brand/brand-scene";
 import { useOne, useGo, useGetIdentity } from "@refinedev/core";
 import { useParams } from "react-router";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PaidStamp, Paper, PeekingReceipt, Perforation } from "@/components/brand/paper";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageContent } from "@/components/ui/page-content";
@@ -10,11 +11,11 @@ import { PaymentWithProfiles } from "../types";
 import { Profile } from "@/modules/profile/types";
 import { Badge } from "@/components/ui/badge";
 import { UserDisplay } from "@/components/user-display";
-import { formatDate, formatNumber } from "@/lib/locale-utils";
+import { formatCurrency, formatDate } from "@/lib/locale-utils";
 import { useTranslation } from "react-i18next";
 
 import { useHaptics } from '@/hooks/use-haptics';
-import { ArrowLeftIcon, HandCoinsIcon } from "@/components/ui/icons";
+import { ArrowLeftIcon } from "@/components/ui/icons";
 interface PaymentExtended extends PaymentWithProfiles {
   groups?: { id: string; name: string };
   friendships?: { id: string };
@@ -77,7 +78,7 @@ export const PaymentShow = () => {
         <Button
           variant="ghost"
           size="icon"
-          className="mt-0.5 h-9 w-9 shrink-0"
+          className="mt-0.5 h-11 w-11 shrink-0"
           onClick={() => { tap(); go({ to: "/" }); }}
           aria-label={t("common.back", { defaultValue: "Back" })}
         >
@@ -90,99 +91,65 @@ export const PaymentShow = () => {
         />
       </div>
 
-      {/* Payment Amount Card */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <HandCoinsIcon className="h-5 w-5 text-semantic-positive" />
-            {t("payments.amount", "Amount")}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="text-3xl font-bold tabular-nums text-semantic-positive">
-            {formatNumber(payment.amount)} {payment.currency || "VND"}
-          </div>
-        </CardContent>
-      </Card>
+      {/* One receipt: the money, who handed it to whom, then the small print */}
+      <Paper className="mt-16 md:mt-10 pb-5 pt-6 md:pb-6 md:pt-8">
+        <PeekingReceipt mood="happy" className="md:w-[9.5rem]" />
+        <p className="text-sm text-muted-foreground">{t("payments.amount", "Amount")}</p>
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
+          <p className="min-w-0 break-words text-[clamp(1.75rem,9vw,2.75rem)] font-extrabold leading-tight tabular-nums">
+            {formatCurrency(payment.amount, payment.currency || "VND")}
+          </p>
+          <PaidStamp label={t("expenses.paid", "Paid")} />
+        </div>
 
-      {/* Payment Details Card */}
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("common.details", "Details")}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          {/* From/To Section */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* From User */}
-            <div className="space-y-2">
-              <p className="text-sm text-muted-foreground">{t("payments.from", "From")}</p>
-              {fromProfile ? (
+        <Perforation className="my-6" />
+
+        <div className="grid gap-6 sm:grid-cols-2">
+          {([
+            [t("payments.from", "From"), fromProfile, payment.from_user],
+            [t("payments.to", "To"), toProfile, payment.to_user],
+          ] as const).map(([label, person, userId]) => (
+            <div key={label} className="min-w-0 space-y-2">
+              <p className="text-sm text-muted-foreground">{label}</p>
+              {person ? (
                 <UserDisplay
-                  user={{
-                    id: fromProfile.id,
-                    full_name: fromProfile.full_name,
-                    avatar_url: fromProfile.avatar_url ?? null,
-                  }}
+                  user={{ id: person.id, full_name: person.full_name, avatar_url: person.avatar_url ?? null }}
                   size="md"
                   excludeGroupIds={group?.id ? [group.id] : undefined}
                   badges={
-                    identity?.id === payment.from_user ? (
-                      <Badge variant="secondary" className="text-xs">You</Badge>
+                    identity?.id === userId ? (
+                      <Badge variant="secondary" className="text-xs">{t("common.you", "You")}</Badge>
                     ) : undefined
                   }
                 />
               ) : (
-                <p className="font-medium">Unknown</p>
+                <p className="font-medium">{t("profile.unknown", "Unknown")}</p>
               )}
             </div>
+          ))}
+        </div>
 
-            {/* To User */}
-            <div className="space-y-2">
-              <p className="text-sm text-muted-foreground">{t("payments.to", "To")}</p>
-              {toProfile ? (
-                <UserDisplay
-                  user={{
-                    id: toProfile.id,
-                    full_name: toProfile.full_name,
-                    avatar_url: toProfile.avatar_url ?? null,
-                  }}
-                  size="md"
-                  excludeGroupIds={group?.id ? [group.id] : undefined}
-                  badges={
-                    identity?.id === payment.to_user ? (
-                      <Badge variant="secondary" className="text-xs">You</Badge>
-                    ) : undefined
-                  }
-                />
-              ) : (
-                <p className="font-medium">Unknown</p>
-              )}
+        <Perforation className="my-6" />
+
+        <dl className="grid gap-4 sm:grid-cols-2">
+          {group ? (
+            <div>
+              <dt className="text-sm text-muted-foreground">{t("common.group", "Group")}</dt>
+              <dd className="mt-1 break-words font-medium">{group.name}</dd>
             </div>
+          ) : null}
+          <div>
+            <dt className="text-sm text-muted-foreground">{t("payments.date", "Date")}</dt>
+            <dd className="mt-1 font-medium">{formatDate(payment.payment_date)}</dd>
           </div>
-
-          {/* Context (Group or Friend) */}
-          {group && (
-            <div className="space-y-2">
-              <p className="text-sm text-muted-foreground">{t("common.group", "Group")}</p>
-              <Badge variant="outline">{group.name}</Badge>
+          {payment.note ? (
+            <div className="sm:col-span-2">
+              <dt className="text-sm text-muted-foreground">{t("payments.note", "Note")}</dt>
+              <dd className="mt-1 whitespace-pre-wrap break-words rounded-xl bg-muted p-3 text-sm">{payment.note}</dd>
             </div>
-          )}
-
-          {/* Payment Date */}
-          <div className="space-y-2">
-            <p className="text-sm text-muted-foreground">{t("payments.date", "Date")}</p>
-            <p className="font-medium">{formatDate(payment.payment_date)}</p>
-          </div>
-
-          {/* Note */}
-          {payment.note && (
-            <div className="space-y-2">
-              <p className="text-sm text-muted-foreground">{t("payments.note", "Note")}</p>
-              <p className="text-sm bg-muted p-3 rounded-lg">{payment.note}</p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+          ) : null}
+        </dl>
+      </Paper>
       </PageContent>
     </PageContainer>
   );

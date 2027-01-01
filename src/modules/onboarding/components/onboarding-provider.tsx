@@ -9,6 +9,7 @@ import {
 import { useGetIdentity } from "@refinedev/core";
 import { useLocation, useNavigate } from "react-router";
 
+import { setRail } from "@/components/ui/floating-rail/rail-store";
 import type { Profile } from "@/modules/profile/types";
 
 import type { OnboardingContextValue } from "../types";
@@ -187,6 +188,12 @@ export function OnboardingProvider({
 
   const showTutorial =
     isAuthenticated && !identityLoading && isActive && stepConfig !== null;
+
+  // The tour points at the floating quick menu, so it must not be tucked away
+  useEffect(() => {
+    setRail({ hold: showTutorial });
+    return () => setRail({ hold: false });
+  }, [showTutorial]);
 
   return (
     <OnboardingContext.Provider value={contextValue}>

@@ -6,7 +6,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import { ChevronDownIcon, FairPayIcon } from "@/components/ui/icons";
+import { ChevronDownIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import type { ChatMessage as ChatMessageType } from "../types";
 import { parseAssistantStream } from "../utils/parse-assistant-stream";
@@ -36,6 +36,9 @@ function getInitials(name?: string): string {
     .join("")
     .toUpperCase();
 }
+
+/** Answers with figures come as a slip torn off the roll. */
+const TORN_SLIP = "brand-teeth-top relative mt-2.5 rounded-b-2xl bg-card shadow-sm [&>*]:rounded-t-none [&>*]:border-0 [&>*]:bg-transparent [&>*]:shadow-none";
 
 /** Format an ISO timestamp as "HH:mm" (24-hour). Returns empty string on parse failure. */
 function formatTime(iso: string): string {
@@ -85,11 +88,7 @@ export const ChatMessage = memo(function ChatMessage({
   return (
     <div className={cn("flex gap-2.5", isUser ? "justify-end" : "justify-start")}>
       {!isUser && (
-        <Avatar className="h-8 w-8 shrink-0 border bg-background">
-          <AvatarFallback className="bg-background p-1 text-primary">
-            <FairPayIcon size={22} className="rounded-sm" />
-          </AvatarFallback>
-        </Avatar>
+        <img src="/assets/brand/bubble/chat-open.webp" alt="FairPay" width={32} height={32} className={cn("size-8 shrink-0", richSurface && "@max-lg/chat:hidden")} />
       )}
 
       <div
@@ -110,7 +109,7 @@ export const ChatMessage = memo(function ChatMessage({
               : "rounded-2xl px-3.5 py-2.5 text-[14px] leading-[1.55] shadow-sm",
             isUser
               ? "rounded-2xl rounded-br-sm bg-primary px-3.5 py-2.5 text-[14px] leading-[1.55] text-primary-foreground shadow-sm"
-              : !richSurface && "rounded-bl-sm border bg-card text-card-foreground",
+              : !richSurface && "rounded-tl-sm bg-card text-card-foreground",
             isError && !richSurface && "border-destructive/30 bg-destructive/10 text-destructive",
             // Inline blinking cursor at the end of the last block, so it tracks
             // the last character of the streaming text.
@@ -149,7 +148,9 @@ export const ChatMessage = memo(function ChatMessage({
             />
           ) : null}
 
-          {readDigest ? (
+          {richSurface ? (
+            <div className={TORN_SLIP}>
+              {readDigest ? (
             <ReadDigestCard
               bag={readDigest}
               language={responseLanguage}
@@ -162,6 +163,8 @@ export const ChatMessage = memo(function ChatMessage({
               language={responseLanguage}
               onQuickPrompt={onQuickPrompt}
             />
+          ) : null}
+            </div>
           ) : (
             <ReactMarkdown
               components={{
@@ -195,7 +198,7 @@ export const ChatMessage = memo(function ChatMessage({
       </div>
 
       {isUser && (
-        <Avatar className="h-8 w-8 shrink-0">
+        <Avatar className="h-8 w-8 shrink-0 @max-lg/chat:hidden">
           <AvatarImage src={userInfo?.avatar_url ?? undefined} alt={userInfo?.full_name ?? "You"} />
           <AvatarFallback>{userInitials}</AvatarFallback>
         </Avatar>

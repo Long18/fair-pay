@@ -6,11 +6,11 @@ import { loadModel } from "@/lib/local-llm/client";
 import type { WebLlmModelId } from "@/lib/local-llm/types";
 import { Button } from "@/components/ui/button";
 import {
-  FairPayIcon,
   MenuIcon,
   MessageSquareIcon,
   SparklesIcon,
   Trash2Icon,
+  XIcon,
 } from "@/components/ui/icons";
 import {
   Sheet,
@@ -18,11 +18,14 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { BubbleFace } from "@/components/ui/floating-rail";
+import { Maximize2, Minimize2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useHaptics } from "@/hooks/use-haptics";
 import type { Profile } from "@/modules/profile/types";
 import { useAiChatContext } from "../AiChatContext";
 import { useAiChatDisplayLanguage } from "../hooks/use-ai-chat-display-language";
+import { useAssistantMood } from "../hooks/use-assistant-mood";
 import { ChatEmptyState } from "./ChatEmptyState";
 import { ChatInput } from "./ChatInput";
 import { ChatInsightsPanel } from "./ChatInsightsPanel";
@@ -37,12 +40,21 @@ function firstNameFrom(fullName?: string | null): string | undefined {
   return fullName.trim().split(/\s+/)[0];
 }
 
+interface AiChatViewProps {
+  /** Narrow panel or phone sheet: one column, whatever the screen width. */
+  compact?: boolean;
+  onExpand?: () => void;
+  onShrink?: () => void;
+  onClose: () => void;
+}
+
 /** Chat UI body (sidebar + thread) sized to fill a dialog or other fixed-height shell. */
-export const AiChatView = memo(function AiChatView() {
+export const AiChatView = memo(function AiChatView({ compact = false, onExpand, onShrink, onClose }: AiChatViewProps) {
   const displayLanguage = useAiChatDisplayLanguage();
   const { t } = useTranslation(undefined, { lng: displayLanguage });
   const { data: identity } = useGetIdentity<Profile>();
   const { tap } = useHaptics();
+  const { mood, status } = useAssistantMood();
   const {
     messages,
     isLoading,
@@ -133,49 +145,80 @@ export const AiChatView = memo(function AiChatView() {
     language: displayLanguage,
   };
 
+  const historyButton = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      className="size-11 shrink-0 rounded-xl text-muted-foreground"
+      onClick={() => {
+        tap();
+        setMobileHistoryOpen(true);
+      }}
+      aria-label={t("aiChat.chatHistory")}
+    >
+      <MenuIcon size={17} />
+    </Button>
+  );
+  const resize = onExpand ?? onShrink;
+  const windowButtons = (
+    <div className="flex shrink-0 items-center">
+      {resize ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="size-11 rounded-xl text-muted-foreground"
+          onClick={() => {
+            tap();
+            resize();
+          }}
+          aria-label={onExpand ? t("aiChat.expandWindow") : t("aiChat.shrinkWindow")}
+        >
+          {onExpand ? <Maximize2 className="size-[17px]" /> : <Minimize2 className="size-[17px]" />}
+        </Button>
+      ) : null}
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="relative z-20 size-11 rounded-xl text-muted-foreground"
+        onClick={onClose}
+        aria-label={t("aiChat.closeAssistant")}
+      >
+        <XIcon className="size-5" />
+      </Button>
+    </div>
+  );
+
   return (
-    <div className="flex h-full min-h-0 flex-col bg-background">
+    <div className="@container/chat flex h-full min-h-0 flex-col bg-background">
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {/* Desktop sidebar */}
-        <div className="hidden h-full w-[260px] shrink-0 lg:block xl:w-[280px]">
+        <div className={cn("hidden h-full w-[260px] shrink-0 xl:w-[280px]", !compact && "lg:block")}>
           <ChatSidebar {...sidebarProps} />
         </div>
 
         {/* Main pane */}
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border/60 px-3 py-2 pr-12 sm:px-4 sm:py-2.5 sm:pr-14">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="h-9 w-9 shrink-0 rounded-xl border-border/60 shadow-none lg:hidden"
-                onClick={() => {
-                  tap();
-                  setMobileHistoryOpen(true);
-                }}
-                aria-label={t("aiChat.chatHistory")}
-              >
-                <MenuIcon size={17} />
-              </Button>
-              <div
-                className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border/60 bg-card shadow-none sm:flex"
-                aria-hidden
-              >
-                <FairPayIcon size={18} className="rounded-sm" />
+          <header className={cn("shrink-0 border-b border-border/60", compact ? "px-2 pb-1.5 pt-2" : "flex items-center justify-between gap-2 px-4 py-2")}>
+            <div className={cn("flex min-w-0 items-center gap-2.5", compact && "pl-[6.25rem]")}>
+              {compact ? null : (
+                <>
+                  <span className="lg:hidden">{historyButton}</span>
+                  <span className="size-11 shrink-0"><BubbleFace who="chat" mood={mood} /></span>
+                </>
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-base font-bold leading-tight">{t("aiChat.title")}</p>
+                <p className="truncate text-[13px] leading-tight text-muted-foreground" aria-live="polite">{status}</p>
               </div>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold leading-tight sm:text-[15px]">
-                  {t("aiChat.title")}
-                </p>
-                <p className="hidden truncate text-[11px] text-muted-foreground sm:block">
-                  {t("aiChat.subtitle")}
-                </p>
-              </div>
+              {compact ? windowButtons : null}
             </div>
 
-            <div className="flex shrink-0 items-center gap-1">
-              <div className="mr-0.5 inline-flex rounded-xl border border-border/60 bg-muted/40 p-0.5">
+            <div className={cn("flex shrink-0 items-center gap-1", compact && "mt-2 justify-between")}>
+              {compact ? historyButton : null}
+              <div className="inline-flex rounded-xl border border-border/60 bg-muted/40 p-0.5">
                 {(["chat", "insights"] as const).map((tab) => (
                   <button
                     key={tab}
@@ -185,21 +228,15 @@ export const AiChatView = memo(function AiChatView() {
                       setActiveTab(tab);
                     }}
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-[10px] px-2.5 py-1 text-[11px] font-semibold transition-colors sm:px-3 sm:text-[12px]",
+                      "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[10px] px-3 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-10",
                       activeTab === tab
                         ? "bg-card text-foreground shadow-none"
                         : "text-muted-foreground hover:text-foreground",
                     )}
                     aria-current={activeTab === tab ? "page" : undefined}
                   >
-                    {tab === "chat" ? (
-                      <MessageSquareIcon size={12} />
-                    ) : (
-                      <SparklesIcon size={12} />
-                    )}
-                    <span className="hidden sm:inline">
-                      {tab === "chat" ? t("aiChat.tabs.chat") : t("aiChat.tabs.insights")}
-                    </span>
+                    {tab === "chat" ? <MessageSquareIcon size={13} /> : <SparklesIcon size={13} />}
+                    {tab === "chat" ? t("aiChat.tabs.chat") : t("aiChat.tabs.insights")}
                   </button>
                 ))}
               </div>
@@ -213,10 +250,11 @@ export const AiChatView = memo(function AiChatView() {
                 }}
                 disabled={messages.length === 0 && !pendingPreview}
                 aria-label={t("aiChat.clearChat")}
-                className="h-8 w-8 rounded-lg text-muted-foreground hover:text-destructive"
+                className="size-11 rounded-xl text-muted-foreground hover:text-destructive"
               >
-                <Trash2Icon size={14} />
+                <Trash2Icon size={16} />
               </Button>
+              {compact ? null : windowButtons}
             </div>
           </header>
 
@@ -235,7 +273,7 @@ export const AiChatView = memo(function AiChatView() {
                 <div className="mx-auto w-full max-w-3xl min-w-0 space-y-3">
                   {isEmpty && (
                     <div
-                      className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 animate-in fade-in-0 slide-in-from-bottom-1 duration-300"
+                      className="flex min-w-0 flex-wrap gap-2 animate-in fade-in-0 slide-in-from-bottom-1 duration-300"
                       role="group"
                       aria-label={t("aiChat.quickActionsLabel")}
                     >
@@ -246,7 +284,7 @@ export const AiChatView = memo(function AiChatView() {
                           onClick={() => handleSuggestion(pill.prompt)}
                           disabled={inputDisabled}
                           className={cn(
-                            "min-w-0 rounded-xl border border-border/60 bg-card px-3 py-2.5 text-left text-xs font-medium text-foreground shadow-none",
+                            "min-h-11 min-w-0 cursor-pointer rounded-full border border-border/60 bg-card px-4 text-left text-[13px] font-medium text-foreground shadow-none",
                             "transition-colors hover:border-primary/30 hover:bg-muted/40",
                             "disabled:pointer-events-none disabled:opacity-40",
                             pill.key === "balances" || pill.key === "expense"

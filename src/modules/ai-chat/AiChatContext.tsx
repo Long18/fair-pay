@@ -18,6 +18,8 @@ import { journeyTracking } from "@/lib/journey-tracking";
 type AiChatCtx = ReturnType<typeof useAiChat> & {
   /** True for ~1.4 s after isLoading transitions false — drives FAB "done" flash. */
   fabDone: boolean;
+  /** An answer arrived while the panel was closed. */
+  hasUnread: boolean;
   isChatOpen: boolean;
   setChatOpen: (open: boolean) => void;
   openChat: () => void;
@@ -30,6 +32,8 @@ export function AiChatProvider({ children }: { children: ReactNode }) {
   const chat = useAiChat();
   const [fabDone, setFabDone] = useState(false);
   const [isChatOpen, setChatOpen] = useState(false);
+  const [hasUnread, setHasUnread] = useState(false);
+  if (isChatOpen && hasUnread) setHasUnread(false);
   const prevLoading = useRef(chat.isLoading);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -37,6 +41,7 @@ export function AiChatProvider({ children }: { children: ReactNode }) {
     // Detect isLoading false→true→false cycle (a reply just finished).
     if (prevLoading.current && !chat.isLoading && chat.messages.length > 0) {
       setFabDone(true);
+      setHasUnread(true);
       if (timerRef.current) clearTimeout(timerRef.current);
       timerRef.current = setTimeout(() => setFabDone(false), 1400);
     }
@@ -63,12 +68,13 @@ export function AiChatProvider({ children }: { children: ReactNode }) {
     () => ({
       ...chat,
       fabDone,
+      hasUnread,
       isChatOpen,
       setChatOpen,
       openChat,
       closeChat,
     }),
-    [chat, fabDone, isChatOpen, openChat, closeChat],
+    [chat, fabDone, hasUnread, isChatOpen, openChat, closeChat],
   );
 
   return <AiChatContext.Provider value={value}>{children}</AiChatContext.Provider>;

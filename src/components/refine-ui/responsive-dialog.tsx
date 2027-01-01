@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { HeaderPeek } from "@/components/brand/paper"
 import { cn } from "@/lib/utils"
 import {
   Drawer,
@@ -28,7 +29,12 @@ interface ResponsiveDialogProps {
   children: React.ReactNode
   showCancel?: boolean
   className?: string
+  /** The receipt looks over the line under the title. For the flows about money. */
+  peek?: boolean
 }
+
+/** Title on the stub of the receipt, the form below the tear line. */
+const PEEK_HEADER = "relative border-b-2 border-dashed pb-4 pr-32 text-left"
 
 export function ResponsiveDialog({
   open,
@@ -38,6 +44,7 @@ export function ResponsiveDialog({
   children,
   showCancel = false,
   className,
+  peek = false,
 }: ResponsiveDialogProps) {
   const { t } = useTranslation()
   const isDesktop = useMediaQuery("(min-width: 768px)")
@@ -51,13 +58,14 @@ export function ResponsiveDialog({
             "flex max-h-[90dvh] flex-col overflow-hidden"
           )}
         >
-          <DialogHeader className="shrink-0">
+          <DialogHeader className={cn("shrink-0", peek && PEEK_HEADER)}>
             <DialogTitle>{title}</DialogTitle>
             {description ? (
               <DialogDescription>{description}</DialogDescription>
             ) : (
               <DialogDescription className="sr-only">{title}</DialogDescription>
             )}
+            {peek ? <HeaderPeek /> : null}
           </DialogHeader>
           <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
             {children}
@@ -70,13 +78,14 @@ export function ResponsiveDialog({
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className="max-h-[85dvh]">
-        <DrawerHeader className="shrink-0 text-left">
+        <DrawerHeader className={cn("shrink-0 text-left", peek && cn(PEEK_HEADER, "mx-4 mb-3 px-0"))}>
           <DrawerTitle>{title}</DrawerTitle>
           {description ? (
             <DrawerDescription>{description}</DrawerDescription>
           ) : (
             <DrawerDescription className="sr-only">{title}</DrawerDescription>
           )}
+          {peek ? <HeaderPeek /> : null}
         </DrawerHeader>
         <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4">
           {children}

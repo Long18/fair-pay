@@ -1,8 +1,8 @@
+import { dateUtils } from "@/lib/date-utils";
 import { useGo } from "@refinedev/core";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ActivityItem } from "@/hooks/use-recent-activity";
-import { formatDistanceToNow } from "date-fns";
 import { formatNumber } from "@/lib/locale-utils";
 
 import { ReceiptIcon, HandCoinsIcon, ActivityIcon } from "@/components/ui/icons";
@@ -138,7 +138,7 @@ export const ActivityFeed = ({ items, isLoading }: ActivityFeedProps) => {
                     </Badge>
                   )}
                   <span className="text-xs text-muted-foreground">
-                    {formatDistanceToNow(new Date(item.date), { addSuffix: true })}
+                    {dateUtils.formatRelative(new Date(item.date))}
                   </span>
                 </div>
               </div>

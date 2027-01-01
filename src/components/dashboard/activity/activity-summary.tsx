@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useTranslation } from "react-i18next";
 import { Card, CardContent } from "@/components/ui/card";
 import { useHaptics } from "@/hooks/use-haptics";
 import { ArrowDownIcon, ArrowUpIcon, ScaleIcon, ChevronDownIcon, ChevronUpIcon } from "@/components/ui/icons";
@@ -32,24 +33,25 @@ export const ActivitySummary: React.FC<ActivitySummaryProps> = ({
   onToggleCollapse,
   className,
 }) => {
+  const { t } = useTranslation();
   const { tap } = useHaptics();
   const metrics = [
     {
-      label: "You Owe",
+      label: t("dashboard.youOwe", "You owe"),
       value: totalOwed,
       icon: ArrowDownIcon,
       colorClass: "text-semantic-negative",
       bgClass: "bg-semantic-negative/10",
     },
     {
-      label: "Owed to You",
+      label: t("dashboard.youAreOwed", "You are owed"),
       value: totalToReceive,
       icon: ArrowUpIcon,
       colorClass: "text-semantic-positive",
       bgClass: "bg-semantic-positive/10",
     },
     {
-      label: "Net Balance",
+      label: t("dashboard.netBalance", "Net balance"),
       value: Math.abs(netBalance),
       icon: ScaleIcon,
       colorClass: netBalance > 0 ? "text-semantic-positive" : netBalance < 0 ? "text-semantic-negative" : "text-semantic-neutral",
@@ -66,10 +68,10 @@ export const ActivitySummary: React.FC<ActivitySummaryProps> = ({
           <button type="button"
             onClick={() => { tap(); onToggleCollapse?.(); }}
             className="flex items-center justify-between w-full mb-4 md:hidden focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 rounded-md p-2 -m-2"
-            aria-label={isCollapsed ? "Expand summary" : "Collapse summary"}
+            aria-label={t("dashboard.summary", "Summary")}
             aria-expanded={!isCollapsed}
           >
-            <h3 className="text-base font-semibold">Summary</h3>
+            <h3 className="text-base font-semibold">{t("dashboard.summary", "Summary")}</h3>
             {isCollapsed ? (
               <ChevronDownIcon className="h-5 w-5 text-muted-foreground" />
             ) : (
@@ -80,7 +82,7 @@ export const ActivitySummary: React.FC<ActivitySummaryProps> = ({
 
         {/* Desktop: Always show title */}
         {!onToggleCollapse && (
-          <h3 className="text-base font-semibold mb-4 hidden md:block">Summary</h3>
+          <h3 className="text-base font-semibold mb-4 hidden md:block">{t("dashboard.summary", "Summary")}</h3>
         )}
 
         {/* Metrics Grid */}

@@ -1,8 +1,9 @@
+import { Perforation } from "@/components/brand/paper";
 import { BrandScene } from "@/components/brand/brand-scene";
 import { useList, useGetIdentity, useGo } from "@refinedev/core";
 import { useSearchParams } from "react-router";
 import { useInstantDelete } from "@/hooks/use-instant-mutation";
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -248,7 +249,7 @@ export const FriendListContent = ({ variant = "default" }: FriendListContentProp
       : 0;
 
   const sectionCardClass = compact
-    ? "rounded-xl border border-border/60 shadow-none"
+    ? "rounded-[1.25rem] border-0 shadow-none"
     : undefined;
   const sectionHeaderClass = compact ? "py-3" : undefined;
 
@@ -288,7 +289,7 @@ export const FriendListContent = ({ variant = "default" }: FriendListContentProp
     <Card
       className={cn(
         sectionCardClass,
-        compact && "border-primary/25 bg-card ring-1 ring-primary/10"
+        "brand-paper brand-teeth rounded-b-none border-0 px-0 [--paper-pad:1.5rem]"
       )}
     >
       <CardHeader className={cn(sectionHeaderClass, compact && "space-y-3 pb-3")}>
@@ -309,10 +310,12 @@ export const FriendListContent = ({ variant = "default" }: FriendListContentProp
             <p>{t('friends.noFriends', 'No friends yet. Add someone to start splitting expenses!')}</p>
           </div>
         ) : (
-          <div className={compact ? "space-y-2" : "space-y-3"}>
-            {paginatedAcceptedFriends.map((friend) => (
+          <div>
+            {paginatedAcceptedFriends.map((friend, index) => (
+              <Fragment key={friend.friendship_id}>
+              {index > 0 ? <Perforation /> : null}
               <FriendRow
-                key={friend.friendship_id}
+                className="-mx-3 border-0"
                 friend={{
                   id: friend.user_id,
                   full_name: friend.full_name,
@@ -322,6 +325,7 @@ export const FriendListContent = ({ variant = "default" }: FriendListContentProp
                 onNavigate={() => go({ to: `/friends/${friend.friendship_id}` })}
                 onRemove={() => handleRemoveFriend(friend)}
               />
+              </Fragment>
             ))}
           </div>
         )}
@@ -565,8 +569,8 @@ export const FriendListContent = ({ variant = "default" }: FriendListContentProp
           </div>
 
           {compact ? (
-            <Card className={sectionCardClass}>
-              <CardContent className="pt-4">
+            <Card className={cn(sectionCardClass, "has-[[data-suggestions]:empty]:hidden")}>
+              <CardContent data-suggestions className="pt-4">
                 <PeopleYouMayKnowList limit={REQUEST_PREVIEW} />
               </CardContent>
             </Card>

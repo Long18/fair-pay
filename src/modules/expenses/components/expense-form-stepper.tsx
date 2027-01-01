@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 
 const EXPENSE_FORM_STEPS = [
@@ -15,11 +16,12 @@ interface ExpenseFormStepperProps {
 }
 
 export function ExpenseFormStepper({ activeStep, className }: ExpenseFormStepperProps) {
+  const { t } = useTranslation();
   const activeIndex = EXPENSE_FORM_STEPS.findIndex((s) => s.key === activeStep);
 
   return (
     <nav
-      aria-label="Expense form progress"
+      aria-label={t("expenses.steps.label")}
       className={cn("mb-4 flex items-center gap-1", className)}
     >
       {EXPENSE_FORM_STEPS.map((step, index) => {
@@ -43,7 +45,7 @@ export function ExpenseFormStepper({ activeStep, className }: ExpenseFormStepper
                 isActive ? "text-foreground" : "text-muted-foreground",
               )}
             >
-              {step.label}
+              {t(`expenses.steps.${step.key}`, step.label)}
             </span>
           </div>
         );

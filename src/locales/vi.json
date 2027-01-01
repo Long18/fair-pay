@@ -60,7 +60,8 @@
     "viewAll": "Xem tất cả",
     "warning": "Lưu ý",
     "status": "Trạng thái",
-    "unknownError": "Lỗi không xác định"
+    "unknownError": "Lỗi không xác định",
+    "moreActions": "Thêm thao tác"
   },
   "auth": {
     "login": "Đăng nhập",
@@ -462,7 +463,14 @@
       },
       "mobileOptInHint": "Hiệu ứng ao vịt dùng GPU — bật nếu máy bạn ổn định.",
       "mobileOptInCta": "Bật hiệu ứng ao"
-    }
+    },
+    "quickHints": {
+      "addExpense": "Ghi một khoản mới",
+      "settleUp": "Trả hoặc ghi đã nhận",
+      "createGroup": "Chia tiền cùng nhiều người",
+      "inviteFriend": "Thêm người để chia"
+    },
+    "summary": "Tóm tắt"
   },
   "groups": {
     "table": {
@@ -784,7 +792,7 @@
     "invalidAmount": "Số tiền không hợp lệ",
     "markAsPaid": "Đánh dấu đã trả",
     "moreOptions": "Tùy chọn thêm",
-    "newExpense": "New",
+    "newExpense": "Thêm khoản",
     "noPermissionTooltip": "Chỉ người nợ hoặc quản trị viên đánh dấu được khoản này",
     "outcome": "Kết quả",
     "outcomeOwesYou": "{{name}} nợ bạn {{amount}}{{sym}}",
@@ -861,6 +869,31 @@
       "seeAll": "Xem tất cả",
       "all": "Tất cả nhóm và bạn bè",
       "oneOnOne": "Chỉ hai người"
+    },
+    "receipt": {
+      "stripLabel": "Đã góp {{paid}} trên {{total}}",
+      "collected": "Đã góp",
+      "missing": "Còn thiếu {{amount}}",
+      "complete": "Đủ cả rồi",
+      "noComments": "Chưa ai nói gì. Bạn mở lời trước nhé.",
+      "allPaid": "Mọi người đã trả xong",
+      "youPaid": "Bạn đã trả xong phần mình",
+      "youOwe": "Bạn cần trả",
+      "youGet": "Bạn sẽ nhận lại",
+      "splitFor_one": "Chia cho {{count}} người",
+      "splitFor_other": "Chia cho {{count}} người",
+      "paidSoFar": "Còn lại, đã trả {{amount}}",
+      "paidTheBill": "Người trả hóa đơn"
+    },
+    "backHome": "Về trang chủ",
+    "deleted": "Đã xoá khoản chi",
+    "deleteFailed": "Chưa xoá được khoản chi: {{message}}",
+    "steps": {
+      "label": "Các bước nhập khoản chi",
+      "details": "Chi tiết",
+      "participants": "Người",
+      "split": "Chia",
+      "review": "Xem lại"
     }
   },
   "recurring": {
@@ -2844,7 +2877,9 @@
       "idleDetail": "Nhập tin nhắn — mô hình sẽ tự tải khi gửi lần đầu.",
       "loadingHintDownload": "Lần tải đầu có thể vài phút. Giữ tab này mở.",
       "loadingHintCached": "Đang nạp bộ trọng số đã có trên thiết bị.",
-      "loadingHintError": "Chọn mô hình khác hoặc giải phóng dung lượng, rồi thử lại."
+      "loadingHintError": "Chọn mô hình khác hoặc giải phóng dung lượng, rồi thử lại.",
+      "answering": "Đang xem sổ…",
+      "onDevice": "Chạy trên máy bạn"
     },
     "suggestions": {
       "label": "Gợi ý",
@@ -2887,7 +2922,10 @@
       "noModelsDownloaded": "Chưa tải mô hình nào",
       "webLlmRuntime": "WebLLM {{version}} · chạy trên thiết bị",
       "weakForExpenses": "Khó thêm chi tiêu"
-    }
+    },
+    "openAssistantUnread": "Mở Trợ lý FairPay, có câu trả lời mới",
+    "expandWindow": "Mở cửa sổ lớn",
+    "shrinkWindow": "Thu nhỏ cửa sổ"
   },
   "about": {
     "mission": {

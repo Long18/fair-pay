@@ -17,8 +17,9 @@ import { useOnboarding } from '@/modules/onboarding';
 import { useHaptics } from '@/hooks/use-haptics';
 import { usePushNotification } from '@/modules/notifications/hooks/use-push-notification';
 import { journeyTracking } from '@/lib/journey-tracking';
+import { PeekingReceipt } from '@/components/brand/paper';
 import { StaggerChildren } from '@/lib/motion';
-const SETTINGS_CARD = 'rounded-xl border border-border/60 shadow-none';
+const SETTINGS_CARD = 'rounded-[1.25rem] border-0 shadow-none';
 
 export function SettingsPage() {
   const {
@@ -68,25 +69,26 @@ export function SettingsPage() {
       </div>
 
       <Tabs defaultValue="display" className="space-y-4 sm:space-y-6">
-        <div className="flex w-full justify-center px-1 sm:px-0">
-          <TabsList className="grid h-auto w-full grid-cols-3 gap-1 overflow-hidden rounded-xl border border-border bg-muted/40 p-1">
+        <div className="relative flex w-full justify-center px-1 sm:px-0">
+          <PeekingReceipt className="w-[5.5rem] md:w-[7rem] [&>img]:top-[calc(100%-0.4rem)] md:[&>img]:top-[calc(100%-0.5rem)]" />
+          <TabsList className="grid h-auto w-full grid-cols-3 gap-1 overflow-hidden rounded-xl border border-border bg-muted p-1">
             <TabsTrigger
               value="display"
-              className="flex min-h-9 flex-col items-center justify-center gap-0.5 rounded-md px-1 text-[10px] focus-visible:ring-offset-0 data-[state=active]:shadow-sm sm:flex-row sm:gap-2 sm:px-3 sm:text-sm"
+              className="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-md px-1 text-[10px] focus-visible:ring-offset-0 data-[state=active]:shadow-sm sm:flex-row sm:gap-2 sm:px-3 sm:text-sm"
             >
               <SettingsIcon className="h-4 w-4 shrink-0" />
               <span className="leading-tight">{t('settings.display')}</span>
             </TabsTrigger>
             <TabsTrigger
               value="notifications"
-              className="flex min-h-9 flex-col items-center justify-center gap-0.5 rounded-md px-1 text-[10px] focus-visible:ring-offset-0 data-[state=active]:shadow-sm sm:flex-row sm:gap-2 sm:px-3 sm:text-sm"
+              className="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-md px-1 text-[10px] focus-visible:ring-offset-0 data-[state=active]:shadow-sm sm:flex-row sm:gap-2 sm:px-3 sm:text-sm"
             >
               <BellIcon className="h-4 w-4 shrink-0" />
               <span className="leading-tight">{t('settings.notifications')}</span>
             </TabsTrigger>
             <TabsTrigger
               value="privacy"
-              className="flex min-h-9 flex-col items-center justify-center gap-0.5 rounded-md px-1 text-[10px] focus-visible:ring-offset-0 data-[state=active]:shadow-sm sm:flex-row sm:gap-2 sm:px-3 sm:text-sm"
+              className="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-md px-1 text-[10px] focus-visible:ring-offset-0 data-[state=active]:shadow-sm sm:flex-row sm:gap-2 sm:px-3 sm:text-sm"
             >
               <LockIcon className="h-4 w-4 shrink-0" />
               <span className="leading-tight">{t('settings.privacy')}</span>

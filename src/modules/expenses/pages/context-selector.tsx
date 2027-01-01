@@ -256,6 +256,7 @@ export const ExpenseContextSelector = () => {
   if (!identity || loadingGroups || loadingFriendships) {
     return (
       <ResponsiveDialog
+      peek
         open={true}
         onOpenChange={handleClose}
         title={t("expenses.loadingForm", "Loading…")}
@@ -271,6 +272,7 @@ export const ExpenseContextSelector = () => {
   if (groups.length === 0 && friendships.length === 0) {
     return (
       <ResponsiveDialog
+      peek
         open={true}
         onOpenChange={handleClose}
         title={t("expenses.context.title")}
@@ -304,6 +306,7 @@ export const ExpenseContextSelector = () => {
 
   return (
     <ResponsiveDialog
+      peek
       open={true}
       onOpenChange={handleClose}
       title={t("expenses.context.title")}

@@ -375,6 +375,7 @@ export const ExpenseCreate = () => {
   if (!contextId || !identity || availableMembers.length === 0) {
     return (
       <ResponsiveDialog
+      peek
         open={true}
         onOpenChange={handleClose}
         title={t("expenses.loadingForm", "Loading…")}
@@ -388,6 +389,7 @@ export const ExpenseCreate = () => {
 
   return (
     <ResponsiveDialog
+      peek
       open={true}
       onOpenChange={handleClose}
       title={

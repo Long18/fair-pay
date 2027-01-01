@@ -28,7 +28,7 @@ function makeMessage(content: string, role: ChatMessageType["role"] = "assistant
 }
 
 describe("ChatMessage", () => {
-  it("uses the FairPay logo for assistant messages", () => {
+  it("shows the FairPay assistant beside assistant messages", () => {
     render(<ChatMessage message={makeMessage("Hello")} />);
     expect(screen.getByRole("img", { name: "FairPay" })).toBeInTheDocument();
   });
@@ -80,7 +80,7 @@ describe("ChatMessage", () => {
     const raw = '{"type":"final","content":"Tôi không có thông tin';
     const { container } = render(<ChatMessage message={makeMessage(raw)} isStreaming />);
     expect(screen.getByText(/Tôi không có thông tin/)).toBeInTheDocument();
-    const bubble = container.querySelector(".rounded-bl-sm");
+    const bubble = container.querySelector(".rounded-tl-sm");
     expect(bubble?.className).toMatch(/last-child.*after:content/);
     expect(bubble?.querySelector("span[aria-hidden]")).toBeNull();
   });

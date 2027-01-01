@@ -22,6 +22,7 @@ vi.mock('react-i18next', () => ({
 vi.mock('framer-motion', () => ({
   motion: {
     div: ({ children, ...props }: any) => <div {...props}>{children}</div>,
+    button: ({ children, whileTap, whileHover, ...props }: any) => <button {...props}>{children}</button>,
   },
   AnimatePresence: ({ children }: any) => <>{children}</>,
 }));
@@ -599,54 +600,48 @@ describe('ExpenseSplitCard - Unit Tests for Responsive Layout', () => {
     ...overrides,
   });
 
-  it('should show buttons inline on desktop layout', () => {
-    global.innerWidth = 1024; // Desktop width
-    
+  it('shows the actions of your own share once, without having to open the row', () => {
+    const onMarkPaid = vi.fn();
     const split = createMockSplit();
-    const expense = createMockExpense();
-
-    const { container } = render(
+    const { getAllByRole } = render(
       <ExpenseSplitCard
         split={split}
-        expense={expense}
+        expense={createMockExpense()}
         isCurrentUser={true}
         isPayer={false}
         canSettle={false}
         isSettling={false}
         onSettle={vi.fn()}
+        onMarkPaid={onMarkPaid}
         onPaymentComplete={vi.fn()}
       />,
       { wrapper: createWrapper() }
     );
 
-    // Desktop layout should have hidden md:flex container
-    const desktopContainer = container.querySelector('.hidden.md\\:flex');
-    expect(desktopContainer).toBeInTheDocument();
+    const paid = getAllByRole('button', { name: 'I paid' });
+    expect(paid).toHaveLength(1);
+    paid[0].click();
+    expect(onMarkPaid).toHaveBeenCalledWith(split);
   });
 
-  it('should show buttons in expanded area on mobile layout', () => {
-    global.innerWidth = 375; // Mobile width
-    
-    const split = createMockSplit();
-    const expense = createMockExpense();
-
-    const { container } = render(
+  it('stretches the actions over the full width and keeps them beside each other when there is room', () => {
+    const { getByRole } = render(
       <ExpenseSplitCard
-        split={split}
-        expense={expense}
+        split={createMockSplit()}
+        expense={createMockExpense()}
         isCurrentUser={true}
         isPayer={false}
         canSettle={false}
         isSettling={false}
         onSettle={vi.fn()}
+        onMarkPaid={vi.fn()}
         onPaymentComplete={vi.fn()}
       />,
       { wrapper: createWrapper() }
     );
 
-    // Mobile layout should have md:hidden container
-    const mobileContainer = container.querySelector('.md\\:hidden');
-    expect(mobileContainer).toBeInTheDocument();
+    const row = getByRole('button', { name: 'I paid' }).parentElement;
+    expect(row).toHaveClass('w-full', 'flex-wrap', '[&>*]:flex-1', '@lg:[&>*]:flex-none');
   });
 
   it('should maintain consistent button spacing with gap-2', () => {

@@ -10,6 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Perforation } from "@/components/brand/paper";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -153,7 +154,7 @@ export function GroupCard({
   return (
     <Card
       interactive={isMember}
-      className={cn("gap-4 py-4", isMember ? "cursor-pointer" : undefined)}
+      className={cn("brand-paper brand-teeth gap-4 rounded-b-none border-0 px-0 pb-3 pt-4 [--paper-pad:1rem] sm:[--paper-pad:1.25rem]", isMember ? "cursor-pointer" : undefined)}
       onClick={handleCardClick}
     >
       <CardHeader className="grid-cols-1 gap-3 px-4 pb-0 sm:px-5">
@@ -285,6 +286,7 @@ export function GroupCard({
         ) : null}
       </CardContent>
 
+      <Perforation className="mx-4 mt-auto sm:mx-5" />
       <CardFooter
         className="gap-2 px-4 pt-0 sm:px-5"
         onClick={(event) => event.stopPropagation()}
@@ -294,7 +296,7 @@ export function GroupCard({
             <Button
               variant="outline"
               size="sm"
-              className="min-w-0 flex-1"
+              className="h-11 min-w-0 flex-1"
               onClick={() => {
                 tap();
                 go({ to: `/groups/show/${group.id}` });
@@ -307,7 +309,7 @@ export function GroupCard({
               <Button
                 variant="outline"
                 size="sm"
-                className="shrink-0"
+                className="h-11 min-w-11 shrink-0"
                 onClick={() => {
                   tap();
                   go({ to: `/groups/${group.id}/expenses/create` });

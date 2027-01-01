@@ -48,7 +48,7 @@ export const ActivityFilterControls: React.FC<ActivityFilterControlsProps> = ({
   const hasActiveFilters = activeFilter !== "all";
 
   return (
-    <div className={cn("flex flex-wrap items-center gap-2", compact && "gap-1.5", className)}>
+    <div className={cn("flex min-w-0 max-w-full flex-wrap items-center gap-2", compact && "gap-1.5", className)}>
       <ToggleGroup
         type="single"
         value={activeFilter}
@@ -68,7 +68,7 @@ export const ActivityFilterControls: React.FC<ActivityFilterControlsProps> = ({
         }}
         variant="outline"
         size={compact ? "sm" : "default"}
-        className="flex-wrap gap-0 rounded-full border border-border bg-muted/40 p-0.5 shadow-none"
+        className="scrollbar-hide w-auto max-w-full flex-nowrap justify-start gap-0 overflow-x-auto rounded-full border border-border bg-muted/40 p-0.5 shadow-none"
         aria-label={t("dashboard.activityFeed.filters.groupLabel", "Filter activity by payment state")}
       >
         {filters.map((filter) => (
@@ -80,7 +80,7 @@ export const ActivityFilterControls: React.FC<ActivityFilterControlsProps> = ({
               label: filter.label,
             })}
             className={cn(
-              "gap-1.5 rounded-full border-0 px-3 shadow-none first:rounded-full last:rounded-full",
+              "min-w-fit flex-none gap-1.5 whitespace-nowrap rounded-full border-0 px-3 shadow-none first:rounded-full last:rounded-full",
               "data-[variant=outline]:border-0 data-[variant=outline]:first:border-0",
               "data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary/90 data-[state=on]:hover:text-primary-foreground",
               "data-[state=off]:text-muted-foreground data-[state=off]:hover:bg-background/80 data-[state=off]:hover:text-foreground",

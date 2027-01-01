@@ -444,12 +444,13 @@ export const ExpenseEdit = () => {
   if (!expense || !identity || members.length === 0 || existingSplits.length === 0) {
     return (
       <ResponsiveDialog
+      peek
         open={true}
         onOpenChange={handleClose}
-        title="Loading..."
+        title={t("expenses.loadingForm", "Loading…")}
       >
         <div className="py-8 text-center">
-          <p>Loading expense data...</p>
+          <p>{t("expenses.loadingForm", "Loading…")}</p>
         </div>
       </ResponsiveDialog>
     );
@@ -490,6 +491,7 @@ export const ExpenseEdit = () => {
 
   return (
     <ResponsiveDialog
+      peek
       open={true}
       onOpenChange={handleClose}
       title={t("expenses.editTitle", "Edit expense")}

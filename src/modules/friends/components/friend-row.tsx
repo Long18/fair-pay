@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { onButtonKeyDown } from "@/lib/a11y-keyboard";
 import { MoreVerticalIcon, Trash2Icon } from "@/components/ui/icons";
 import { motion } from "framer-motion";
+import { useTranslation } from "react-i18next";
 import { useHaptics } from "@/hooks/use-haptics";
 import { currencyUnit } from "@/lib/format-utils";
 
@@ -40,6 +41,7 @@ export const FriendRow = ({
   showBalance = false,
   className,
 }: FriendRowProps) => {
+  const { t } = useTranslation();
   const { tap, warning } = useHaptics();
 
   const formatBalance = (amount: number) => {
@@ -105,7 +107,7 @@ export const FriendRow = ({
               onClick={(e) => e.stopPropagation()}
             >
               <MoreVerticalIcon className="h-5 w-5" />
-              <span className="sr-only">Open menu</span>
+              <span className="sr-only">{t("common.moreActions")}</span>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
@@ -118,7 +120,7 @@ export const FriendRow = ({
               }}
             >
               <Trash2Icon className="h-4 w-4 mr-2" />
-              Remove Friend
+              {t("friends.removeFriend", "Remove friend")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

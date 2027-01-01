@@ -21,6 +21,8 @@ export function GroupShowSummaryStrip({
 }: GroupShowSummaryStripProps) {
   const { t } = useTranslation();
 
+  const even = Math.abs(myNetBalance) < 0.01;
+
   const contextualLine =
     topCounterpartyRows.length > 0 ? (
       <ul className="space-y-0.5 text-xs tabular-nums text-muted-foreground">
@@ -45,14 +47,14 @@ export function GroupShowSummaryStrip({
     );
 
   return (
-    <div className="relative flex flex-col gap-3 rounded-xl border border-border/60 bg-card px-4 py-3 shadow-none sm:flex-row sm:items-center sm:justify-between">
+    <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       {onOpenTable ? (
         <button
           type="button"
           aria-haspopup="dialog"
           aria-label={t("groups.table.open")}
           onClick={onOpenTable}
-          className="absolute inset-0 cursor-pointer rounded-xl transition-colors hover:bg-foreground/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="absolute -inset-x-3 -inset-y-2 cursor-pointer rounded-xl transition-colors hover:bg-foreground/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
       ) : null}
       <div className="min-w-0">
@@ -61,15 +63,17 @@ export function GroupShowSummaryStrip({
         </p>
         <p
           className={cn(
-            "text-xl font-semibold tabular-nums tracking-tight",
-            myNetBalance >= 0 ? "text-semantic-positive" : "text-semantic-negative"
+            "text-3xl font-bold tabular-nums tracking-tight",
+            even ? "text-foreground" : myNetBalance > 0 ? "text-semantic-positive" : "text-semantic-negative"
           )}
         >
-          {myNetBalance >= 0 ? "+" : "−"}
+          {even ? "" : myNetBalance > 0 ? "+" : "−"}
           {formatNumber(Math.abs(myNetBalance))} ₫
         </p>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          {myNetBalance >= 0
+          {even
+            ? t("groups.status.settled", "Settled")
+            : myNetBalance > 0
             ? t("reports.youAreOwed", "You are owed")
             : t("reports.youOwe", "You owe")}
         </p>

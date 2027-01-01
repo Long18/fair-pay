@@ -198,7 +198,7 @@ export function PaymentMethodDropdown({
           onClick={method.handler}
           disabled={disabled}
           className={cn(
-            "bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white min-h-[44px]",
+            "min-h-[44px]",
             className
           )}
         >
@@ -228,7 +228,7 @@ export function PaymentMethodDropdown({
             disabled={disabled}
             className={cn(
               buttonVariants({ variant: 'default', size: 'sm' }),
-              'min-h-[44px] bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800',
+              'min-h-[44px]',
               className,
             )}
           >

@@ -103,10 +103,9 @@ export const FAB_RIGHT_STACK = {
   agentInbox: 1,
 } as const;
 
-/** Left-side FAB lane (assistant, scroll) — avoids crowding Quick Actions on the right. */
+/** Left side: only scroll-to-top. The bubbles share the right edge (see floating-rail). */
 export const FAB_LEFT_STACK = {
-  chat: 0,
-  scrollToTop: 1,
+  scrollToTop: 0,
 } as const;
 
 /** Pixels to show scroll-to-top control. */

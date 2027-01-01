@@ -71,10 +71,10 @@ export function ExpenseHistory({ expenseId, currency }: { expenseId: string; cur
   };
 
   return (
-    <Card className="rounded-xl border border-border/60 shadow-none">
+    <Card className="rounded-[1.25rem] border-0 py-0 shadow-none">
       <button
         type="button"
-        className="flex min-h-11 w-full items-center justify-between rounded-xl p-4 transition-colors hover:bg-muted/30 md:px-6"
+        className="flex min-h-14 w-full cursor-pointer items-center justify-between rounded-[1.25rem] px-[1.125rem] transition-colors hover:bg-muted/30 md:px-8"
         aria-expanded={isOpen}
         onClick={() => {
           if (!isOpen) {

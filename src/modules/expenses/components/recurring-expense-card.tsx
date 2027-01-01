@@ -1,4 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Perforation } from '@/components/brand/paper';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SwipeableCard } from '@/components/recurring/swipeable-card';
@@ -272,7 +273,7 @@ export function RecurringExpenseCard({ recurring, onUpdate, onEdit, compact = fa
 
   const memberSharesSection =
     expenseSplits.length === 0 ? null : compact ? (
-      <Collapsible open={sharesOpen} onOpenChange={setSharesOpen} className="pt-2 border-t">
+      <Collapsible open={sharesOpen} onOpenChange={setSharesOpen} >
         <CollapsibleTrigger asChild>
           <Button
             variant="ghost"
@@ -295,7 +296,7 @@ export function RecurringExpenseCard({ recurring, onUpdate, onEdit, compact = fa
         </CollapsibleContent>
       </Collapsible>
     ) : (
-      <div className="pt-2 border-t">
+      <div>
         <p className="text-xs font-medium text-muted-foreground mb-2">
           {t('recurring.memberShares', 'Member shares per occurrence')}
         </p>
@@ -306,7 +307,7 @@ export function RecurringExpenseCard({ recurring, onUpdate, onEdit, compact = fa
   return (
     <>
       <SwipeableCard rightActions={swipeActions.right} className="md:[&>*:first-child]:pointer-events-auto">
-        <Card>
+        <Card className="brand-paper brand-teeth mb-2.5 rounded-b-none border-0 px-0 shadow-none [--paper-pad:1.5rem]">
         <CardHeader className="pb-3">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-3">
@@ -323,7 +324,7 @@ export function RecurringExpenseCard({ recurring, onUpdate, onEdit, compact = fa
                     {recurring.is_active ? t('recurring.active') : t('recurring.paused')}
                   </Badge>
                   {recurring.is_active && (
-                    <Badge variant="outline" className="border-sky-200 text-sky-700">
+                    <Badge variant="outline" className="text-muted-foreground">
                       {t('recurring.autoRunBadge', 'Auto 00:05 GMT+7')}
                     </Badge>
                   )}
@@ -429,6 +430,8 @@ export function RecurringExpenseCard({ recurring, onUpdate, onEdit, compact = fa
             </Badge>
           </div>
 
+          <Perforation className="my-4" />
+
           {/* Member Splits Section */}
           {memberSharesSection}
 
@@ -477,7 +480,7 @@ export function RecurringExpenseCard({ recurring, onUpdate, onEdit, compact = fa
             <div className="pt-2 border-t">
               {cycleResult?.success && !cycleResult?.alreadyExecuted ? (
                 // Successfully executed - show confirmation state
-                <div className="flex items-center gap-2 text-sm text-green-700 py-1">
+                <div className="flex items-center gap-2 text-sm text-semantic-positive py-1">
                   <CheckIcon className="h-4 w-4 shrink-0" />
                   <span>
                     {t('recurring.cycle.executedFor', 'Executed for {{period}}', { period: cyclePeriodLabel })}
@@ -498,7 +501,7 @@ export function RecurringExpenseCard({ recurring, onUpdate, onEdit, compact = fa
                     size="sm"
                     className={`w-full gap-2 ${
                       isCycleDue
-                        ? 'border-blue-200 text-blue-700 hover:bg-blue-50 hover:text-blue-800'
+                        ? 'border-primary/40 text-primary'
                         : 'text-muted-foreground'
                     }`}
                     onClick={handleValidateRunCycle}
@@ -551,7 +554,7 @@ export function RecurringExpenseCard({ recurring, onUpdate, onEdit, compact = fa
               <Button
                 variant="outline"
                 size="sm"
-                className="w-full gap-2 border-green-200 text-green-700 hover:bg-green-50 hover:text-green-800"
+                className="w-full gap-2 text-semantic-positive"
                 onClick={() => { tap(); setShowPrepaidDialog(true); }}
               >
                 <BanknoteIcon className="h-4 w-4" />
@@ -585,7 +588,7 @@ export function RecurringExpenseCard({ recurring, onUpdate, onEdit, compact = fa
                 <Button
                   variant="outline"
                   size="sm"
-                  className="w-full gap-2 border-green-200 text-green-700 hover:bg-green-50 hover:text-green-800"
+                  className="w-full gap-2 text-semantic-positive"
                   onClick={() => { tap(); setShowPrepaidDialog(true); }}
                 >
                   <BanknoteIcon className="mr-2 h-4 w-4" />

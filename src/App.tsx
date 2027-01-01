@@ -31,6 +31,7 @@ import { ConsentModal } from "./components/consent/ConsentModal";
 import { ConsentBanner } from "./components/consent/ConsentBanner";
 import { useConsent } from "./hooks/use-consent";
 import { ScrollToTop } from "./components/ui/scroll-to-top";
+import { FloatingRail } from "./components/ui/floating-rail";
 import { SpeculationRules } from "./components/speculation-rules";
 
 // Core layout components (needed immediately)
@@ -654,6 +655,8 @@ function App() {
                 <JourneyTrackingBridge />
                 <AnalyticsInitializer />
                 {isVercelAnalyticsEnabled ? <ConsentedVercelAnalytics /> : null}
+                {/* Before the consent banner, so its buttons stay on top */}
+                <FloatingRail />
                 <ConsentBanner />
                 <ConsentModal />
                 <ScrollToTop />

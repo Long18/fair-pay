@@ -1,6 +1,7 @@
+import { dateUtils } from "@/lib/date-utils";
 import * as React from "react";
 import { useGo } from "@refinedev/core";
-import { formatDistanceToNow, format } from "date-fns";
+import { format } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -323,7 +324,7 @@ const DefaultPaymentEventRowInner: React.FC<{
       </p>
 
       <p className="mt-0.5 text-xs text-muted-foreground">
-        {formatDistanceToNow(new Date(event.created_at), { addSuffix: true })}
+        {dateUtils.formatRelative(new Date(event.created_at))}
         {" • "}
         {getMethodLabel(event.method, t)}
       </p>
@@ -358,7 +359,7 @@ const DashboardPaymentTrailRow: React.FC<{
         </p>
         <p className="mt-0.5 text-xs text-muted-foreground">
           {getMethodLabel(event.method, t)} ·{" "}
-          {formatDistanceToNow(new Date(event.created_at), { addSuffix: true })}
+          {dateUtils.formatRelative(new Date(event.created_at))}
         </p>
       </div>
       <p className="text-sm font-semibold tabular-nums text-foreground md:text-right">
@@ -523,7 +524,7 @@ const DefaultActivityRow = React.forwardRef<HTMLDivElement, EnhancedActivityRowP
             </p>
 
             <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              <span>{formatDistanceToNow(new Date(activity.date), { addSuffix: true })}</span>
+              <span>{dateUtils.formatRelative(new Date(activity.date))}</span>
 
               {activity.groupName && (
                 <>
@@ -836,7 +837,7 @@ const DashboardActivityRow = React.forwardRef<HTMLDivElement, EnhancedActivityRo
                 </span>
               )}
               <span className="text-[11px] text-muted-foreground">
-                {formatDistanceToNow(new Date(activityTimestamp), { addSuffix: true })}
+                {dateUtils.formatRelative(new Date(activityTimestamp))}
               </span>
               {showDuplicateContext && activity.contextLine && (
                 <span className="text-[11px] text-muted-foreground">{activity.contextLine}</span>
@@ -995,10 +996,7 @@ const GroupActivityRow = React.forwardRef<HTMLDivElement, EnhancedActivityRowPro
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium leading-tight">{activity.description}</p>
             <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-              {formatDistanceToNow(
-                new Date(activity.activityDate || activity.date),
-                { addSuffix: true }
-              )}
+              {dateUtils.formatRelative(new Date(activity.activityDate || activity.date))}
               {" · "}
               {activity.participantCount}{" "}
               {activity.participantCount === 1

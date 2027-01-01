@@ -1,207 +1,114 @@
 import { useEffect, useState } from "react";
 import { useGo } from "@refinedev/core";
-import { useHaptics } from "@/hooks/use-haptics";
 import { useTranslation } from "react-i18next";
-import { motion, AnimatePresence } from "framer-motion";
-import { cn } from "@/lib/utils";
-import { useReducedMotion } from "@/hooks/ui/use-reduced-motion";
-import { FAB_RIGHT_STACK, PILL_STAGGER_MS } from "@/lib/floating-tokens";
-import {
-  FloatingActionStack,
-  FloatingPill,
-  useRightFabLane,
-} from "@/components/ui/floating-stack";
-import { PlusCircleIcon, UserPlusIcon } from "@/components/ui/icons";
+import { useHaptics } from "@/hooks/use-haptics";
+import { useMediaQuery } from "@/hooks/ui/use-media-query";
+import { BubbleFace, RAIL, RailBubble, RailPanel, RailPanelClose, setRailOpen, useRail } from "@/components/ui/floating-rail";
 import { journeyTracking } from "@/lib/journey-tracking";
+import { cn } from "@/lib/utils";
+
 interface FloatingActionButtonProps {
   disabled?: boolean;
 }
 
-interface FabAction {
-  key: string;
-  icon: React.ReactNode;
-  label: string;
-  onClick: () => void;
-  accent?: boolean;
-  "data-track-id": string;
-}
+const ACTIONS = [
+  { picture: "row-add", label: "dashboard.addExpense", hint: "dashboard.quickHints.addExpense", to: "/expenses/create", track: "cta:fab:expenses:create", accent: true },
+  { picture: "row-pay", label: "dashboard.settleUp", hint: "dashboard.quickHints.settleUp", to: "/payments/create", track: "cta:fab:payments:create" },
+  { picture: "row-group", label: "dashboard.createGroup", hint: "dashboard.quickHints.createGroup", to: "/groups/create", track: "cta:fab:groups:create" },
+  { picture: "row-friend", label: "dashboard.inviteFriend", hint: "dashboard.quickHints.inviteFriend", to: "/friends", track: "cta:fab:friends" },
+] as const;
 
-function FabIcon({ src, alt = "" }: { src: string; alt?: string }) {
-  return (
-    <img
-      src={src}
-      alt={alt}
-      aria-hidden={alt === ""}
-      className="size-7 object-contain"
-    />
-  );
-}
-
-/**
- * Dashboard Quick Actions — Native FloatingActionStack speed-dial (proven layout).
- * Lab create-menu block is demo-only; it breaks inside fixed FAB lanes (narrow column).
- */
+/** Home's quick menu: the receipt with a coin, which prints its menu. Phones have the + in the bottom bar instead. */
 export function FloatingActionButton({ disabled = false }: FloatingActionButtonProps) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [pressed, setPressed] = useState(false);
+  const { open } = useRail();
+  const isDesktop = useMediaQuery("(min-width: 768px)");
+  const isOpen = open === RAIL.quick.id;
   const go = useGo();
   const { t } = useTranslation();
   const { tap } = useHaptics();
-  const reducedMotion = useReducedMotion();
-  const { setPrimaryQuickActionsOpen } = useRightFabLane();
+  const setOpen = (next: boolean) => setRailOpen(RAIL.quick.id, next);
 
-  useEffect(
-    () => () => {
-      setPrimaryQuickActionsOpen(false);
-    },
-    [setPrimaryQuickActionsOpen],
-  );
+  useEffect(() => () => setRailOpen(RAIL.quick.id, false), []);
 
-  const actions: FabAction[] = [
-    {
-      key: "addExpense",
-      icon: <PlusCircleIcon className="h-5 w-5" />,
-      label: t("dashboard.addExpense"),
-      accent: true,
-      onClick: () => {
-        tap();
-        go({ to: "/expenses/create" });
-        setIsOpen(false);
-      },
-      "data-track-id": "cta:fab:expenses:create",
-    },
-    {
-      key: "settleUp",
-      icon: <FabIcon src="/assets/fab/fab-settle-up.webp" />,
-      label: t("dashboard.settleUp"),
-      onClick: () => {
-        tap();
-        go({ to: "/payments/create" });
-        setIsOpen(false);
-      },
-      "data-track-id": "cta:fab:payments:create",
-    },
-    {
-      key: "createGroup",
-      icon: <FabIcon src="/assets/fab/fab-create-group.webp" />,
-      label: t("dashboard.createGroup"),
-      onClick: () => {
-        tap();
-        go({ to: "/groups/create" });
-        setIsOpen(false);
-      },
-      "data-track-id": "cta:fab:groups:create",
-    },
-    {
-      key: "inviteFriend",
-      icon: <UserPlusIcon className="h-5 w-5" />,
-      label: t("dashboard.inviteFriend"),
-      onClick: () => {
-        tap();
-        go({ to: "/friends" });
-        setIsOpen(false);
-      },
-      "data-track-id": "cta:fab:friends",
-    },
-  ];
-
-  if (disabled) return null;
+  if (disabled || !isDesktop) return null;
 
   return (
-    <FloatingActionStack
-      side="right"
-      stackIndex={FAB_RIGHT_STACK.primary}
-      isOpen={isOpen}
-      onClose={() => {
-        setIsOpen(false);
-        setPrimaryQuickActionsOpen(false);
-      }}
-      showBackdrop
-      className="max-md:hidden"
-      entranceDelay={0.3}
-      trigger={
-        <FloatingPill
-          variant="bare"
-          size="lg"
-          ariaLabel={isOpen ? t("dashboard.closeMenu") : t("dashboard.quickActions")}
-          ariaExpanded={isOpen}
-          ariaHasPopup="menu"
-          onClick={() => {
-            tap();
-            const next = !isOpen;
-            if (next) {
-              journeyTracking.trackEvent({
-                event_name: "dashboard_fab_clicked",
-                event_category: "dashboard",
-                page_path: window.location.pathname,
-                flow_name: "dashboard",
-                step_name: "fab-open",
-              });
-            }
-            setIsOpen(next);
-            setPrimaryQuickActionsOpen(next);
-          }}
-          dataAttributes={{ "data-onboarding-target": "fab-button" }}
-          data-track-id="cta:fab:toggle"
-          data-track-event="cta_click"
-          data-track-type="button"
-          data-track-category="dashboard"
-          className={cn(
-            "!rounded-full !bg-background border-[3px]",
-            isOpen ? "!border-foreground" : "border-primary",
-          )}
+    <>
+      <RailBubble
+        {...RAIL.quick}
+        label={t("dashboard.quickActions")}
+        hasPanel
+        staysWithPanel
+        onPress={() => {
+          tap();
+          setPressed(true);
+          setOpen(true);
+          journeyTracking.trackEvent({
+            event_name: "dashboard_fab_clicked",
+            event_category: "dashboard",
+            page_path: window.location.pathname,
+            flow_name: "dashboard",
+            step_name: "fab-open",
+          });
+        }}
+        data-onboarding-target="fab-button"
+        data-track-id="cta:fab:toggle"
+        data-track-event="cta_click"
+        data-track-type="button"
+        data-track-category="dashboard"
+      >
+        <BubbleFace who="quick" mood={isOpen ? "happy" : "open"} />
+      </RailBubble>
+      {pressed ? (
+        <RailPanel
+          id={RAIL.quick.id}
+          open={isOpen}
+          onOpenChange={setOpen}
+          title={t("dashboard.quickActions")}
+          from="print"
+          className="brand-teeth-top rounded-none px-2.5 pb-2.5 pt-3 ring-0 md:bottom-[calc(5.25rem+4.5rem)] md:w-[18rem] md:rounded-b-2xl md:rounded-t-none dark:ring-0"
         >
-          <img
-            src={isOpen ? "/assets/fab/fab-close.png" : "/assets/fab/fab-quick-actions.webp"}
-            alt=""
-            aria-hidden="true"
-            className="h-8 w-8 object-contain"
-          />
-        </FloatingPill>
-      }
-    >
-      <AnimatePresence>
-        {isOpen ? (
-          <motion.div
-            className="grid w-56 grid-cols-2 gap-2 rounded-2xl border border-border bg-card p-3 shadow-lg"
-            initial={reducedMotion ? false : { opacity: 0, scale: 0.82 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.82 }}
-            transition={{ duration: 0.22 }}
-          >
-            {actions.map((action, index) => (
-              <motion.button
-                key={action.key}
-                type="button"
-                onClick={action.onClick}
-                aria-label={action.label}
-                data-track-id={action["data-track-id"]}
-                data-track-event="cta_click"
-                data-track-type="button"
-                data-track-category="dashboard"
-                className="flex h-[88px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl bg-muted/60 transition-colors hover:bg-muted"
-                initial={reducedMotion ? false : { opacity: 0, y: 8, scale: 0.9 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{
-                  duration: 0.28,
-                  delay: reducedMotion ? 0 : (index * PILL_STAGGER_MS) / 1000,
-                }}
-              >
-                <span
+          <div className="mb-1.5 flex items-center justify-between border-b-2 border-dashed border-border pb-1 pl-3">
+            <p aria-hidden className="text-[15px] font-bold">{t("dashboard.quickActions")}</p>
+            <RailPanelClose label={t("dashboard.closeMenu")} />
+          </div>
+          <ul className="grid min-h-0 gap-0.5 overflow-y-auto">
+            {ACTIONS.map((action) => (
+              <li key={action.to}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    tap();
+                    setOpen(false);
+                    go({ to: action.to });
+                  }}
+                  data-track-id={action.track}
+                  data-track-event="cta_click"
+                  data-track-type="button"
+                  data-track-category="dashboard"
                   className={cn(
-                    "flex h-10 w-10 items-center justify-center rounded-full",
-                    action.accent ? "bg-primary/15" : "bg-background shadow-sm",
+                    "group/row flex min-h-16 w-full cursor-pointer items-center gap-3 rounded-2xl px-3 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                    "accent" in action ? "bg-primary/10 hover:bg-primary/15" : "hover:bg-muted",
                   )}
                 >
-                  {action.icon}
-                </span>
-                <span className="px-1 text-center text-[11px] font-semibold leading-tight text-foreground">
-                  {action.label}
-                </span>
-              </motion.button>
+                  <img
+                    src={`/assets/brand/bubble/${action.picture}.webp`}
+                    alt=""
+                    width={46}
+                    height={46}
+                    className="shrink-0 transition-transform duration-200 ease-out group-hover/row:-rotate-6 group-hover/row:scale-110 motion-reduce:transform-none"
+                  />
+                  <span className="min-w-0">
+                    <span className="block text-[15px] font-semibold leading-tight">{t(action.label)}</span>
+                    <span className="mt-0.5 block text-[13px] leading-tight text-muted-foreground">{t(action.hint)}</span>
+                  </span>
+                </button>
+              </li>
             ))}
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
-    </FloatingActionStack>
+          </ul>
+        </RailPanel>
+      ) : null}
+    </>
   );
 }

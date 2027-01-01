@@ -1,13 +1,17 @@
+import { INKS, type Ink } from "@/components/brand/tear";
 import { BrandScene } from "@/components/brand/brand-scene";
-import { useState, useEffect } from "react";
+import { Fragment, useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { setSeoMeta } from "@/lib/seo";
-import { cn } from "@/lib/utils";
+import { Paper, PeekingReceipt, Perforation } from "@/components/brand/paper";
+import { ShareStrip } from "@/modules/expenses/components/share-strip";
+
+const COLOURS = Object.keys(INKS) as Ink[];
 
 export default function ExpenseCalculator() {
   const { t } = useTranslation();
@@ -58,7 +62,7 @@ export default function ExpenseCalculator() {
   };
 
   const fmt = (n: number) =>
-    new Intl.NumberFormat("vi-VN", { style: "currency", currency, maximumFractionDigits: 0 }).format(n);
+    new Intl.NumberFormat("vi-VN", { style: "currency", currency, maximumFractionDigits: currency === "VND" ? 0 : 2 }).format(n);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background to-muted/30 flex flex-col">
@@ -78,9 +82,9 @@ export default function ExpenseCalculator() {
           <p className="text-muted-foreground">{t("tools.calculator.subtitle", "Tính toán chia tiền tức thì — không cần đăng nhập")}</p>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid gap-x-6 gap-y-16 md:grid-cols-2">
           {/* Input Card */}
-          <Card>
+          <Card className="self-start rounded-[1.25rem] border-0">
             <CardHeader>
               <CardTitle className="text-base">{t("tools.calculator.inputTitle", "Nhập thông tin")}</CardTitle>
             </CardHeader>
@@ -137,7 +141,7 @@ export default function ExpenseCalculator() {
                   <div className="grid grid-cols-2 gap-2">
                     {Array.from({ length: numPeople }).map((_, i) => (
                       <div key={i} className="flex items-center gap-1">
-                        <span className="text-xs text-muted-foreground w-16">Person {i + 1}</span>
+                        <span className="w-16 text-xs text-muted-foreground">{t("tools.calculator.personN", { n: i + 1, defaultValue: `Người ${i + 1}` })}</span>
                         <Input
                           type="number"
                           min="0.1"
@@ -148,7 +152,8 @@ export default function ExpenseCalculator() {
                             next[i] = e.target.value;
                             setRatios(next);
                           }}
-                          className="h-8 text-sm"
+                          aria-label={t("tools.calculator.personN", { n: i + 1, defaultValue: `Người ${i + 1}` })}
+                          className="h-11 text-base"
                         />
                       </div>
                     ))}
@@ -160,36 +165,34 @@ export default function ExpenseCalculator() {
 
           {/* Results Card */}
           <div className="space-y-4">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">{t("tools.calculator.result", "Kết quả")}</CardTitle>
-                {totalAmount > 0 && (
-                  <CardDescription>
-                    {t("tools.calculator.totalLabel", "Tổng")}: {fmt(totalAmount)}
-                  </CardDescription>
-                )}
-              </CardHeader>
-              <CardContent>
-                {computedShares.length === 0 ? (
-                  <div className="py-4 text-center text-sm text-muted-foreground">
-                    <BrandScene name="calc" className="mx-auto mb-3" />
-                    <p>{t("tools.calculator.enterAmount", "Nhập số tiền để xem kết quả")}</p>
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    {computedShares.map((share, i) => (
-                      <div key={i} className="flex items-center justify-between py-2 border-b last:border-0">
+            <Paper className="pb-4 pt-6">
+              {computedShares.length > 0 ? <PeekingReceipt mood="happy" className="w-[6.5rem] md:right-8 md:w-[7.5rem]" /> : null}
+              <h2 className="text-base font-semibold">{t("tools.calculator.result", "Kết quả")}</h2>
+              {computedShares.length === 0 ? (
+                <div className="py-4 text-center text-sm text-muted-foreground">
+                  <BrandScene name="calc" className="mx-auto mb-3" />
+                  <p>{t("tools.calculator.enterAmount", "Nhập số tiền để xem kết quả")}</p>
+                </div>
+              ) : (
+                <>
+                  <p className="mb-4 mt-1 break-words text-3xl font-bold tabular-nums">{fmt(totalAmount)}</p>
+                  <ShareStrip plain pieces={computedShares.map((share, i) => ({ id: String(i), name: share.label, mark: String(i + 1), ink: COLOURS[i % COLOURS.length], share: share.amount, paid: share.amount }))} currency={currency} />
+                  <Perforation className="mb-1 mt-5" />
+                  {computedShares.map((share, i) => (
+                    <Fragment key={share.label}>
+                      {i > 0 ? <Perforation /> : null}
+                      <div className="flex min-h-12 items-center justify-between gap-3 py-2">
                         <span className="text-sm font-medium">{share.label}</span>
-                        <span className={cn("text-sm font-bold", "text-primary")}>{fmt(share.amount)}</span>
+                        <span className="min-w-0 break-words text-right font-bold tabular-nums">{fmt(share.amount)}</span>
                       </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+                    </Fragment>
+                  ))}
+                </>
+              )}
+            </Paper>
 
             {computedShares.length > 0 && (
-              <Card className="border-primary/20 bg-primary/5">
+              <Card className="rounded-[1.25rem] border-0 bg-primary/10">
                 <CardContent className="pt-6">
                   <p className="text-sm text-center mb-3">
                     {t("tools.calculator.saveCta", "Lưu và theo dõi khoản chia tiền này với FairPay")}

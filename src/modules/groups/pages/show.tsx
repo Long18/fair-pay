@@ -471,6 +471,7 @@ export const GroupShow = () => {
           />
 
           <GroupShowHeader
+            allEven={expenses.length > 0 && Math.abs(myNetBalance) < 0.01}
             group={group}
             membersList={membersList}
             memberCount={allMembers.length}
@@ -515,7 +516,7 @@ export const GroupShow = () => {
                     variant="ghost"
                     size="icon"
                     className={cn(
-                      "min-h-9 min-w-9 shrink-0 rounded-none shadow-none",
+                      "min-h-11 min-w-11 shrink-0 rounded-none shadow-none",
                       canManage ? "rounded-l-lg" : "rounded-lg"
                     )}
                     aria-label={t("common.share", "Share")}
@@ -525,24 +526,25 @@ export const GroupShow = () => {
                 }
               />
             }
-          />
+          >
+            <GroupShowSummaryStrip
+              myNetBalance={myNetBalance}
+              expenseCount={expenses.length}
+              memberCount={allMembers.length}
+              topCounterpartyRows={topCounterpartyRows}
+              onOpenTable={
+                balances.length > 1 && expenses.length > 0
+                  ? () => {
+                      tap();
+                      track({ eventName: "modal_opened", groupId: id, properties: { modal: "group_table" } });
+                      setTableOpen(true);
+                      setTableOpened(true);
+                    }
+                  : undefined
+              }
+            />
+          </GroupShowHeader>
 
-          <GroupShowSummaryStrip
-            myNetBalance={myNetBalance}
-            expenseCount={expenses.length}
-            memberCount={allMembers.length}
-            topCounterpartyRows={topCounterpartyRows}
-            onOpenTable={
-              balances.length > 1 && expenses.length > 0
-                ? () => {
-                    tap();
-                    track({ eventName: "modal_opened", groupId: id, properties: { modal: "group_table" } });
-                    setTableOpen(true);
-                    setTableOpened(true);
-                  }
-                : undefined
-            }
-          />
           {tableOpened ? (
             <ErrorBoundary context="Group table" fallback={<></>} onError={() => toast.error(t("groups.table.loadFailed"))}>
               <Suspense fallback={null}>
@@ -597,21 +599,21 @@ export const GroupShow = () => {
                 >
                   <TabsTrigger
                     value="activity"
-                    className="min-h-9 gap-1 rounded-md px-1.5 text-[10px] focus-visible:ring-offset-0 sm:min-h-10 sm:px-2 sm:text-xs"
+                    className="min-h-11 gap-1 rounded-md px-1.5 text-[10px] focus-visible:ring-offset-0 sm:px-2 sm:text-xs"
                   >
                     <ReceiptIcon size={14} className="shrink-0 sm:size-4" />
                     <span className="truncate">{t("groups.tabs.activity", "Activity")}</span>
                   </TabsTrigger>
                   <TabsTrigger
                     value="balances"
-                    className="min-h-9 gap-1 rounded-md px-1.5 text-[10px] focus-visible:ring-offset-0 sm:min-h-10 sm:px-2 sm:text-xs"
+                    className="min-h-11 gap-1 rounded-md px-1.5 text-[10px] focus-visible:ring-offset-0 sm:px-2 sm:text-xs"
                   >
                     <BanknoteIcon size={14} className="shrink-0 sm:size-4" />
                     <span className="truncate">{t("groups.tabs.balances", "Balances")}</span>
                   </TabsTrigger>
                   <TabsTrigger
                     value="members"
-                    className="min-h-9 gap-1 rounded-md px-1.5 text-[10px] focus-visible:ring-offset-0 sm:min-h-10 sm:px-2 sm:text-xs"
+                    className="min-h-11 gap-1 rounded-md px-1.5 text-[10px] focus-visible:ring-offset-0 sm:px-2 sm:text-xs"
                   >
                     <UsersIcon size={14} className="shrink-0 sm:size-4" />
                     <span className="truncate">{t("groups.tabs.members", "Members")}</span>
@@ -619,7 +621,7 @@ export const GroupShow = () => {
                   {(!isArchived || canManage) && (
                     <TabsTrigger
                       value="recurring"
-                      className="min-h-9 gap-1 rounded-md px-1.5 text-[10px] focus-visible:ring-offset-0 sm:min-h-10 sm:px-2 sm:text-xs"
+                      className="min-h-11 gap-1 rounded-md px-1.5 text-[10px] focus-visible:ring-offset-0 sm:px-2 sm:text-xs"
                     >
                       <RepeatIcon size={14} className="shrink-0 sm:size-4" />
                       <span className="truncate max-sm:hidden">

@@ -1,9 +1,9 @@
 import { BrandScene } from "@/components/brand/brand-scene";
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useOne, useList, useGo, useGetIdentity } from "@refinedev/core";
 import { useInstantDelete } from "@/hooks/use-instant-mutation";
 import { useLocation, useNavigate, useParams } from "react-router";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Expense, Attachment } from "../types";
 import { AttachmentList } from "../components/attachment-list";
@@ -26,7 +26,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { formatNumber } from "@/lib/locale-utils";
+import { formatCurrency, formatNumber } from "@/lib/locale-utils";
 import { supabaseClient } from "@/utility/supabaseClient";
 import { useTranslation } from "react-i18next";
 import { isAdmin } from "@/lib/rbac";
@@ -60,8 +60,10 @@ import { useHaptics } from "@/hooks/use-haptics";
 import { useTrackEvent } from "@/hooks/use-track-event";
 import { getPageSource } from "@/lib/journey-tracking/page-source";
 import { useTrackOnce } from "@/hooks/use-track-once";
-import { FloatingActionStack, FloatingPill } from "@/components/ui/floating-stack";
-import { FAB_RIGHT_STACK } from "@/lib/floating-tokens";
+import { BubbleFace, RAIL, RailBubble } from "@/components/ui/floating-rail";
+import { Paper, PeekingReceipt, Perforation } from "@/components/brand/paper";
+import { ExpenseDiscussion } from "../components/expense-discussion";
+import { ShareStrip, type SharePiece } from "../components/share-strip";
 import { openClaim, openReportPaid } from "@/components/debts/claims/claim-events";
 import { usePaymentClaims } from "@/hooks/balance/use-payment-claims";
 import { onSettlementEvent } from "@/lib/settlement-events";
@@ -228,7 +230,8 @@ export const ExpenseShow = () => {
   const { data: attachmentsData } = attachmentsQuery;
 
   const expense: any = expenseQuery.data?.data ?? publicExpenseQuery.data;
-  const attachments: Attachment[] = attachmentsData?.data || [];
+  // Same array while nothing has loaded, or the sync effect below never settles
+  const attachments = useMemo<Attachment[]>(() => attachmentsData?.data ?? [], [attachmentsData]);
   const [displayAttachments, setDisplayAttachments] = useState<Attachment[]>(attachments);
 
   const canEdit = expense?.created_by === identity?.id;
@@ -258,6 +261,32 @@ export const ExpenseShow = () => {
     ? splits.filter((s) => s.user_id !== identity?.id).reduce((sum, s) => sum + getSplitRemaining(s), 0)
     : 0;
   const netPosition = userIsOwed - userIOwes;
+  // Whoever paid the bill has covered their own share
+  const pieces: SharePiece[] = useMemo(
+    () =>
+      splits
+        .filter((s) => Number(s.computed_amount) > 0)
+        .map((s) => {
+          const share = Number(s.computed_amount);
+          const covered = isPaid || s.user_id === expense?.paid_by_user_id;
+          return { id: s.id, name: s.profiles?.full_name || "?", share, paid: covered ? share : share - getSplitRemaining(s) };
+        }),
+    [splits, isPaid, expense?.paid_by_user_id],
+  );
+  const openAmount = pieces.reduce((sum, piece) => sum + piece.share - piece.paid, 0);
+  const everyonePaid = pieces.length > 0 && openAmount <= 0.01;
+  // The receipt smiles for a moment when money comes in
+  const [cheering, setCheering] = useState(false);
+  const lastOpen = useRef<number | null>(null);
+  useEffect(() => {
+    if (loading) return;
+    const before = lastOpen.current;
+    lastOpen.current = openAmount;
+    if (before === null || openAmount >= before - 0.01) return;
+    setCheering(true);
+    const timer = setTimeout(() => setCheering(false), 1600);
+    return () => clearTimeout(timer);
+  }, [openAmount, loading]);
   const payerName = expense?.profiles?.full_name || "Unknown";
 
   // Check admin status
@@ -410,7 +439,7 @@ export const ExpenseShow = () => {
       {
         onSuccess: () => {
           track({ eventName: 'expense_delete_success', expenseId: expense?.id, resultStatus: 'success' });
-          toast.success("Expense deleted successfully");
+          toast.success(t("expenses.deleted"));
           if (expense.group_id) {
             go({ to: `/groups/show/${expense.group_id}` });
           } else if (expense.friendship_id) {
@@ -421,7 +450,7 @@ export const ExpenseShow = () => {
         },
         onError: (error) => {
           track({ eventName: 'expense_delete_failed', expenseId: expense?.id, resultStatus: 'failed', errorCode: error.message });
-          toast.error(`Failed to delete expense: ${error.message}`);
+          toast.error(t("expenses.deleteFailed", { message: error.message }));
         },
       }
     );
@@ -463,6 +492,10 @@ export const ExpenseShow = () => {
       <div className="py-16 text-center text-sm text-muted-foreground">
         <BrandScene name="lost" className="mx-auto mb-3" />
         <p>{t("expenses.notFound", "This expense does not exist, or you cannot view it.")}</p>
+        <Button variant="outline" className="mt-5 h-11 rounded-xl px-5" onClick={() => { tap(); go({ to: "/" }); }}>
+          <HomeIcon className="h-4 w-4" />
+          {t("expenses.backHome")}
+        </Button>
       </div>
     );
   }
@@ -470,49 +503,39 @@ export const ExpenseShow = () => {
   // Skeleton loading state
   if (isLoadingExpense || isLoadingSplits || !expense || loading) {
     return (
-      <PageContainer padding="none" variant="narrow">
-        <Skeleton className="h-8 w-32 mb-4" />
-        <div className="space-y-4">
-          <Card className="rounded-xl">
-            <CardContent className="p-6 space-y-4">
-              <div className="flex items-start justify-between">
-                <div className="space-y-2 flex-1">
-                  <Skeleton className="h-7 w-3/4" />
-                  <Skeleton className="h-4 w-1/4" />
-                </div>
-                <Skeleton className="h-9 w-9 rounded-md" />
+      <PageContainer padding="none" variant="narrow" className="max-w-[47.5rem] pb-24 md:pb-10">
+        <Skeleton className="h-5 w-40" />
+        <Paper className="mt-[3.75rem] pb-6 pt-6 md:mt-[5.25rem] md:pt-8">
+          <Skeleton className="h-9 w-3/5" />
+          <Skeleton className="mt-2 h-4 w-40" />
+          <Skeleton className="mt-5 h-12 w-64 max-w-full" />
+          <Skeleton className="mt-5 h-14 w-full rounded-md md:h-[4.25rem]" />
+          <Skeleton className="mt-8 h-14 w-full rounded-2xl" />
+          <Perforation className="my-6" />
+          <div className="space-y-4">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="flex items-center gap-3">
+                <Skeleton className="size-11 rounded-full" />
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="ml-auto h-5 w-24" />
               </div>
-              <Skeleton className="h-px w-full" />
-              <div className="flex items-center gap-4 p-4 rounded-lg bg-muted/30">
-                <Skeleton className="h-12 w-12 rounded-full" />
-                <div className="flex-1 space-y-2">
-                  <Skeleton className="h-3 w-16" />
-                  <Skeleton className="h-5 w-24" />
-                </div>
-                <div className="space-y-2 text-right">
-                  <Skeleton className="h-3 w-16 ml-auto" />
-                  <Skeleton className="h-7 w-28 ml-auto" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="rounded-xl">
-            <CardContent className="p-6 space-y-3">
-              <Skeleton className="h-6 w-32" />
-              {[1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-16 w-full rounded-lg" />
-              ))}
-            </CardContent>
-          </Card>
-        </div>
+            ))}
+          </div>
+        </Paper>
       </PageContainer>
     );
   }
 
+  const newExpenseUrl = expense.group_id
+    ? `/expenses/create?groupId=${expense.group_id}`
+    : expense.friendship_id
+      ? `/expenses/create?friendshipId=${expense.friendship_id}`
+      : `/expenses/create`;
+
   return (
-    <PageContainer padding="none" variant="narrow" className="pb-20 md:pb-8">
+    <PageContainer padding="none" variant="narrow" className="max-w-[47.5rem] pb-24 md:pb-10">
       {/* Breadcrumb Navigation */}
-      <Breadcrumb className="mb-4 md:mb-6">
+      <Breadcrumb className="pr-36 md:pr-56">
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink
@@ -559,161 +582,162 @@ export const ExpenseShow = () => {
         transition={{ duration: 0.4 }}
         className="space-y-4"
       >
-        {/* 1. Expense Summary — header + amount + position + recurring + comments */}
-        <ExpenseSummaryCard
-          expense={expense}
-          canEdit={canEdit}
-          isLoan={isLoan}
-          borrowerName={borrowerName}
-          recurringData={recurringData}
-          userPosition={
-            identity?.id && userSplit
-              ? {
-                  iOwe: userIOwes,
-                  iAmOwed: userIsOwed,
-                  netPosition,
-                  isSettled: netPosition === 0,
-                }
-              : undefined
-          }
-          onEdit={() => go({ to: `/expenses/edit/${expense.id}` })}
-          onDelete={handleDelete}
+        {/* 1. One receipt: what it was, how much is in, who still owes */}
+        <Paper className="mt-[3.75rem] pb-4 pt-6 md:mt-[5.25rem] md:pb-6 md:pt-8">
+          <PeekingReceipt mood={everyonePaid || cheering ? "happy" : "open"} />
+          <ExpenseSummaryCard
+            expense={expense}
+            canEdit={canEdit}
+            isLoan={isLoan}
+            borrowerName={borrowerName}
+            recurringData={recurringData}
+            everyonePaid={everyonePaid}
+            userPosition={
+              identity?.id && userSplit
+                ? {
+                    iOwe: userIOwes,
+                    iAmOwed: userIsOwed,
+                    netPosition,
+                    isSettled: netPosition === 0,
+                  }
+                : undefined
+            }
+            onEdit={() => go({ to: `/expenses/edit/${expense.id}` })}
+            onDelete={handleDelete}
+          >
+            <ShareStrip pieces={pieces} currency={expense.currency} />
+          </ExpenseSummaryCard>
+
+          <Perforation className="my-6" />
+
+          <div className="mb-1 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-bold">{t("expenses.receipt.splitFor", { count: splits.length })}</h2>
+            {userIsAdmin &&
+              !isPaid &&
+              splits.some((s) => !s.is_settled && s.user_id !== identity?.id) && (
+                <AlertDialog
+                  open={settleAllDialogOpen}
+                  onOpenChange={setSettleAllDialogOpen}
+                >
+                  <AlertDialogTrigger asChild>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-11 rounded-xl px-4 text-sm font-semibold"
+                    >
+                      {t("expenses.settleAll", "Settle All")}
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent className="rounded-xl">
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>
+                        {t("expenses.settleAllTitle", "Settle All Unpaid Splits?")}
+                      </AlertDialogTitle>
+                      <AlertDialogDescription>
+                        {(() => {
+                          const unpaidCount = splits.filter(
+                            (s) =>
+                              !s.is_settled ||
+                              s.settled_amount < s.computed_amount
+                          ).length;
+                          const alreadyPaidCount = splits.filter(
+                            (s) =>
+                              s.is_settled &&
+                              s.settled_amount >= s.computed_amount
+                          ).length;
+                          return t("expenses.settleAllDescription", {
+                            unpaidCount,
+                            alreadyPaidCount,
+                            description: expense.description,
+                            amount: formatCurrency(expense.amount, expense.currency),
+                            defaultValue: `Mark ${unpaidCount} unpaid split${unpaidCount !== 1 ? "s" : ""} as settled? ${alreadyPaidCount} split${alreadyPaidCount !== 1 ? "s are" : " is"} already paid and will remain unchanged.`,
+                          });
+                        })()}
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel disabled={settlingExpense}>
+                        {t("common.cancel", "Cancel")}
+                      </AlertDialogCancel>
+                      <AlertDialogAction
+                        onClick={handleSettleExpense}
+                        disabled={settlingExpense}
+                        className="min-h-11"
+                      >
+                        {settlingExpense ? (
+                          <>
+                            <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+                            {t("expenses.settling", "Settling...")}
+                          </>
+                        ) : (
+                          <>
+                            <CheckCircle2Icon className="h-4 w-4 mr-2" />
+                            {t("expenses.confirmSettle", "Confirm")}
+                          </>
+                        )}
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              )}
+          </div>
+          <AnimatePresence mode="popLayout">
+            {sortedSplits.map((split: any, index: number) => {
+              const isCurrentUserSplit = split.user_id === identity?.id;
+              const isSplitSettled = isPaid || getSplitRemaining(split) <= 0.01;
+              // The person who owes marks their own share. The payer can only do it
+              // for someone invited by email who has no account yet.
+              const canSettle =
+                !isSplitSettled &&
+                !isCurrentUserSplit &&
+                (userIsAdmin || (isPayer && !split.user_id));
+
+              return (
+                <motion.div
+                  key={split.id}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.2, delay: index * 0.03 }}
+                >
+                  {index > 0 ? <Perforation /> : null}
+                  <ExpenseSplitCard
+                    split={split}
+                    expense={expense}
+                    payoutRecipient={payoutRecipient}
+                    isCurrentUser={isCurrentUserSplit}
+                    isPayer={isPayer}
+                    paidTheBill={split.user_id === expense.paid_by_user_id}
+                    canSettle={canSettle}
+                    isSettling={settlingSplitId === split.id}
+                    isLoan={isLoan}
+                    onSettle={openSettleDialog}
+                    onMarkPaid={handleMarkMySharePaid}
+                    isWaiting={!!findWaitingClaim(split.id)}
+                    onPaymentComplete={() => {
+                      refetchExpense();
+                      fetchSplits(true);
+                    }}
+                  />
+                </motion.div>
+              );
+            })}
+          </AnimatePresence>
+        </Paper>
+
+        {/* 2. Discussion, after the money */}
+        <ExpenseDiscussion
+          expenseId={expense.id}
           currentUser={currentCommentUser}
           participants={commentParticipants}
-          maxVisibleComments={3}
-          initialCommentsExpanded={window.location.hash.startsWith("#comment-")}
+          initialExpanded={window.location.hash.startsWith("#comment-")}
         />
-
-        {/* 2. Split Details */}
-        <Card className="overflow-hidden rounded-xl border border-border/60 shadow-none">
-          <CardHeader className="border-b border-border/60 pb-3">
-            <div className="flex items-center justify-between gap-3">
-              <CardTitle className="flex items-center gap-2 text-base font-semibold">
-                {t("expenses.splitDetails")}
-                <Badge variant="secondary" className="h-6 rounded-md px-2 text-xs tabular-nums">
-                  {splits.length}
-                </Badge>
-              </CardTitle>
-              {userIsAdmin &&
-                !isPaid &&
-                splits.some((s) => !s.is_settled && s.user_id !== identity?.id) && (
-                  <AlertDialog
-                    open={settleAllDialogOpen}
-                    onOpenChange={setSettleAllDialogOpen}
-                  >
-                    <AlertDialogTrigger asChild>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-8 gap-1.5 text-xs"
-                      >
-                        <CheckCircle2Icon className="h-4 w-4 mr-1.5" />
-                        {t("expenses.settleAll", "Settle All")}
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent className="rounded-xl">
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>
-                          {t("expenses.settleAllTitle", "Settle All Unpaid Splits?")}
-                        </AlertDialogTitle>
-                        <AlertDialogDescription>
-                          {(() => {
-                            const unpaidCount = splits.filter(
-                              (s) =>
-                                !s.is_settled ||
-                                s.settled_amount < s.computed_amount
-                            ).length;
-                            const alreadyPaidCount = splits.filter(
-                              (s) =>
-                                s.is_settled &&
-                                s.settled_amount >= s.computed_amount
-                            ).length;
-                            return t("expenses.settleAllDescription", {
-                              unpaidCount,
-                              alreadyPaidCount,
-                              defaultValue: `Mark ${unpaidCount} unpaid split${unpaidCount !== 1 ? "s" : ""} as settled? ${alreadyPaidCount} split${alreadyPaidCount !== 1 ? "s are" : " is"} already paid and will remain unchanged.`,
-                            });
-                          })()}
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel disabled={settlingExpense}>
-                          {t("common.cancel", "Cancel")}
-                        </AlertDialogCancel>
-                        <AlertDialogAction
-                          onClick={handleSettleExpense}
-                          disabled={settlingExpense}
-                          className="min-h-11"
-                        >
-                          {settlingExpense ? (
-                            <>
-                              <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
-                              {t("expenses.settling", "Settling...")}
-                            </>
-                          ) : (
-                            <>
-                              <CheckCircle2Icon className="h-4 w-4 mr-2" />
-                              {t("expenses.confirmSettle", "Confirm")}
-                            </>
-                          )}
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                )}
-            </div>
-          </CardHeader>
-          <CardContent className="p-0">
-            <AnimatePresence mode="popLayout">
-              <div className="divide-y divide-border/60">
-                {sortedSplits.map((split: any, index: number) => {
-                  const isCurrentUserSplit = split.user_id === identity?.id;
-                  const isSplitSettled = isPaid || getSplitRemaining(split) <= 0.01;
-                  // The person who owes marks their own share. The payer can only do it
-                  // for someone invited by email who has no account yet.
-                  const canSettle =
-                    !isSplitSettled &&
-                    !isCurrentUserSplit &&
-                    (userIsAdmin || (isPayer && !split.user_id));
-
-                  return (
-                    <motion.div
-                      key={split.id}
-                      initial={{ opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.2, delay: index * 0.03 }}
-                    >
-                      <ExpenseSplitCard
-                        split={split}
-                        expense={expense}
-                        payoutRecipient={payoutRecipient}
-                        isCurrentUser={isCurrentUserSplit}
-                        isPayer={isPayer}
-                        canSettle={canSettle}
-                        isSettling={settlingSplitId === split.id}
-                        isLoan={isLoan}
-                        onSettle={openSettleDialog}
-                        onMarkPaid={handleMarkMySharePaid}
-                        isWaiting={!!findWaitingClaim(split.id)}
-                        onPaymentComplete={() => {
-                          refetchExpense();
-                          fetchSplits(true);
-                        }}
-                      />
-                    </motion.div>
-                  );
-                })}
-              </div>
-            </AnimatePresence>
-          </CardContent>
-        </Card>
 
         {/* 3. Notes & Attachments — collapsible */}
         {hasNotes ? (
-          <Card className="rounded-xl border shadow-sm">
+          <Card className="rounded-[1.25rem] border-0 py-0 shadow-none">
             <button
               type="button"
-              className="w-full flex items-center justify-between p-4 md:px-6 hover:bg-muted/30 transition-colors rounded-xl"
+              className="flex min-h-14 w-full cursor-pointer items-center justify-between rounded-[1.25rem] px-[1.125rem] transition-colors hover:bg-muted/30 md:px-8"
               onClick={() => { tap(); setNotesOpen(!notesOpen); }}
               aria-expanded={notesOpen}
             >
@@ -734,7 +758,7 @@ export const ExpenseShow = () => {
               />
             </button>
             {notesOpen && (
-              <CardContent className="pt-0 px-4 md:px-6 pb-4 space-y-4">
+              <CardContent className="space-y-4 px-[1.125rem] pb-5 pt-0 md:px-8">
                 <Separator />
                 {expense.comment && (
                   <div className="space-y-2">
@@ -767,7 +791,7 @@ export const ExpenseShow = () => {
           canEdit && (
             <button
               type="button"
-              className="w-full flex items-center justify-center gap-2 p-3 rounded-xl border border-dashed text-sm text-muted-foreground hover:text-foreground hover:border-primary/30 hover:bg-muted/20 transition-colors"
+              className="flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-[1.25rem] border-2 border-dashed px-4 text-sm font-semibold text-muted-foreground hover:text-foreground hover:border-primary/30 hover:bg-muted/20 transition-colors"
               onClick={() => { tap(); track({ eventName: 'expense_edit_button_clicked', expenseId: expense?.id }); go({ to: `/expenses/edit/${expense.id}` }); }}
             >
               <FileTextIcon className="h-4 w-4" />
@@ -796,7 +820,7 @@ export const ExpenseShow = () => {
 
       {/* Mobile Bottom Navigation */}
       <div className="fixed bottom-0 left-0 right-0 md:hidden bg-background/95 backdrop-blur-md border-t shadow-lg z-40">
-        <div className="grid grid-cols-3 gap-1 p-2">
+        <div className="grid auto-cols-fr grid-flow-col gap-1 p-2">
           <Button
             variant="ghost"
             size="sm"
@@ -834,14 +858,7 @@ export const ExpenseShow = () => {
             variant="ghost"
             size="sm"
             className="flex flex-col gap-1 h-auto py-2"
-            onClick={() => {
-              const url = expense.group_id
-                ? `/expenses/create?groupId=${expense.group_id}`
-                : expense.friendship_id
-                  ? `/expenses/create?friendshipId=${expense.friendship_id}`
-                  : `/expenses/create`;
-              go({ to: url });
-            }}
+            onClick={() => { tap(); go({ to: newExpenseUrl }); }}
           >
             <PlusIcon className="h-5 w-5" />
             <span className="text-xs">{t("expenses.newExpense", "New")}</span>
@@ -850,30 +867,20 @@ export const ExpenseShow = () => {
         </div>
       </div>
 
-      {/* Desktop FAB — floating-stack (avoids Button ripple `relative` clobbering `fixed`) */}
-      {identity?.id && <div className="hidden md:block">
-        <FloatingActionStack
-          side="right"
-          stackIndex={FAB_RIGHT_STACK.primary}
-          trigger={
-            <FloatingPill
-              variant="primary"
-              size="lg"
-              icon={<PlusIcon className="h-6 w-6" />}
-              ariaLabel={t("expenses.newExpense", "New expense")}
-              onClick={() => {
-                tap();
-                const url = expense.group_id
-                  ? `/expenses/create?groupId=${expense.group_id}`
-                  : expense.friendship_id
-                    ? `/expenses/create?friendshipId=${expense.friendship_id}`
-                    : `/expenses/create`;
-                go({ to: url });
-              }}
-            />
-          }
-        />
-      </div>}
+      {/* Same place and character as the quick menu on Home; here it goes straight to a new expense */}
+      {identity?.id && (
+        <RailBubble
+          {...RAIL.quick}
+          label={t("expenses.newExpense", "New expense")}
+          className="max-md:hidden"
+          onPress={() => {
+            tap();
+            go({ to: newExpenseUrl });
+          }}
+        >
+          <BubbleFace who="quick" />
+        </RailBubble>
+      )}
     </PageContainer>
   );
 };

@@ -48,7 +48,7 @@ export const TornSheet = memo(function TornSheet({ seed, ink = "teal", width: w,
       const middle = i - (pieces - 1) / 2;
       return { paper: outline(rim), ink: outline(0), move: `translate(${(middle * gap).toFixed(1)} 0) rotate(${(pieces === 1 ? 0 : (i % 2 ? 1 : -1) * tilt).toFixed(2)} ${((i + 0.5) * w) / pieces} 0)` };
     });
-  }, [seed, w, h, pieces, gap, tilt]);
+  }, [seed, w, h, pieces, gap, tilt, teeth]);
   return (
     <svg aria-hidden viewBox={`0 0 ${w} ${h}`} preserveAspectRatio={fit === "slice" ? "xMidYMid slice" : "xMidYMid meet"} className={className} style={{ overflow: "visible" }}>
       <defs>

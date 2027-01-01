@@ -189,6 +189,7 @@ export const GroupCreate = () => {
 
   return (
     <ResponsiveDialog
+      peek
       open={true}
       onOpenChange={handleClose}
       title={t("groups.createNew")}

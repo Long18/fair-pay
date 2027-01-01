@@ -11,7 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Card, CardContent } from "@/components/ui/card";
+import { Paper, PeekingReceipt, Perforation } from "@/components/brand/paper";
 import {
   ArrowLeftIcon,
   PencilIcon,
@@ -60,6 +60,10 @@ type GroupShowHeaderProps = {
   onAddMember: () => void;
   onArchiveToggle: () => void;
   onDelete: () => void;
+  /** Everyone is even: the receipt smiles. */
+  allEven?: boolean;
+  /** Printed under the tear line of the same sheet. */
+  children?: React.ReactNode;
 };
 
 function getInitials(name: string) {
@@ -91,6 +95,8 @@ export function GroupShowHeader({
   onAddMember,
   onArchiveToggle,
   onDelete,
+  allEven,
+  children,
 }: GroupShowHeaderProps) {
   const { t } = useTranslation();
   const { tap, warning } = useHaptics();
@@ -128,8 +134,9 @@ export function GroupShowHeader({
             : { duration: 0.3, ease: [0.25, 0.1, 0.25, 1] }
         }
       >
-        <Card className="rounded-xl border border-border/60 bg-card shadow-none">
-          <CardContent className="p-4 sm:p-6">
+        <Paper className="mt-16 pb-5 pt-6 md:mt-[4.5rem] md:pb-6 md:pt-8">
+          <PeekingReceipt mood={allEven ? "happy" : "open"} className="md:w-[9.5rem]" />
+          <div>
             <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
               <div className="relative shrink-0">
                 <Avatar owner="" className="h-20 w-20 rounded-xl sm:h-[5.5rem] sm:w-[5.5rem]">
@@ -233,7 +240,7 @@ export function GroupShowHeader({
                         {showAddExpense ? (
                           <Button
                             onClick={onAddExpense}
-                            className="min-h-9 w-full gap-1.5 sm:w-auto"
+                            className="min-h-11 w-full gap-1.5 sm:w-auto"
                           >
                             <PlusIcon size={16} />
                             {t("expenses.addExpense", "Add Expense")}
@@ -243,7 +250,7 @@ export function GroupShowHeader({
                           <Button
                             variant="outline"
                             size="sm"
-                            className="min-h-9 w-full gap-1.5 font-normal text-muted-foreground hover:text-foreground sm:w-auto"
+                            className="min-h-11 w-full gap-1.5 font-normal text-muted-foreground hover:text-foreground sm:w-auto"
                             onClick={onSettleAll}
                           >
                             <CheckCircle2Icon size={16} className="opacity-80" aria-hidden />
@@ -273,7 +280,7 @@ export function GroupShowHeader({
                                   variant="ghost"
                                   size="icon"
                                   className={cn(
-                                    "min-h-9 min-w-9 shrink-0 rounded-none",
+                                    "min-h-11 min-w-11 shrink-0 rounded-none",
                                     shareTrigger ? "border-l border-border/60" : undefined
                                   )}
                                 >
@@ -350,8 +357,14 @@ export function GroupShowHeader({
                 )}
               </div>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+          {children ? (
+            <>
+              <Perforation className="my-5" />
+              {children}
+            </>
+          ) : null}
+        </Paper>
       </motion.div>
     </>
   );

@@ -1250,3 +1250,92 @@ html:lang(vi) {
     }
   }
 }
+
+/* Brand: torn paper. The teeth are their own strip, so focus rings, menus and shadows on the sheet are never clipped. */
+@layer components {
+  .brand-paper {
+    --paper-pad: 1.125rem;
+    position: relative;
+    padding-inline: var(--paper-pad);
+    border-radius: 1.25rem 1.25rem 0 0;
+    background: var(--card);
+    color: var(--card-foreground);
+    margin-bottom: 0.625rem;
+    box-shadow: 0 14px 28px -18px rgb(6 46 43 / 0.35);
+  }
+  @media (min-width: 768px) {
+    .brand-paper {
+      --paper-pad: 2rem;
+    }
+  }
+  .brand-teeth::after,
+  .brand-teeth-top::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    height: 0.625rem;
+    background: inherit;
+    pointer-events: none;
+  }
+  .brand-teeth::after {
+    top: calc(100% - 0.5px);
+    mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 1.25rem 100%;
+  }
+  .brand-teeth-top::before {
+    bottom: calc(100% - 0.5px);
+    mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50% / 1.25rem 100%;
+  }
+  /* Where the slip tears off: a dashed line with a punched notch at both edges. */
+  .brand-perforation {
+    position: relative;
+    height: 0;
+    border-top: 2px dashed var(--border);
+  }
+  .brand-perforation::before,
+  .brand-perforation::after {
+    content: "";
+    position: absolute;
+    top: -0.5625rem;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 999px;
+    background: var(--background);
+  }
+  .brand-perforation::before {
+    left: calc(-1 * var(--paper-pad, 1rem) - 0.5rem);
+  }
+  .brand-perforation::after {
+    right: calc(-1 * var(--paper-pad, 1rem) - 0.5rem);
+  }
+  .brand-stamp {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    white-space: nowrap;
+    transform: rotate(-4deg);
+    border: 2px solid currentcolor;
+    border-radius: 0.625rem;
+    padding: 0.125rem 0.5rem 0.125rem 0.1875rem;
+    font-weight: 700;
+    color: var(--status-success-foreground);
+  }
+  .brand-stamp-in {
+    animation: brand-stamp-in 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .brand-stamp-in {
+      animation: none;
+    }
+  }
+}
+@keyframes brand-stamp-in {
+  from {
+    transform: scale(1.9) rotate(8deg);
+    opacity: 0;
+  }
+}
+@keyframes brand-float {
+  50% {
+    transform: translateY(-4px) rotate(3deg);
+  }
+}
