@@ -3,8 +3,8 @@ self.addEventListener('push', (event) => {
   const title = data.title || 'FairPay';
   const options = {
     body: data.body || '',
-    icon: '/favicon.ico',
-    badge: '/favicon.ico',
+    icon: '/icon-192.png',
+    badge: '/icon-192.png',
     data: data.url ? { url: data.url } : undefined,
   };
   event.waitUntil(self.registration.showNotification(title, options));

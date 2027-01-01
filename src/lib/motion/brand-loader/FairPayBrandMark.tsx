@@ -1,9 +1,7 @@
 "use client";
 
+import { BRAND_MARK_SRC } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
-
-/** Canonical FairPay brand mark — same asset as `FairPayIcon` / navbar. */
-export const FAIRPAY_BRAND_MARK_SRC = "/favicon.ico";
 
 export type FairPayBrandMarkProps = {
   className?: string;
@@ -16,7 +14,7 @@ export function FairPayBrandMark({
 }: FairPayBrandMarkProps) {
   return (
     <img
-      src={FAIRPAY_BRAND_MARK_SRC}
+      src={BRAND_MARK_SRC}
       alt=""
       width={size}
       height={size}

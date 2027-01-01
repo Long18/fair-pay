@@ -9,7 +9,7 @@ import { useFairPayLoaderLogoTimeline } from "./useFairPayLoaderLogoTimeline";
 import { FP_LOADER_LOGO } from "./fairpay-loader-logo.tokens";
 
 /**
- * Brand-faithful loader logo — `/favicon.ico` + decorative ring (not a fake logo shape).
+ * The brand mark with a decorative ring around it.
  */
 export function FairPayLoaderLogo() {
   const reducedMotion = useReducedMotion();

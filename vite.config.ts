@@ -54,7 +54,7 @@ type PwaApiPlugin = {
 const pwaPlugins = VitePWA({
     injectRegister: false,
     registerType: 'autoUpdate',
-    includeAssets: ['favicon.ico', 'google44489daa6fb5786d.html'],
+    includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'google44489daa6fb5786d.html'],
     manifest: {
         name: 'FairPay - Expense Splitting Made Easy',
         short_name: 'FairPay',
@@ -63,11 +63,9 @@ const pwaPlugins = VitePWA({
         background_color: '#ffffff',
         display: 'standalone',
         icons: [
-            {
-                src: 'favicon.ico',
-                sizes: '64x64 32x32 24x24 16x16',
-                type: 'image/x-icon',
-            },
+            { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+            { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
+            { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
     },
     workbox: {

@@ -64,7 +64,7 @@ export const sendBrowserNotification = (notification: Notification) => {
   try {
     const n = new window.Notification(notification.title, {
       body: notification.message,
-      icon: "/favicon.ico",
+      icon: "/icon-192.png",
       tag: notification.id,
     });
 

@@ -35,7 +35,6 @@ export { FirstPaintLogoMotion } from "./FirstPaintLogoMotion";
 export {
   FairPayLoaderLogo,
   FairPayBrandMark,
-  FAIRPAY_BRAND_MARK_SRC,
   FirstPaintBrandBackground,
   FirstPaintLogoStage,
   FP_LOADER_LOGO,

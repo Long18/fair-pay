@@ -108,7 +108,7 @@ Avoid: dark analytics screens, stock-market candles, crypto, neon gradients, pur
 
 ## Post-processing
 
-`fairpay-og-social-preview.png` was composed from `fairpay-og-social-bg.png` with `ffmpeg` text overlays using the local Soehne font files already present in `public/fonts/sohne-font-family/`. It also overlays the brand mark from `public/favicon.ico`.
+`fairpay-og-social-preview.png` was composed from `fairpay-og-social-bg.png` with `ffmpeg` text overlays using the local Soehne font files already present in `public/fonts/sohne-font-family/`. It also overlays the brand mark from `public/icon-512.png`.
 
 WebP siblings were generated with `ffmpeg -q:v 82` for lighter UI usage. Keep PNG files as source/master copies.
 

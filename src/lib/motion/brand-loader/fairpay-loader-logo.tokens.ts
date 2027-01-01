@@ -1,4 +1,4 @@
-/** Loader logo motion on `/favicon.ico` — decorative ring; mark is always the brand favicon. */
+/** Loader logo motion: the brand mark inside a decorative ring. */
 export const FP_LOADER_LOGO = {
   /** Stage enters slightly above center before stroke draw */
   stageEnterYPercent: -15,

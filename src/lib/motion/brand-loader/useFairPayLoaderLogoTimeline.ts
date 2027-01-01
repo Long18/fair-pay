@@ -4,8 +4,8 @@ import { useGSAP } from "@gsap/react";
 import { FP_LOADER_LOGO } from "./fairpay-loader-logo.tokens";
 
 /**
- * Preloader stroke choreography on the **real** FairPay favicon mark
- * (not a substitute SVG). Decorative ring only — brand asset stays `favicon.ico`.
+ * Preloader choreography on the real FairPay brand mark
+ * (not a substitute SVG). Decorative ring only.
  */
 export function useFairPayLoaderLogoTimeline(
   scopeRef: RefObject<HTMLElement | null>,

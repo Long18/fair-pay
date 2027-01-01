@@ -162,9 +162,12 @@ export const ListIcon: React.FC<IconProps> = ({ size = 24, ...props }) => (
 
 // ============ Custom Brand Icons (Keep as-is) ============
 
+/** The smiling receipt. Every place in the app that shows the logo uses this file. */
+export const BRAND_MARK_SRC = "/icon-192.png";
+
 export const FairPayIcon: React.FC<ImageIconProps> = ({ className, size = 24, ...props }) => (
   <img
-    src="/favicon.ico"
+    src={BRAND_MARK_SRC}
     alt="FairPay"
     width={size}
     height={size}
