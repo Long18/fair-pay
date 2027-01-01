@@ -22,6 +22,7 @@ import { read, useVisitors } from "./api";
 import { selectedGuests, visibleVisitors, type Guest } from "./model";
 import { useText } from "./use-text";
 import { Pick, ReadState } from "./shared";
+import { VisitorDesk } from "./visitor";
 import { VisitorList } from "./visitor-list";
 
 /** First line of the list: how many are shown, tick them all, delete the ticked ones. */
@@ -53,7 +54,7 @@ function SelectionBar({
     },
   });
   return (
-    <div className="flex h-11 items-center gap-2 border-b pl-3 pr-2">
+    <div className="flex h-11 shrink-0 items-center gap-2 border-b pl-3 pr-2">
       <label className="flex min-w-0 cursor-pointer items-center gap-3 text-xs text-muted-foreground">
         <Checkbox
           aria-label={t("selectShown")}
@@ -158,7 +159,9 @@ export function JourneysTab() {
     set({ page: null, who: null, source: null, device: null, country: null });
   };
   return (
-    <div className="space-y-3">
+    <VisitorDesk rows={shown} first>
+      {(list) => (
+        <>
       <AdminPageToolbar
         search={search}
         onSearchChange={setSearch}
@@ -200,11 +203,16 @@ export function JourneysTab() {
       {query.isError || !query.data ? (
         <ReadState error={query.isError} retry={query.refetch} />
       ) : (
-        <Card className="overflow-hidden">
+        <Card className="min-h-0 flex-1 justify-center overflow-hidden">
           {shown.length ? (
             <>
               <SelectionBar rows={shown} checked={checked} onChecked={setChecked} />
-              <VisitorList rows={shown} selection={{ checked, toggle }} now={query.dataUpdatedAt} />
+              <VisitorList
+                groups={[[null, shown]]}
+                selection={{ checked, toggle }}
+                now={query.dataUpdatedAt}
+                {...list}
+              />
             </>
           ) : rows.length || active.length ? (
             <AdminEmptyState
@@ -218,6 +226,8 @@ export function JourneysTab() {
           )}
         </Card>
       )}
-    </div>
+        </>
+      )}
+    </VisitorDesk>
   );
 }

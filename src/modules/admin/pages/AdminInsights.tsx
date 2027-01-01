@@ -6,7 +6,6 @@ import { AdminPageHeader } from "../components/AdminPageHeader";
 import { TrackingHealthSection } from "./admin-marketing/tracking-health-section";
 import { TrafficTab } from "./admin-insights/traffic";
 import { JourneysTab } from "./admin-insights/journeys";
-import { VisitorPage } from "./admin-insights/visitor";
 import { FunnelTab, RetentionTab } from "./admin-insights/conversion";
 import { LiveTab } from "./admin-insights/live";
 import { useText } from "./admin-insights/use-text";
@@ -19,7 +18,6 @@ export default function AdminInsights() {
   const [params, setParams] = useSearchParams();
   const [days, onDays] = useState<Days>(30);
   const requested = params.get("tab");
-  const visitor = requested === "journey" && params.get("visitor");
   const active = requested === "journey" ? "journeys" : (tabs.find((tab) => tab === requested) ?? "traffic");
   return (
     <MotionPageShell className="min-w-0 space-y-4">
@@ -33,7 +31,7 @@ export default function AdminInsights() {
           <TrafficTab days={days} onDays={onDays} />
         </AdminTabsContent>
         <AdminTabsContent value="journeys">
-          {visitor ? <VisitorPage visitor={visitor} /> : <JourneysTab />}
+          <JourneysTab />
         </AdminTabsContent>
         <AdminTabsContent value="health">
           <TrackingHealthSection />

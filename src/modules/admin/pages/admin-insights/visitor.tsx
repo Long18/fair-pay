@@ -1,26 +1,53 @@
-import { useMemo } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { ArrowLeftIcon } from "@/components/ui/icons";
+import { ArrowRightIcon, ChevronDownIcon } from "@/components/ui/icons";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useMediaQuery } from "@/hooks/ui/use-media-query";
 import { cn } from "@/lib/utils";
 import { AdminEmptyState } from "../../components/AdminEmptyState";
+import { AdminMasterDetail } from "../../components/AdminMasterDetail";
+import { TRUSTED_FROM } from "../../debt-journey/use-debt-journey";
 import { PanelEmpty } from "../admin-marketing/panel-card";
-import { useVisitor } from "./api";
+import { usePrefetchVisitor, useVisitor } from "./api";
 import type { InsightKey } from "./copy";
-import { placeOf, storySteps, type Detail, type Visit } from "./model";
+import { placeOf, storySteps, type Detail, type Guest, type StoryStep, type Visit } from "./model";
 import { useText } from "./use-text";
-import { ReadState } from "./shared";
+import { Workspace } from "./shared";
 import { GuestAvatar } from "./visitor-list";
 
 const FOCUS_RING = "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
-/** Same look as the steps on the Debt journey page. A step opens to show what was recorded. */
-function Steps({ visit }: { visit: Visit }) {
+/** Where the time of a visit went, in one line: each block is as wide as the stay was long. */
+function TimeBar({ steps }: { steps: StoryStep[] }) {
   const { t, step, duration } = useText();
-  const steps = useMemo(() => storySteps(visit), [visit]);
+  const stays = steps.filter(({ seconds }) => seconds >= 1);
+  if (stays.length < 2) return null;
+  const longest = stays.reduce((most, stay) => (stay.seconds > most.seconds ? stay : most));
+  return (
+    <div className="space-y-1.5 px-2">
+      <div aria-hidden className="flex h-3 gap-0.5 overflow-hidden rounded-full">
+        {stays.map((stay) => (
+          <span
+            key={stay.event.id}
+            title={`${step(stay.event)} · ${duration(stay.seconds)}`}
+            className={cn("min-w-1 basis-0", stay === longest ? "bg-primary" : "bg-muted-foreground/25")}
+            style={{ flexGrow: stay.seconds }}
+          />
+        ))}
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {t("longest", { step: step(longest.event), time: duration(longest.seconds) })}
+      </p>
+    </div>
+  );
+}
+
+/** Same look as the steps on the Debt journey page. A step opens to show what was recorded. */
+function Steps({ steps }: { steps: StoryStep[] }) {
+  const { t, step, duration } = useText();
   if (!steps.length) return <PanelEmpty>{t("noEvents")}</PanelEmpty>;
   return (
     <ol>
@@ -36,7 +63,14 @@ function Steps({ visit }: { visit: Visit }) {
               <span className="w-9 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
                 {clock(offset)}
               </span>
-              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{step(event, index === 0)}</span>
+              <span
+                className={cn(
+                  "min-w-0 flex-1 [overflow-wrap:anywhere]",
+                  event.event.endsWith("_failed") && "text-semantic-negative",
+                )}
+              >
+                {step(event, index === 0)}
+              </span>
               {seconds >= 1 && (
                 <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{duration(seconds)}</span>
               )}
@@ -69,7 +103,7 @@ function Facts({ visit }: { visit: Visit }) {
     ["viewport", visit.viewport],
   ];
   return (
-    <dl className="grid content-start gap-x-4 text-xs max-lg:grid-cols-2 max-lg:border-t max-lg:pt-3 lg:border-l lg:pl-4">
+    <dl className="grid grid-cols-2 gap-x-4 px-2 text-xs">
       {facts.map(
         ([key, value]) =>
           value && (
@@ -83,30 +117,26 @@ function Facts({ visit }: { visit: Visit }) {
   );
 }
 
-function Story({ detail }: { detail: Detail }) {
-  const { t, when, guestName } = useText();
+/** What an anonymous browser did, one visit at a time. */
+function Story({ sessions }: { sessions: Visit[] }) {
+  const { t, when, known } = useText();
   const [params, setParams] = useSearchParams();
-  const { sessions } = detail;
   const visit = sessions.find((session) => session.id === params.get("visit")) ?? sessions[0];
-  const events = sessions.reduce((count, session) => count + session.events.length, 0);
+  const steps = useMemo(() => storySteps(visit), [visit]);
   const pick = (id: string) => {
     const next = new URLSearchParams(params);
     next.set("visit", id);
     setParams(next, { replace: true, preventScrollReset: true });
   };
+  const about = [
+    known(visit.source),
+    placeOf(visit),
+    visit.device_type && known(visit.device_type),
+    visit.browser,
+  ].filter(Boolean);
   return (
-    <Card className="gap-3 p-3 sm:p-4">
-      <div className="flex items-center gap-2.5">
-        <GuestAvatar identity={detail} />
-        <div className="min-w-0">
-          <h2 className="truncate text-sm font-semibold">{guestName(detail)}</h2>
-          <p className="truncate text-xs text-muted-foreground">
-            {t("firstSeen")}: {when(sessions[sessions.length - 1].started_at)} ·{" "}
-            {t("visitCount", { count: sessions.length })} · {t("eventCount", { count: events })}
-          </p>
-        </div>
-      </div>
-      <div className="flex gap-2 overflow-x-auto scrollbar-none" role="group" aria-label={t("visits")}>
+    <div className="space-y-3">
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 scrollbar-none" role="group" aria-label={t("visits")}>
         {sessions.map((session) => (
           <button
             key={session.id}
@@ -125,47 +155,192 @@ function Story({ detail }: { detail: Detail }) {
           </button>
         ))}
       </div>
-      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
-        <Steps key={visit.id} visit={visit} />
-        <Facts visit={visit} />
+      <div key={visit.id} className="space-y-3 animate-in fade-in-0 duration-(--animation-duration-fast)">
+        <TimeBar steps={steps} />
+        <Steps steps={steps} />
+        <details className="group/facts border-t pt-2">
+          <summary
+            className={cn(
+              "flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-md px-2 text-xs text-muted-foreground transition-colors hover:bg-muted/40 [&::-webkit-details-marker]:hidden",
+              FOCUS_RING,
+            )}
+          >
+            <span className="min-w-0 flex-1 truncate">{about.join(" · ")}</span>
+            <ChevronDownIcon className="size-4 shrink-0 transition-transform group-open/facts:rotate-180" />
+          </summary>
+          <Facts visit={visit} />
+        </details>
       </div>
-    </Card>
+    </div>
   );
 }
 
-/** One anonymous visitor. An account opens in Debt journey, the only journey page for people. */
-export function VisitorPage({ visitor }: { visitor: string }) {
-  const { t } = useText();
-  const [params] = useSearchParams();
-  const query = useVisitor([visitor]);
-  const detail = query.data;
-  if (detail?.profile) {
-    const next = new URLSearchParams({ person: detail.profile.user_id });
-    const visit = params.get("visit");
-    if (visit) next.set("visit", visit);
-    return <Navigate replace to={`/admin/people/journey?${next}`} />;
-  }
-  const back = new URLSearchParams(params);
-  back.delete("visitor");
-  back.delete("visit");
-  back.set("tab", "journeys");
+const journeyLink = (person: string, visit?: string) =>
+  `/admin/people/journey?${new URLSearchParams(visit ? { person, visit } : { person })}`;
+
+/** The visits of someone with an account. Debt journey replays them, so they are only listed here. */
+function AccountVisits({ person, sessions }: { person: string; sessions: Visit[] }) {
+  const { t, when, known, capital, pageName } = useText();
   return (
-    <div className="space-y-3">
-      <Button asChild size="sm" variant="ghost" className="-ml-2">
-        <Link to={`?${back}`}>
-          <ArrowLeftIcon />
-          {t("back")}
-        </Link>
-      </Button>
-      {query.isError || !detail ? (
-        <ReadState error={query.isError} retry={query.refetch} />
-      ) : detail.sessions.length ? (
-        <Story detail={detail} />
-      ) : (
-        <Card>
-          <AdminEmptyState scene="lost" title={t("visitGone")} description={t("visitGoneHelp")} />
-        </Card>
-      )}
-    </div>
+    <ul className="space-y-3">
+      {sessions.map((visit) => {
+        const names = visit.events.filter((e) => e.event === "page_view").map((e) => pageName(e.path));
+        const pages = names.filter((name, i) => name !== names[i - 1]);
+        const about = [known(visit.source), placeOf(visit), visit.browser, visit.device_type && known(visit.device_type)];
+        const replayable = Date.parse(visit.started_at) >= Date.parse(TRUSTED_FROM);
+        const classes = "flex min-h-14 items-center gap-3 rounded-md px-2 py-1.5";
+        const content = (
+          <>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm">
+                {capital(pages.slice(0, 4).join(", ") || pageName(visit.landing_path))}
+                {pages.length > 4 && ` +${pages.length - 4}`}
+              </span>
+              <span className="block truncate text-xs text-muted-foreground">{about.filter(Boolean).join(" · ")}</span>
+            </span>
+            <span className="shrink-0 text-right text-xs tabular-nums">
+              <span className="block">{when(visit.started_at)}</span>
+              <span className="block text-muted-foreground">
+                {replayable ? t("eventCount", { count: visit.events.length }) : t("beforeJourney")}
+              </span>
+            </span>
+          </>
+        );
+        return (
+          <li key={visit.id}>
+            {replayable ? (
+              <Link
+                to={journeyLink(person, visit.id)}
+                className={cn(classes, FOCUS_RING, "transition-colors hover:bg-muted active:bg-muted/70")}
+              >
+                {content}
+              </Link>
+            ) : (
+              <div className={cn(classes, "text-muted-foreground")}>{content}</div>
+            )}
+            {replayable && <TimeBar steps={storySteps(visit)} />}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function PaneBody({ query }: { query: ReturnType<typeof useVisitor> }) {
+  const { t, tAdmin } = useText();
+  const detail: Detail | undefined = query.data;
+  if (query.isError)
+    return (
+      <div role="alert">
+        <AdminEmptyState
+          scene="oops"
+          title={t("error")}
+          action={{ label: t("refresh"), onClick: () => void query.refetch() }}
+        />
+      </div>
+    );
+  if (!detail)
+    return (
+      <div role="status" className="space-y-3">
+        <span className="sr-only">{tAdmin("common.loading")}</span>
+        <Skeleton className="h-9 w-40 rounded-full" />
+        {Array.from({ length: 6 }, (_, i) => (
+          <Skeleton key={i} className="h-7" />
+        ))}
+      </div>
+    );
+  if (!detail.sessions.length)
+    return <AdminEmptyState scene="lost" title={t("visitGone")} description={t("visitGoneHelp")} />;
+  return detail.profile ? (
+    <AccountVisits person={detail.profile.user_id} sessions={detail.sessions} />
+  ) : (
+    <Story sessions={detail.sessions} />
+  );
+}
+
+/**
+ * The list on the left, the visitor being read on the right (a sheet on smaller screens).
+ * `first` opens the newest visitor by itself when there is room, so the pane is never an empty box.
+ */
+export function VisitorDesk({
+  rows,
+  first = false,
+  live,
+  children,
+}: {
+  rows: Guest[];
+  first?: boolean;
+  live?: { paused: boolean; event: string | null };
+  children: (list: { picked: Guest | undefined; onPick: (row: Guest) => void; onNear: (row: Guest) => void }) => ReactNode;
+}) {
+  const { t, when, guestName } = useText();
+  const [params, setParams] = useSearchParams();
+  const [closed, setClosed] = useState(false);
+  const hasRoom = useMediaQuery("(min-width: 1280px)");
+  const prefetch = usePrefetchVisitor(!!live, live?.event);
+  const asked = params.get("visitor") ?? (first && hasRoom && !closed ? rows[0]?.visitor : undefined);
+  const picked = asked ? rows.find((row) => row.ids.includes(asked)) : undefined;
+  const query = useVisitor(picked?.ids ?? (asked ? [asked] : []), !!live, live?.event, live?.paused);
+  const identity = picked ?? query.data;
+  const sessions = query.data?.sessions ?? [];
+
+  const open = (visitor: string | null) => {
+    const next = new URLSearchParams(params);
+    next.delete("visit");
+    if (visitor) next.set("visitor", visitor);
+    else next.delete("visitor");
+    if (!live) next.set("tab", "journeys");
+    setClosed(!visitor);
+    setParams(next, { replace: true, preventScrollReset: true });
+  };
+
+  // Old links opened a page of their own. For an account that page is Debt journey.
+  if (params.get("tab") === "journey" && query.data?.profile)
+    return <Navigate replace to={journeyLink(query.data.profile.user_id, params.get("visit") ?? undefined)} />;
+
+  const count = sessions.reduce((total, session) => total + session.events.length, 0);
+  return (
+    <AdminMasterDetail
+      id="insights-visitors"
+      paneOffset="6rem"
+      open={!!asked}
+      onOpenChange={(isOpen) => !isOpen && open(null)}
+      title={
+        identity ? (
+          <span className="flex items-center gap-2.5">
+            <GuestAvatar identity={identity} />
+            <span className="truncate">{guestName(identity)}</span>
+          </span>
+        ) : (
+          t("visitors")
+        )
+      }
+      description={
+        sessions.length
+          ? `${t("firstSeen")}: ${when(sessions[sessions.length - 1].started_at)} · ${t("visitCount", { count: sessions.length })} · ${t("eventCount", { count })}`
+          : undefined
+      }
+      footer={
+        identity?.profile && (
+          <Button asChild size="sm">
+            <Link to={journeyLink(identity.profile.user_id)}>
+              {t("openJourney")}
+              <ArrowRightIcon className="size-4" />
+            </Link>
+          </Button>
+        )
+      }
+      bodyClassName="p-3"
+      master={
+        <Workspace always>
+          {children({ picked, onPick: (row) => open(row.visitor), onNear: (row) => prefetch(row.ids) })}
+        </Workspace>
+      }
+      detail={
+        <div key={asked} className="animate-in fade-in-0 duration-(--animation-duration-fast)">
+          <PaneBody query={query} />
+        </div>
+      }
+    />
   );
 }

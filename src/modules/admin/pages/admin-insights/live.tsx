@@ -9,6 +9,7 @@ import { insightsKey, useVisitors } from "./api";
 import { isTodayOrYesterday, type Guest } from "./model";
 import { useText } from "./use-text";
 import { Pick, ReadState, Refresh } from "./shared";
+import { VisitorDesk } from "./visitor";
 import { VisitorList } from "./visitor-list";
 
 /** Ticks on its own, so the list does not redraw every second. */
@@ -42,7 +43,9 @@ export function LiveTab() {
     groups.set(label, [...(groups.get(label) ?? []), row]);
   }
   return (
-    <div className="space-y-3">
+    <VisitorDesk rows={query.data ?? []} live={{ paused, event }}>
+      {(list) => (
+        <>
       <div className="flex flex-wrap items-center gap-2">
         <div className="min-w-0 flex-1 sm:max-w-64">
           <Pick label={t("event")} options={ALLOWED_TRACKING_EVENT_NAMES} value={event} onChange={setEvent} />
@@ -70,19 +73,16 @@ export function LiveTab() {
       {query.isError || !query.data ? (
         <ReadState error={query.isError} retry={query.refetch} live />
       ) : !groups.size ? (
-        <Card>
+        <Card className="min-h-0 flex-1 justify-center">
           <AdminEmptyState scene="sleep" title={t("liveEmpty")} description={t("noVisitorsHelp")} />
         </Card>
       ) : (
-        Array.from(groups, ([label, rows]) => (
-          <section key={label} className="space-y-1.5">
-            <h2 className="px-1 text-xs font-medium text-muted-foreground">{label}</h2>
-            <Card className="overflow-hidden">
-              <VisitorList rows={rows} live={{ paused, event }} now={query.dataUpdatedAt} />
-            </Card>
-          </section>
-        ))
+        <Card className="min-h-0 flex-1 overflow-hidden">
+          <VisitorList groups={[...groups]} live now={query.dataUpdatedAt} {...list} />
+        </Card>
       )}
-    </div>
+        </>
+      )}
+    </VisitorDesk>
   );
 }

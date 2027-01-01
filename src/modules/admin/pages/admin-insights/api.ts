@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabaseClient } from "@/utility/supabaseClient";
 import { TRUSTED_FROM } from "../../debt-journey/use-debt-journey";
 import { groupVisitors, type Daily, type Days, type Detail, type Dimension, type Traffic, type Visitor } from "./model";
@@ -54,12 +54,23 @@ export function useVisitors(page: string | null, live = false, event: string | n
   });
 }
 
+const visitorQuery = (ids: string[], live: boolean, event: string | null) => ({
+  queryKey: [...insightsKey, "visitor", ids, live, event],
+  queryFn: () => read<Detail>("visitor", { p_visitors: ids, p_live: live, p_event: event }),
+});
+
 export function useVisitor(ids: string[], live = false, event: string | null = null, paused = false) {
   return useQuery({
-    queryKey: [...insightsKey, "visitor", ids, live, event],
-    queryFn: () => read<Detail>("visitor", { p_visitors: ids, p_live: live, p_event: event }),
+    ...visitorQuery(ids, live, event),
+    enabled: ids.length > 0,
     refetchInterval: live && !paused ? 5000 : false,
     staleTime: 0,
     retry: false,
   });
+}
+
+/** Reads a visitor as soon as the pointer or the focus is on their row, so the story is there on click. */
+export function usePrefetchVisitor(live = false, event: string | null = null) {
+  const client = useQueryClient();
+  return (ids: string[]) => void client.prefetchQuery({ ...visitorQuery(ids, live, event), staleTime: 15_000 });
 }
