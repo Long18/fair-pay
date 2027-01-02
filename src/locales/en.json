@@ -872,19 +872,27 @@
       "oneOnOne": "Just the two of you"
     },
     "receipt": {
-      "stripLabel": "{{paid}} of {{total}} is in",
-      "collected": "Collected",
-      "missing": "{{amount}} to go",
-      "complete": "All in",
       "noComments": "Nobody has said anything yet. You go first.",
       "allPaid": "Everyone has paid",
       "youPaid": "You have paid your share",
       "youOwe": "You need to pay",
-      "youGet": "You will get back",
       "splitFor_one": "Split for {{count}} person",
       "splitFor_other": "Split between {{count}} people",
       "paidSoFar": "Left, {{amount}} already paid",
       "paidTheBill": "Paid the bill"
+    },
+    "bill": {
+      "people_one": "{{count}} person",
+      "people_other": "{{count}} people",
+      "both": "{{first}} and {{second}}",
+      "owesYou_one": "{{who}} has not paid you yet",
+      "owesYou_other": "{{who}} have not paid you yet",
+      "partlyYou_one": "{{who}} has not paid you in full",
+      "partlyYou_other": "{{who}} have not paid you in full",
+      "owes_one": "{{who}} has not paid yet",
+      "owes_other": "{{who}} have not paid yet",
+      "partly_one": "{{who}} has not paid in full",
+      "partly_other": "{{who}} have not paid in full"
     },
     "backHome": "Back to home",
     "deleted": "Expense deleted",

@@ -871,19 +871,27 @@
       "oneOnOne": "Chỉ hai người"
     },
     "receipt": {
-      "stripLabel": "Đã góp {{paid}} trên {{total}}",
-      "collected": "Đã góp",
-      "missing": "Còn thiếu {{amount}}",
-      "complete": "Đủ cả rồi",
       "noComments": "Chưa ai nói gì. Bạn mở lời trước nhé.",
       "allPaid": "Mọi người đã trả xong",
       "youPaid": "Bạn đã trả xong phần mình",
       "youOwe": "Bạn cần trả",
-      "youGet": "Bạn sẽ nhận lại",
       "splitFor_one": "Chia cho {{count}} người",
       "splitFor_other": "Chia cho {{count}} người",
       "paidSoFar": "Còn lại, đã trả {{amount}}",
       "paidTheBill": "Người trả hóa đơn"
+    },
+    "bill": {
+      "people_one": "{{count}} người",
+      "people_other": "{{count}} người",
+      "both": "{{first}} và {{second}}",
+      "owesYou_one": "{{who}} chưa trả bạn",
+      "owesYou_other": "{{who}} chưa trả bạn",
+      "partlyYou_one": "{{who}} chưa trả đủ cho bạn",
+      "partlyYou_other": "{{who}} chưa trả đủ cho bạn",
+      "owes_one": "{{who}} chưa trả",
+      "owes_other": "{{who}} chưa trả",
+      "partly_one": "{{who}} chưa trả đủ",
+      "partly_other": "{{who}} chưa trả đủ"
     },
     "backHome": "Về trang chủ",
     "deleted": "Đã xoá khoản chi",

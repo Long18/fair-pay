@@ -63,7 +63,7 @@ import { useTrackOnce } from "@/hooks/use-track-once";
 import { BubbleFace, RAIL, RailBubble } from "@/components/ui/floating-rail";
 import { Paper, PeekingReceipt, Perforation } from "@/components/brand/paper";
 import { ExpenseDiscussion } from "../components/expense-discussion";
-import { ShareStrip, type SharePiece } from "../components/share-strip";
+import type { BillPerson } from "../components/bill-layout";
 import { openClaim, openReportPaid } from "@/components/debts/claims/claim-events";
 import { usePaymentClaims } from "@/hooks/balance/use-payment-claims";
 import { onSettlementEvent } from "@/lib/settlement-events";
@@ -263,16 +263,23 @@ export const ExpenseShow = () => {
     : 0;
   const netPosition = userIsOwed - userIOwes;
   // Whoever paid the bill has covered their own share
-  const pieces: SharePiece[] = useMemo(
+  const viewerId = identity?.id;
+  const payerId: string | undefined = expense?.paid_by_user_id;
+  const pieces: BillPerson[] = useMemo(
     () =>
       splits
         .filter((s) => Number(s.computed_amount) > 0)
         .map((s) => {
           const share = Number(s.computed_amount);
-          const covered = isPaid || s.user_id === expense?.paid_by_user_id;
-          return { id: s.id, name: s.profiles?.full_name || "?", share, paid: covered ? share : share - getSplitRemaining(s) };
+          const covered = isPaid || s.user_id === payerId;
+          return { id: s.id, name: s.profiles?.full_name || s.pending_email || t("profile.unknown"), share, paid: covered ? share : share - getSplitRemaining(s),
+            me: !!viewerId && s.user_id === viewerId,
+            payer: s.user_id === payerId,
+            paidAt: s.settled_at,
+            waiting: outgoing.some((claim) => claim.status === "waiting" && claim.items.some((item) => item.split_id === s.id)),
+          };
         }),
-    [splits, isPaid, expense?.paid_by_user_id],
+    [splits, isPaid, payerId, viewerId, outgoing, t],
   );
   const openAmount = pieces.reduce((sum, piece) => sum + piece.share - piece.paid, 0);
   const openPeople = pieces.filter((piece) => piece.share - piece.paid > 0.01).map((piece) => ({ id: piece.id, name: piece.name, amount: piece.share - piece.paid }));
@@ -514,8 +521,7 @@ export const ExpenseShow = () => {
           <Skeleton className="h-9 w-3/5" />
           <Skeleton className="mt-2 h-4 w-40" />
           <Skeleton className="mt-5 h-12 w-64 max-w-full" />
-          <Skeleton className="mt-5 h-14 w-full rounded-md md:h-[4.25rem]" />
-          <Skeleton className="mt-8 h-14 w-full rounded-2xl" />
+          <Skeleton className="mt-5 h-[10.5rem] w-full rounded-2xl md:h-[8.75rem]" />
           <Perforation className="my-6" />
           <div className="space-y-4">
             {[1, 2, 3].map((i) => (
@@ -597,6 +603,7 @@ export const ExpenseShow = () => {
             borrowerName={borrowerName}
             recurringData={recurringData}
             everyonePaid={everyonePaid}
+            people={pieces}
             userPosition={
               identity?.id && userSplit
                 ? {
@@ -652,9 +659,7 @@ export const ExpenseShow = () => {
                 </>
               ) : null
             }
-          >
-            <ShareStrip pieces={pieces} currency={expense.currency} />
-          </ExpenseSummaryCard>
+          />
 
           <Perforation className="my-6" />
 

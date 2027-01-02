@@ -176,7 +176,7 @@ export default function ExpenseCalculator() {
               ) : (
                 <>
                   <p className="mb-4 mt-1 break-words text-3xl font-bold tabular-nums">{fmt(totalAmount)}</p>
-                  <ShareStrip plain pieces={computedShares.map((share, i) => ({ id: String(i), name: share.label, mark: String(i + 1), ink: COLOURS[i % COLOURS.length], share: share.amount, paid: share.amount }))} currency={currency} />
+                  <ShareStrip pieces={computedShares.map((share, i) => ({ id: String(i), name: share.label, mark: String(i + 1), ink: COLOURS[i % COLOURS.length], share: share.amount, paid: share.amount }))} />
                   <Perforation className="mb-1 mt-5" />
                   {computedShares.map((share, i) => (
                     <Fragment key={share.label}>

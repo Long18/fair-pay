@@ -45,6 +45,9 @@ import { buildExpenseShareUrl } from "../utils/share-url";
 import { useHaptics } from "@/hooks/use-haptics";
 import { SharePlatformPicker } from "@/components/share/share-platform-picker";
 import { currencyUnit } from "@/lib/format-utils";
+import { PaidStamp } from "@/components/brand/paper";
+import { BillStrip } from "./bill-strip";
+import { owing, shortName, stillOwes, type BillPerson } from "./bill-layout";
 
 interface ExpenseSummaryCardProps {
   expense: {
@@ -77,14 +80,14 @@ interface ExpenseSummaryCardProps {
   };
   /** Nobody owes anything on this expense any more. */
   everyonePaid: boolean;
+  /** Everyone with a share, for the bill that is sewn back together as they pay. */
+  people: BillPerson[];
   onEdit: () => void;
   onDelete: () => void;
   /** How the viewer pays their share, inside the panel that says what it is. */
   pay?: ReactNode;
   /** Signed out: what is still open on the whole expense, and where to send it. */
   guestPay?: { people: number; amount: number; pay: ReactNode };
-  /** The strip of shares, between the amount and the viewer's own position. */
-  children?: ReactNode;
 }
 
 export const ExpenseSummaryCard = memo(({
@@ -99,13 +102,25 @@ export const ExpenseSummaryCard = memo(({
   onDelete,
   pay,
   guestPay,
-  children,
+  people,
 }: ExpenseSummaryCardProps) => {
   const { t, i18n } = useTranslation();
   const { tap, warning } = useHaptics();
   const dateLocale = i18n.language === "vi" ? vi : enUS;
   const categoryName = useCategoryName();
   const amountText = formatNumber(expense.amount);
+
+  // Say who is missing by name while the names still fit in a sentence
+  const missing = owing(people);
+  const who = missing.length > 2
+    ? t("expenses.bill.people", { count: missing.length })
+    : missing.length === 2
+      ? t("expenses.bill.both", { first: shortName(missing[0].name), second: shortName(missing[1].name) })
+      : missing[0]?.name;
+  const partly = missing.length === 1 && missing[0].paid > 0;
+  const whoOwes = (toYou: boolean) =>
+    t(`expenses.bill.${partly ? "partly" : "owes"}${toYou ? "You" : ""}`, { who, count: missing.length });
+  const strip = people.length > 1 ? <div className="w-full pb-1 pt-2"><BillStrip people={people} currency={expense.currency} /></div> : null;
 
   const getShareUrl = useCallback(() => {
     return buildExpenseShareUrl(expense, window.location.href);
@@ -252,8 +267,6 @@ export const ExpenseSummaryCard = memo(({
           </div>
         </div>
 
-        {children ? <div className="mt-5">{children}</div> : null}
-
         {/* Your Position */}
         {userPosition && (
           <div
@@ -267,12 +280,17 @@ export const ExpenseSummaryCard = memo(({
                 ? t(everyonePaid ? "expenses.receipt.allPaid" : "expenses.receipt.youPaid")
                 : userPosition.iOwe > 0
                   ? t("expenses.receipt.youOwe")
-                  : t("expenses.receipt.youGet")}
+                  : whoOwes(true)}
             </p>
-            <p className={cn("whitespace-nowrap text-xl font-bold tabular-nums md:text-2xl", statusColors?.text)}>
-              {userPosition.netPosition > 0 ? "+" : userPosition.netPosition < 0 ? "-" : ""}
-              {formatCurrency(Math.abs(userPosition.netPosition), expense.currency)}
-            </p>
+            {userPosition.isSettled ? (
+              <PaidStamp label={t("expenses.paid", "Paid")} />
+            ) : (
+              <p className={cn("whitespace-nowrap text-xl font-bold tabular-nums md:text-2xl", statusColors?.text)}>
+                {userPosition.netPosition > 0 ? "+" : "-"}
+                {formatCurrency(Math.abs(userPosition.netPosition), expense.currency)}
+              </p>
+            )}
+            {strip}
             {pay && userPosition.iOwe > 0 ? <div className="w-full pb-1">{pay}</div> : null}
           </div>
         )}
@@ -281,7 +299,21 @@ export const ExpenseSummaryCard = memo(({
           <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-0.5 rounded-2xl bg-status-error-bg px-4 py-3">
             <p className="font-semibold">{t("payments.here.open", { count: guestPay.people })}</p>
             <p className="whitespace-nowrap text-xl font-bold tabular-nums text-status-error-foreground md:text-2xl">{formatCurrency(guestPay.amount, expense.currency)}</p>
+            {strip}
             <div className="w-full pb-1">{guestPay.pay}</div>
+          </div>
+        ) : null}
+
+        {/* Someone looking on: no share of their own, or signed out after everyone has paid */}
+        {!userPosition && !guestPay && people.length > 0 ? (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-0.5 rounded-2xl bg-primary/10 px-4 py-3">
+            <p className="font-semibold">{everyonePaid ? t("expenses.receipt.allPaid") : whoOwes(false)}</p>
+            {everyonePaid ? (
+              <PaidStamp label={t("expenses.paid", "Paid")} />
+            ) : (
+              <p className="whitespace-nowrap text-xl font-bold tabular-nums md:text-2xl">{formatCurrency(missing.reduce((sum, person) => sum + stillOwes(person), 0), expense.currency)}</p>
+            )}
+            {strip}
           </div>
         ) : null}
 
