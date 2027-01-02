@@ -27,7 +27,9 @@ import {
   EyeIcon,
   ChevronDownIcon,
   CodeIcon,
+  AlertTriangleIcon,
 } from "@/components/ui/icons";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAdminTranslation } from "../i18n";
 import { AdminPageHeader } from "../components/AdminPageHeader";
 import {
@@ -46,6 +48,14 @@ import {
   StatusBadge,
   TwitterPreview,
 } from "./admin-og-preview/parts";
+import {
+  buildShareUnfurl,
+  looksLikeFairPayShareOrDeepLink,
+  parseSlackShareUrl,
+  previewDtoFromOgMeta,
+  type ParsedShareUrl,
+  type SlackUnfurlAttachment,
+} from "../lib/slack-unfurl-preview";
 
 type ResultTab = "social" | "checks";
 
@@ -159,11 +169,88 @@ function MetaPanel({
   );
 }
 
+function SlackCardPreview({
+  attachment,
+  parsed,
+}: {
+  attachment: SlackUnfurlAttachment;
+  parsed: NonNullable<ParsedShareUrl>;
+}) {
+  const { tAdmin } = useAdminTranslation();
+  const [copiedBlocks, setCopiedBlocks] = useState(false);
+  const blocksJson = JSON.stringify(attachment.blocks, null, 2);
+
+  const handleCopyBlocks = useCallback(async () => {
+    await navigator.clipboard.writeText(blocksJson);
+    setCopiedBlocks(true);
+    setTimeout(() => setCopiedBlocks(false), 2000);
+  }, [blocksJson]);
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge variant="secondary" className="font-mono text-xs">
+          {parsed.kind}
+        </Badge>
+        <Badge variant="outline" className="font-mono text-xs max-w-full truncate">
+          {parsed.id}
+        </Badge>
+      </div>
+      <div className="rounded-lg border border-border bg-card p-3 space-y-2 max-w-md">
+        <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
+          {tAdmin("ogPreview.slackFallback")}
+        </p>
+        <p className="text-sm font-medium text-foreground break-words">
+          {attachment.fallback || tAdmin("ogPreview.noTitle")}
+        </p>
+      </div>
+      <div className="rounded-lg border border-border overflow-hidden">
+        <div className="flex items-center justify-between px-3 py-2 border-b border-border/40 bg-muted/30">
+          <span className="text-xs font-mono text-muted-foreground">
+            {tAdmin("ogPreview.slackBlocks")}
+          </span>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7"
+                  onClick={handleCopyBlocks}
+                  aria-label={tAdmin("ogPreview.copyBlocks")}
+                >
+                  <CopyIcon
+                    className={cn(
+                      "h-3.5 w-3.5",
+                      copiedBlocks && "text-[var(--status-success-foreground)]",
+                    )}
+                  />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                {copiedBlocks ? tAdmin("ogPreview.copied") : tAdmin("ogPreview.copyBlocks")}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </div>
+        <ScrollArea className="h-64 w-full">
+          <pre className="p-3 text-xs font-mono leading-relaxed whitespace-pre-wrap break-all text-foreground">
+            {blocksJson}
+          </pre>
+        </ScrollArea>
+      </div>
+    </div>
+  );
+}
+
 export function AdminOgPreview({ embedded = false }: { embedded?: boolean }) {
   const { tAdmin } = useAdminTranslation();
   const [url, setUrl] = useState("");
   const [status, setStatus] = useState<CheckStatus>("idle");
   const [meta, setMeta] = useState<OgMeta | null>(null);
+  const [slackParsed, setSlackParsed] = useState<ParsedShareUrl>(null);
+  const [slackAttachment, setSlackAttachment] = useState<SlackUnfurlAttachment | null>(null);
+  const [slackIgnoredWarning, setSlackIgnoredWarning] = useState(false);
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [copied, setCopied] = useState(false);
   const [resultTab, setResultTab] = useState<ResultTab>("checks");
@@ -195,6 +282,9 @@ export function AdminOgPreview({ embedded = false }: { embedded?: boolean }) {
 
     setStatus("loading");
     setMeta(null);
+    setSlackParsed(null);
+    setSlackAttachment(null);
+    setSlackIgnoredWarning(false);
     clearLogs();
     setResultTab("checks");
 
@@ -315,6 +405,35 @@ export function AdminOgPreview({ embedded = false }: { embedded?: boolean }) {
 
       if (parsed.url) {
         addLog("info", `og:url = ${parsed.url}`);
+      }
+
+      // Slack Block Kit preview (same builders as server chat.unfurl)
+      const slackUrl = parsed.url || trimmed;
+      const slackShare = parseSlackShareUrl(slackUrl) ?? parseSlackShareUrl(trimmed);
+      setSlackParsed(slackShare);
+      if (slackShare) {
+        const dto = previewDtoFromOgMeta(slackShare, parsed);
+        const attachment = buildShareUnfurl(dto);
+        setSlackAttachment(attachment);
+        setSlackIgnoredWarning(false);
+        addLog(
+          "success",
+          `Slack unfurl allowlisted (${slackShare.kind} ${slackShare.id}) — Block Kit preview ready`,
+        );
+      } else {
+        setSlackAttachment(null);
+        const warnIgnored =
+          looksLikeFairPayShareOrDeepLink(trimmed) ||
+          looksLikeFairPayShareOrDeepLink(slackUrl);
+        setSlackIgnoredWarning(warnIgnored);
+        if (warnIgnored) {
+          addLog(
+            "warn",
+            "Slack app will ignore this URL (deep links are not unfurled)",
+          );
+        } else {
+          addLog("info", "URL is outside Slack share allowlist — no Block Kit preview");
+        }
       }
 
       // Summary
@@ -480,6 +599,21 @@ export function AdminOgPreview({ embedded = false }: { embedded?: boolean }) {
                     <div className="space-y-1.5">
                       <p className="text-xs font-medium text-muted-foreground">Twitter / X</p>
                       <TwitterPreview meta={meta} />
+                    </div>
+                    <div className="space-y-1.5 2xl:col-span-2">
+                      <p className="text-xs font-medium text-muted-foreground">{tAdmin("ogPreview.slackCard")}</p>
+                      {slackParsed && slackAttachment ? (
+                        <SlackCardPreview attachment={slackAttachment} parsed={slackParsed} />
+                      ) : slackIgnoredWarning ? (
+                        <div className="flex items-start gap-2 rounded-lg border border-[var(--status-warning-bg)] bg-[var(--status-warning-bg)]/40 px-3 py-2.5 text-sm text-[var(--status-warning-foreground)]">
+                          <AlertTriangleIcon className="h-4 w-4 shrink-0 mt-0.5" />
+                          <span>{tAdmin("ogPreview.slackIgnored")}</span>
+                        </div>
+                      ) : (
+                        <p className="text-sm text-muted-foreground">
+                          {tAdmin("ogPreview.slackNotAllowlisted")}
+                        </p>
+                      )}
                     </div>
                   </div>
                 ) : null}

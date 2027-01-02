@@ -80,6 +80,7 @@ Project agents live in [`.cursor/agents/`](.cursor/agents/) (local; do not assum
 - `fairpay-agent-mcp` — MCP Edge Function, catalogs, security boundaries, MCP tests
 - `fairpay-ai-chat` — In-app WebLLM chat (`@mlc-ai/web-llm`, pin in `webllm-app-config.ts`): worker/cache, model catalog, compact/full prompts, orchestrator, preview→UI confirm. Docs: [docs/ai-agent-best-practices.md](docs/ai-agent-best-practices.md), [docs/ai-chat-rea-investigation.md](docs/ai-chat-rea-investigation.md). Validate: `pnpm test:ai-chat` + `pnpm test:mcp`
 - `fairpay-external-agent` — ChatGPT Actions / no-key external agent API (not in-app WebLLM)
+- `fairpay-slack-unfurl` — Slack Events `link_shared` / `chat.unfurl` Block Kit for `/share/*` only, waitUntil, token provider
 - `tech-debt-triage` — Readonly debt inventory / ranked backlog
 - `debt-cleanup` — Scoped one-ticket cleanup executor
 - `cleanup-verifier` — Skeptical post-cleanup verification

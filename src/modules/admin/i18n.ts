@@ -1099,6 +1099,14 @@ export const adminTranslations = {
         missing: "Missing",
         imageDimensionsRecommended: "Image dimensions: {{width}}x{{height}} (recommended)",
         imageDimensionsWarning: "Image dimensions: {{width}}x{{height}} (recommended: 1200x630)",
+        slackCard: "Slack Block Kit",
+        slackFallback: "Fallback text",
+        slackBlocks: "blocks JSON",
+        copyBlocks: "Copy blocks JSON",
+        slackIgnored:
+          "Slack app will ignore this URL (deep links are not unfurled)",
+        slackNotAllowlisted:
+          "Not a Slack-allowlisted /share/expenses or /share/groups URL — no unfurl preview.",
       },
     },
   },
@@ -2196,6 +2204,14 @@ export const adminTranslations = {
         missing: "Thiếu",
         imageDimensionsRecommended: "Kích thước ảnh: {{width}}x{{height}} (đúng khuyến nghị)",
         imageDimensionsWarning: "Kích thước ảnh: {{width}}x{{height}} (khuyến nghị: 1200x630)",
+        slackCard: "Slack Block Kit",
+        slackFallback: "Fallback text",
+        slackBlocks: "blocks JSON",
+        copyBlocks: "Copy blocks JSON",
+        slackIgnored:
+          "Slack app sẽ bỏ qua URL này (deep link không được unfurl)",
+        slackNotAllowlisted:
+          "Không phải URL /share/expenses hoặc /share/groups trong allowlist Slack — không có preview unfurl.",
       },
     },
   },
