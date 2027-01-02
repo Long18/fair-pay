@@ -1,0 +1,54 @@
+name: Feature request
+description: Propose a change to expenses, payments, sharing, or another FairPay flow.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the problem first. A concrete flow is more useful than a list of screens.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Expenses and splits
+        - Balances and debts
+        - Payments (VietQR, MoMo, SePay, Pay2S)
+        - Groups and friends
+        - Sign-in
+        - Notifications
+        - Share links
+        - AI chat or Agent API
+        - Admin
+        - Local setup
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Who is stuck, and what are they trying to finish?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What should FairPay do?
+      description: The smallest change that would solve it.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What do you do today instead?
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: Settling a debt should still need a person to confirm it in FairPay.
+          required: true

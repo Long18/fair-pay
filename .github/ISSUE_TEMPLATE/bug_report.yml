@@ -1,0 +1,73 @@
+name: Bug report
+description: Something in FairPay is broken or behaves differently from what the app shows.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Leave out passwords, tokens, account numbers, and real payment details.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Expenses and splits
+        - Balances and debts
+        - Payments (VietQR, MoMo, SePay, Pay2S)
+        - Groups and friends
+        - Sign-in
+        - Notifications
+        - Share links
+        - AI chat or Agent API
+        - Admin
+        - Local setup
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did you see it?
+      options:
+        - Live app (long-pay.vercel.app)
+        - Local development
+        - Both
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. ...
+        3. See ...
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: Safari on iPhone, Chrome on macOS, ...
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or recording
+      description: Made-up names and amounts only.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: This report does not include secrets or real payment details.
+          required: true

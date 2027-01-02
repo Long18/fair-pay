@@ -1,0 +1,23 @@
+name: Documentation
+description: A README, setup note, or doc is missing, wrong, or hard to follow.
+title: "[Docs]: "
+labels: ["documentation"]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page or file
+      placeholder: README.md, AGENTS.md, docs/developer-quickstart.md
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong or missing?
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested fix
+      description: Optional. A sentence or a corrected command is enough.

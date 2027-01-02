@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/Long18/fair-pay/security
+    about: Do not open a public issue for a security problem. Report it privately from the Security tab.
+  - name: Live app
+    url: https://long-pay.vercel.app
+    about: Use FairPay here. Open an issue only for a bug, a feature request, or a docs fix.
