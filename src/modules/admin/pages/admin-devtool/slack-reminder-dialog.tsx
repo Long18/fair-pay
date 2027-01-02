@@ -10,14 +10,17 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { CopyIcon, ExternalLinkIcon } from "@/components/ui/icons";
+import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { getAdminLocale, useAdminTranslation } from "../../i18n";
 import {
   buildSlackBuilderUrl,
   buildSlackMessage,
   createSlackReminder,
-  reminderMonth,
+  readSlackText,
+  rememberSlackText,
   reminderPicturePath,
   updateSlackReminder,
   type SlackReminder,
@@ -48,6 +51,7 @@ function SlackReminderBody({ userIds, scope, onClose }: { userIds: string[]; sco
   const language = i18n.resolvedLanguage || i18n.language || "vi";
   const [reminder, setReminder] = useState<SlackReminder | null>(null);
   const [failed, setFailed] = useState(false);
+  const [text, setText] = useState(() => readSlackText() || tAdmin("devtool.slack.messageText"));
 
   // The list is frozen when the dialog opens, so it is asked for once.
   useEffect(() => {
@@ -66,9 +70,10 @@ function SlackReminderBody({ userIds, scope, onClose }: { userIds: string[]; sco
   }, []);
 
   const token = reminder?.token;
-  const message = token ? buildSlackMessage(token, language, tAdmin) : null;
+  const message = token ? buildSlackMessage(token, language, tAdmin, text) : null;
 
   const markOpened = () => {
+    rememberSlackText(text === tAdmin("devtool.slack.messageText") ? "" : text);
     if (token) updateSlackReminder(token, "opened").catch((error) => console.error("[slack-reminder] not recorded", error));
   };
 
@@ -105,8 +110,17 @@ function SlackReminderBody({ userIds, scope, onClose }: { userIds: string[]; sco
     <>
       <div className="space-y-4">
         <div className="space-y-2 rounded-lg border p-3">
-          <p className="font-semibold">{tAdmin("devtool.slack.messageTitle", { channel: "@channel" })}</p>
-          <p className="text-sm">{tAdmin("devtool.slack.messageMonth", { month: reminderMonth(language) })}</p>
+          <Label htmlFor="slack-message">{tAdmin("devtool.slack.messageLabel")}</Label>
+          <Textarea
+            id="slack-message"
+            rows={3}
+            maxLength={1000}
+            value={text}
+            placeholder={tAdmin("devtool.slack.messageText")}
+            aria-describedby="slack-message-hint"
+            onChange={(event) => setText(event.target.value)}
+          />
+          <p id="slack-message-hint" className="text-xs text-muted-foreground">{tAdmin("devtool.slack.messageHint")}</p>
           {token ? (
             <ReminderPicture
               src={reminderPicturePath(token, language)}
