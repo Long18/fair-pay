@@ -1,140 +1,70 @@
-# FairPay
+<p align="center">
+  <a href="docs/media/fairpay-demo.mp4"><img src="docs/media/fairpay-preview.gif" alt="Bình checks his share in FairPay on a laptop and scans the payment QR code with his banking app" width="100%"></a>
+</p>
 
-A modern expense-sharing web application built with React and Supabase.
+<p align="center">
+  <strong>FairPay splits shared expenses with friends and groups.</strong><br>
+  <a href="https://long-pay.vercel.app">long-pay.vercel.app</a> · <a href="docs/media/fairpay-demo.mp4">Watch the 48-second demo</a>
+</p>
 
-[![Bình checks his share in FairPay on a laptop and scans the payment QR code with his banking app](docs/media/fairpay-preview.gif)](docs/media/fairpay-demo.mp4)
+<p align="center">
+  <a href="https://long-pay.vercel.app"><img src="https://img.shields.io/badge/live-long--pay.vercel.app-0f766e?labelColor=0b1413" alt="Open the live FairPay app"></a>
+  <a href="docs/media/fairpay-demo.mp4"><img src="https://img.shields.io/badge/demo-48s-4d89d9?labelColor=0b1413" alt="Watch the FairPay demo"></a>
+  <a href="#license"><img src="https://img.shields.io/badge/license-MIT-6574cf?labelColor=0b1413" alt="MIT license"></a>
+</p>
 
-[Watch the 48-second demo](docs/media/fairpay-demo.mp4) · Vietnamese audio and subtitles
+FairPay keeps track of who owes whom, for what, and how to pay them back. It speaks Vietnamese and English. The demo has Vietnamese audio and subtitles.
 
-## About
+## Run
 
-FairPay keeps track of shared expenses between friends, colleagues and family: who owes whom, for what, and how to pay them back. Live at [long-pay.vercel.app](https://long-pay.vercel.app).
+Needs Node.js 20.19+ or 22.12+, and pnpm.
+
+```bash
+pnpm install
+cp .env.example .env.local
+# Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
+pnpm dev   # http://localhost:3000
+```
+
+A hosted Supabase project is enough. Local Supabase is optional: with Docker running, `pnpm db:local:bootstrap`, then copy the keys from `pnpm supabase:status`. Do not use `pnpm db:reset` alone. Agent checks and the local schema caveats are in [AGENTS.md](AGENTS.md).
+
+`pnpm build` · `pnpm type-check` · `pnpm exec vitest run path/to/file.test.ts`
 
 ## Screenshots
 
-The app speaks Vietnamese and English. These screens are in Vietnamese and every name and amount is made up.
+These screens are in Vietnamese. Every name and amount is made up.
 
 | Balances | One person's debt | An expense |
 |---|---|---|
 | ![Home page listing three people with what each owes or is owed](docs/media/screenshots/home.webp) | ![Debt page where a smiling receipt points at the pay button](docs/media/screenshots/debt.webp) | ![Hotpot expense drawn as a bill torn into four shares, one of them paid](docs/media/screenshots/expense.webp) |
 
-**A group**
-
-![Group page printed like a receipt, with the net balance and spending by category](docs/media/screenshots/group.webp)
-
-**Spending insights**
-
-![Monthly spending drawn as a banknote, coloured by category](docs/media/screenshots/spending.webp)
-
-**Shared links** preview as the same receipt in chat apps:
-
-![FairPay link preview with three smiling receipts](public/og-home.jpg)
-
-## Tech Stack
-
-- **Frontend**: React 19 + TypeScript
-- **Framework**: Refine v5
-- **Backend**: Supabase (PostgreSQL, Auth, Storage, Realtime, Edge Functions)
-- **UI**: shadcn/ui (Radix UI + Tailwind CSS)
-- **Build**: Vite
-- **PWA**: Service worker with auto-update flow
-- **Hosting**: Vercel (app, link previews, `api/` functions)
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js 20.19+ or 22.12+
-- pnpm
-- (Optional, local backend only) Docker Desktop + Supabase CLI
-
-### Installation
-
-```bash
-# Install dependencies
-pnpm install
-
-# Configure env (preferred filename for this repo)
-cp .env.example .env.local
-# Set at least VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
-# Hosted Supabase project: paste its URL and anon key. Local Supabase: see below.
-
-# Run development server
-pnpm dev   # http://localhost:3000
-```
-
-See [AGENTS.md](AGENTS.md) for the agent-oriented validation recipe (`test:mcp`, scoped vitest, etc.) and local Supabase caveats.
-
-### Environment Variables
-
-Copy `.env.example` to **`.env.local`** (preferred) or `.env` and configure:
-
-```env
-VITE_SUPABASE_URL=your_supabase_url
-VITE_SUPABASE_ANON_KEY=your_anon_key
-```
-
-### Local Supabase (optional)
-
-With Docker running, build the whole local database, sample data included:
-
-```bash
-pnpm db:local:bootstrap
-pnpm supabase:status   # copy the URL and anon key to .env.local
-```
-
-Do not use `pnpm supabase:start` or `pnpm db:reset` alone: the migrations start mid-history and need [`supabase/baseline.sql`](supabase/baseline.sql) first, which the bootstrap applies.
-
-## Development
-
-```bash
-# Development server
-pnpm dev
-
-# Build for production
-pnpm build
-
-# Preview production build
-pnpm start
-
-# Type checking
-pnpm type-check
-
-# Tests for one file
-pnpm exec vitest run path/to/file.test.ts
-```
-
 ## Features
 
-**Expenses**
-- Group and one-to-one expenses, split equally, by exact amount or by percentage
-- Receipt photos with a zoomable viewer, and receipt scanning that fills in the form
-- Recurring expenses that create themselves each cycle
-- Monthly budgets, categories and expense templates
+### Split the bill
 
-**Paying back**
-- One pay button with the payee's VietQR and MoMo codes, or SePay when they have set it up
-- The debtor reports a payment and the creditor confirms it before the debt goes down
-- Optional [Pay2S bank sync](docs/pay2s-oauth.md) that suggests matching transfers and never settles by itself
+- **Group and one-to-one expenses.** Split equally, by exact amount, or by percentage. Attach a receipt, or scan one to fill the form.
+- **Recurring costs, budgets, and templates.** A cycle creates the next expense on its own. Categories and monthly budgets stay with the group.
+- **Built for daily use.** Light and dark mode, colour themes, and haptic feedback on supported devices.
 
-**Keeping track**
-- Balances that update in real time, activity and history
-- Spending insights with CSV and PDF export
-- My money: a private ledger of income and spending
-- In-app, push and email notifications
+### Pay people back
 
-**Sharing and AI**
-- Expense links anyone can open without an account
-- Link previews that show what is paid and what is still owed
-- In-app assistant that runs on the device with WebLLM; it prepares expenses, you confirm them
-- [Agent API](docs/developer-quickstart.md) and [ChatGPT MCP endpoint](docs/chatgpt-mcp.md) that can propose expenses but never settle them
+- **One pay button.** VietQR and MoMo codes, or SePay when the payee has set it up.
+- **Confirm before the debt moves.** The debtor reports a payment. The creditor confirms it.
+- **Optional [Pay2S bank sync](docs/pay2s-oauth.md).** It suggests matching transfers and never settles by itself.
 
-**Everything else**
-- Email and Google sign-in
-- Vietnamese and English, light and dark mode, colour themes
-- Haptic feedback on supported devices
-- Row Level Security on the database
-- Admin dashboard with user journey tracking
+### Know who owes what
+
+- **Live balances.** Activity, history, spending insights, and CSV or PDF export. My money is a private ledger of income and spending.
+- **Share without an account.** Expense links open for anyone. Chat apps preview them as the same receipt.
+- **Assist, then confirm.** The in-app assistant runs on the device. The [Agent API](docs/developer-quickstart.md) and [ChatGPT MCP endpoint](docs/chatgpt-mcp.md) can propose an expense. Settling stays in FairPay.
+
+Email and Google sign-in, push and email notifications, row-level security, and an admin dashboard with user journey tracking.
+
+React 19, TypeScript, Refine v5, Supabase, Vite, and a PWA service worker. Hosted on Vercel.
+
+## Contributing
+
+Open a pull request against `main`. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
